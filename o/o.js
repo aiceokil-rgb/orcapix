@@ -6,7 +6,7 @@
   var T = new URLSearchParams(location.search).get('t') || '';
   var st = null, form = null, padOk = false, padData = null;
   var R = [['caro', 'Achei caro'], ['negociar', 'Quero negociar'], ['mudar', 'Quero mudar algo'], ['pensando', 'Ainda pensando'], ['comparando', 'Estou comparando com outros']];
-  var RL = { aceito: 'Aceito', caro: 'Achei caro', negociar: 'Quero negociar', mudar: 'Quero mudar algo', pensando: 'Ainda pensando', comparando: 'Estou comparando' };
+  var RL = { cupom: 'Cupom enviado', aceito: 'Aceito', caro: 'Achei caro', negociar: 'Quero negociar', mudar: 'Quero mudar algo', pensando: 'Ainda pensando', comparando: 'Estou comparando' };
   var QUICK = ['Se eu fechar hoje, tem desconto?', 'Dá pra parcelar?', 'Posso comprar o material?', 'Preciso para esta semana.'];
   var brl = function (c) { return Pix.brl(c); }, money = function (c) { return Pix.brl(c).replace('R$ ', ''); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -41,7 +41,8 @@
         var p = prev && prev[l.id], tag = prev ? (!p ? 'novo' : (p.qty !== l.qty || p.price !== l.price) ? 'alterado' : '') : '';
         return '<div class="' + (tag ? 'chg' : '') + '"><span>' + esc(l.name) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + (tag ? ' <small>' + tag + '</small>' : '') + '</span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>';
       }).join('') + (prev ? st.prev.lines.filter(function (l) { return !now[l.id]; }).map(function (l) { return '<div class="gone"><span>' + esc(l.name) + ' <small>retirado</small></span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>'; }).join('') : '') +
-      (t.discount ? '<div><span>Desconto</span><span>- ' + money(t.discount) + '</span></div>' : '') + '</div>' +
+      (t.discount ? '<div><span>Desconto</span><span>- ' + money(t.discount) + '</span></div>' : '') +
+      (t.coupon ? '<div class="cpn"><span>Cupom ' + esc(d.coupon.code) + '</span><span>- ' + money(t.coupon) + '</span></div>' : '') + '</div>' +
       (d.notes ? '<p class="mut sm" style="margin:0;white-space:pre-line">' + esc(d.notes) + '</p>' : '') +
       '<button type="button" class="btn ghost" data-a="pdf">Ver PDF completo</button></section>';
     if (!st.canceled) {
@@ -59,6 +60,9 @@
   function answerBlock(lr) {
     var d = st.doc;
     if (form) {
+      if (form.type === 'cupom') return '<section class="card ans"><h1>Tenho um cupom</h1><p>Digite o código. O profissional confirma e manda o orçamento com o desconto.</p>' +
+        '<label>Código do cupom<input id="code" maxlength="20" autocapitalize="characters" placeholder="Ex.: ORCA7K2M"></label>' +
+        '<div class="row"><button type="button" class="pill gray" data-a="cancelForm">Voltar</button><button type="button" class="btn grow" data-a="sendCode">Enviar código</button></div></section>';
       var money0 = form.type === 'caro' || form.type === 'negociar';
       return '<section class="card ans"><h1>' + esc(RL[form.type]) + '</h1>' +
         (money0 ? '<span class="mut sm">Quanto você acha justo? (opcional)</span><div class="chips">' + [5, 10, 15, 20].map(function (p) { var v = Math.round(Calc.docTotals(d).total * (100 - p) / 100); return '<button type="button" class="chip-s" data-want="' + v + '">−' + p + '% · ' + brl(v) + '</button>'; }).join('') + '</div><label>Ou outro valor<input id="want" placeholder="0,00"></label>' : '') +
@@ -70,7 +74,8 @@
     var sent = lr && lr.ver === st.v ? '<p class="ok-b" style="align-self:flex-start">Você respondeu: ' + esc(RL[lr.type]) + '</p>' : '';
     return '<section class="card ans">' + sent + '<h1>O que você achou?</h1><p>Um toque já avisa o profissional. Sem cadastro.</p>' +
       '<button type="button" class="btn full" data-r="aceito">Aceito, vamos combinar</button><div class="ans-grid">' +
-      R.map(function (x) { return '<button type="button" data-r="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div></section>';
+      R.map(function (x) { return '<button type="button" data-r="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+      (d.coupon ? '' : '<button type="button" class="link" data-r="cupom">🏷 Tenho um cupom</button>') + '</section>';
   }
   function dateBlock(t) {
     var s = st.schedule, a = st.schedAns, b = st.doc.biz;
@@ -153,6 +158,13 @@
     if (r) { form = { type: r }; render(); var w = document.getElementById('want'); if (w) Inp.moneyMask(w); return; }
 
     if (a === 'cancelForm') { form = null; return render(); }
+    if (a === 'sendCode') {
+      var code = (document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      if (!code) return document.getElementById('code').focus();
+      el.disabled = true;
+      Api.reply(T, { type: 'cupom', code: code }).then(function () { form = null; return load(); }).then(function () { toast(b.name + ' recebeu o cupom e vai confirmar.'); }, function (x) { el.disabled = false; err(x); });
+      return;
+    }
     if (a === 'sendForm') {
       var want = document.getElementById('want'), rm = Array.prototype.map.call(document.querySelectorAll('.chk input:checked'), function (x) { return x.value; });
       el.disabled = true;

@@ -37,11 +37,14 @@
       ? roundHalfUp(subtotal * pctClamp(input.discount) / 100)
       : Math.round(z(input.discount));
     discount = Math.min(discount, subtotal);
+    // [M2.2-5] cupom: depois do desconto, % ou R$, nunca passa do que sobrou
+    var cp = input.coupon, coupon = 0;
+    if (cp && cp.value > 0) coupon = Math.min(subtotal - discount, cp.type === 'percent' ? roundHalfUp((subtotal - discount) * pctClamp(cp.value) / 100) : Math.round(z(cp.value)));
     var extra = Math.round(z(input.extra));
-    var total = Math.max(0, subtotal - discount + extra);
+    var total = Math.max(0, subtotal - discount - coupon + extra);
     var deposit = roundHalfUp(total * pctClamp(input.depositPercent) / 100);
     return {
-      subtotal: subtotal, discount: discount, extra: extra, total: total,
+      subtotal: subtotal, discount: discount, coupon: coupon, extra: extra, total: total,
       deposit: deposit, balance: total - deposit,
       materials: materials, labor: subtotal - materials
     };
@@ -68,7 +71,7 @@
   function docTotals(doc) {
     var t = compute({
       lines: doc.lines || [], discountType: doc.discountType || 'amount', discount: doc.discount || 0,
-      extra: doc.extra || 0, depositPercent: 0
+      extra: doc.extra || 0, depositPercent: 0, coupon: doc.coupon || null
     });
     t.deposit = webDeposit(t, doc.depositPct || 0);
     t.balance = t.total - t.deposit;

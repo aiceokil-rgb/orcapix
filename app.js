@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.2';
+  var VERSION = '1.0.3';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var FEEDBACK_WA = '';                  // número de WhatsApp para sugestões (decisão pendente) — vazio = e-mail
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
@@ -55,7 +55,10 @@
   function bizReady() { var b = biz(); return !!(b.name && b.city && b.pix && b.pix.value); }
   function profOf(id) { return (S.cat && S.cat.professions.find(function (p) { return p.id === id; })) || null; }
   function nm(o) { return (o && o.names && (o.names[lang] || o.names.pt)) || ''; }
-  function nextNum() { var n = (S.set.nextNum || 1); return ('000' + n).slice(-4); }
+  // [M2.2-7] Número do documento: o maior entre o contador e (maior número já usado + 1). Antes vinha só do contador,
+  // que em algumas rotas não avançava (v1.0.1 só ao enviar; duplicar; backup importado) → o mesmo número de novo.
+  function maxDocNum() { return S.docs.reduce(function (m, d) { return Math.max(m, parseInt(String(d.num || '').replace(/\D/g, ''), 10) || 0); }, 0); }
+  function nextNum() { var n = Math.max(S.set.nextNum || 1, maxDocNum() + 1); return ('000' + n).slice(-4); }
 
   /** documento que vai para o servidor/PDF (sem telefone do cliente) */
   function payload(d) {
@@ -66,7 +69,8 @@
       client: { nick: d.client.nick },
       lines: d.lines.map(function (l) { return { id: l.id, name: l.name, unit: l.unit, qty: l.qty, price: l.price, material: !!l.material }; }),
       discountType: d.discountType || 'amount', discount: d.discount || 0, extra: d.extra || 0,
-      depositPct: d.kind === 'orc' ? (d.depositPct || 0) : 0, notes: d.notes || ''
+      depositPct: d.kind === 'orc' ? (d.depositPct || 0) : 0, notes: d.notes || '',
+      coupon: d.coupon || null
     };
   }
   function totals(d) { return Calc.docTotals(payload(d)); }
@@ -121,7 +125,9 @@
     var monthName = now.toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang === 'pt' ? 'pt-BR' : lang, { month: 'long' });
     var b = biz();
     app.innerHTML =
-      '<header class="top"><div class="brand"><span class="logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : 'O') + '</span><div><b>OrçaPix</b><span>' + esc(b.name || t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
+      '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(b.name || t('tagline')) + '</span></div></div>' +
+      '<div class="top-r"><a class="ib" href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
+      '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</a></div></header>' +
       '<main class="scroll">' +
       '<section class="card big"><div class="row-b"><span class="mut">' + esc(t('to_receive')) + ' · ' + esc(monthName) + '</span><span class="mut sm">' + esc(t('n_docs', { n: toRecvN })) + '</span></div>' +
       '<span class="huge">' + brl(toRecv) + '</span>' +
@@ -180,7 +186,7 @@
     if (!E) return;
     setv('editbuf', copy(E));
     if (E.isNew && (E.client.nick || E.lines.length)) {
-      if (!E.numTaken) { E.numTaken = true; setv('nextNum', Math.max(S.set.nextNum || 1, parseInt(E.num, 10) + 1)); }
+      if (!E.numTaken) { E.num = nextNum(); E.numTaken = true; setv('nextNum', parseInt(E.num, 10) + 1); }
       saveDoc(copy(E));
     }
   }
@@ -189,11 +195,12 @@
       var src = id && getDoc(id);
       E = src ? copy(src) : newDoc();
     }
+    if (E.isNew && !E.numTaken) E.num = nextNum();
     persistE();
     var d = E, tt = totals(d), p = profOf(d.prof) || profOf('outro');
     var used = {}; d.lines.forEach(function (l) { used[l.id] = 1; });
     // [M2.1-5] "Meus itens": itens que eu criei + recentes, antes dos itens padrão da profissão
-    var mine = ((S.set.custom || {})[d.prof] || []).map(function (i) { return i.id; }).reverse();
+    var mine = allCustom().map(function (i) { return i.id; }).reverse(); // [M2.2-12] meus itens de qualquer profissão
     var recent = (S.set.recent || {})[d.prof] || [];
     var myIds = mine.concat(recent).filter(function (x, i, a) { return a.indexOf(x) === i && !used[x]; });
     var myItems = myIds.map(function (x) { return findItem(d.prof, x); }).filter(function (i) { return i && !i.material; }).slice(0, 8);
@@ -202,7 +209,8 @@
     var isEdit = !!getDoc(d.id) && !d.isNew, sentV = d.server ? d.server.v : 0;
     app.innerHTML =
       '<header class="bar"><a class="ib" href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
-      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + '</header>' +
+      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn('novo') + '</header>' +
+      (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>' +
       '<main class="scroll pad-b">' +
       (d.isNew && (d.client.nick || d.lines.length) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
@@ -225,11 +233,14 @@
         return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
       }).join('') + '</span></div>' : '') +
       '<div class="r" data-act="notes"><span>' + esc(t('notes')) + '</span><b class="' + (d.notes ? 'trunc' : 'teal') + '">' + esc(d.notes || t('add')) + '</b></div>' +
+      '<div class="r" data-act="coupon"><span>' + esc(t('coupon')) + '</span><b class="' + (d.coupon ? '' : 'teal') + '">' + (d.coupon ? esc(d.coupon.code) + ' · −' + brl(tt.coupon) : esc(t('add'))) + '</b></div>' +
       '<div class="r" data-act="addPix"><span>' + esc(t('pix_key')) + '</span><b class="' + (biz().pix ? 'trunc' : 'teal') + '">' + esc(biz().pix ? t('kt_' + biz().pix.type) + ' · ' + Pix.display(biz().pix) : t('add_pix')) + '</b></div>' +
       '</section>' +
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
-      '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div><button type="button" class="btn" data-act="toPdf"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + esc(sentV ? t('save_version', { v: sentV + 1 }) : t('see_send')) + ICON.next + '</button></footer>';
+      '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
+      '<button type="button" class="ib big" data-act="toPdf" aria-label="' + esc(t('preview')) + '"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.docs + '</button>' +
+      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + esc(sentV ? t('send_version', { v: sentV + 1 }) : t('send_short')) + '</button></footer>';
   }
   function lineRow(l) {
     var i = E.lines.indexOf(l);
@@ -238,7 +249,9 @@
       '<span class="ln-a">' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>';
   }
   function unitName(u) { var x = S.cat.units[u]; return x ? (x[lang] || x.pt) : u; }
+  function allCustom() { var c = S.set.custom || {}, out = []; Object.keys(c).forEach(function (k) { out = out.concat(c[k]); }); return out; }
   function findItem(prof, id) {
+    var mineAny = allCustom().find(function (i) { return i.id === id; }); if (mineAny) return mineAny;
     var p = profOf(prof), it = p && p.items.find(function (i) { return i.id === id; });
     if (it) return it;
     var c = ((S.set.custom || {})[prof] || []).find(function (i) { return i.id === id; });
@@ -261,7 +274,7 @@
     var plan = PdfDoc.pixPlan(p, tt), pl = plan && biz().pix ? PdfDoc.pixPayload(p, plan.amount) : null;
     var b = p.biz, dirty = d.server && d.dirty;
     app.innerHTML =
-      '<header class="bar"><a class="ib" href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1><button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
+      '<header class="bar"><a class="ib" href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' + helpBtn('doc') + '<button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
       (d.sentAt ? '<a class="strip" href="#/r/' + d.id + '"><i style="background:' + STATUS_COLOR[st] + '"></i>' + esc(t('s_' + st)) + (dirty ? ' · ' + esc(t('changed_not_sent')) : '') + '<span>' + esc(t('see_history')) + ' ›</span></a>' : '') +
       '<main class="scroll pad-b"><article class="paper">' +
       '<div class="p-top"><div class="p-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || t('your_business')) + '</b><span>' + esc([b.docid ? 'CPF/CNPJ ' + b.docid : '', Inp.phoneText(b.wa)].filter(Boolean).join(' · ')) + '</span></div></div>' +
@@ -271,6 +284,7 @@
       d.lines.map(function (l) { return '<tr><td>' + esc(l.name) + (l.material ? ' <small>(material)</small>' : '') + '</td><td>' + String(l.qty).replace('.', ',') + '</td><td>' + money(l.price) + '</td><td>' + money(Calc.lineAmount(l.qty, l.price)) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
       (tt.discount ? '<div class="p-sum"><span>Desconto</span><span>- ' + brl(tt.discount) + '</span></div>' : '') +
+      (tt.coupon ? '<div class="p-sum"><span>Cupom ' + esc(d.coupon.code) + '</span><span>- ' + brl(tt.coupon) + '</span></div>' : '') +
       '<div class="p-tot"><b>TOTAL</b><b>' + brl(tt.total) + '</b></div>' +
       (d.kind === 'rec' ? '<p class="p-rec">Recebi de ' + esc(d.client.nick) + ' a importância de <b>' + brl(tt.total) + '</b>. <span class="paid">PAGO</span></p>' : '') +
       (pl ? '<div class="p-pix"><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 300) + '"><div><b>Pague com Pix</b><span>' + esc(plan.label) + ': <b>' + brl(plan.amount) + '</b></span><span>Chave: ' + esc(Pix.display(b.pix)) + '</span><span class="cc">' + esc(pl.slice(0, 44)) + '…' + esc(pl.slice(-8)) + '</span></div></div>' :
@@ -279,6 +293,7 @@
       '<div class="p-notes">' + (d.notes ? '<span>' + esc(d.notes) + '</span>' : '') + '<span>Este documento não é nota fiscal.</span></div>' +
       (d.kind === 'os' ? '<div class="p-sign"><span>Assinatura do cliente</span></div>' : '') +
       (PREMIUM_ENABLED ? '<div class="p-made">Feito com OrçaPix</div>' : '') +
+      (PdfDoc.PROMO ? '<a class="p-promo" href="https://orcapix.duriup.com.br/?ref=pdf" target="_blank" rel="noopener"><span class="p-logo sm">O</span><span><b>Este orçamento foi feito em 1 minuto pelo celular.</b><small>Toque aqui e use grátis → orcapix.duriup.com.br</small></span><img alt="" src="' + PdfDoc.qrPng(PdfDoc.PROMO_URL, 160) + '"></a>' : '') +
       '</article></main>' +
       '<footer class="foot"><button type="button" class="ib big" data-act="sharePdf" aria-label="' + esc(t('share_pdf')) + '">' + ICON.share + '</button>' +
       '<button type="button" class="ib big" data-act="edit" aria-label="' + esc(t('edit')) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg></button>' +
@@ -288,15 +303,16 @@
   // Documentos
   var docFilter = 'all', docQuery = '';
   function vDocs() {
-    var q = docQuery.trim().toLowerCase();
+    var q = Inp.fold(docQuery.trim()), qn = /^#?\s*\d+$/.test(q) ? parseInt(q.replace(/\D/g, ''), 10) : null; // [M2.2-8] 0013, 13, #13
     var list = S.docs.filter(function (d) {
       var st = status(d), f = FILTERS[docFilter];
       if (f && f.indexOf(st) < 0) return false;
-      return !q || (d.client.nick + ' ' + d.num + ' ' + (d.client.phone || '')).toLowerCase().indexOf(q) >= 0;
-    }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      if (qn != null && parseInt(String(d.num).replace(/\D/g, ''), 10) === qn) return true;
+      return !q || Inp.fold(d.client.nick + ' ' + d.num + ' ' + Inp.phoneText(d.client.phone || '') + ' ' + (d.client.phone || '')).indexOf(q) >= 0;
+    }).sort(function (a, b) { if (qn != null) { var x = parseInt(a.num, 10) === qn, y = parseInt(b.num, 10) === qn; if (x !== y) return x ? -1 : 1; } return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var today = new Date().setHours(0, 0, 0, 0), week = today - 6 * 86400000, groups = {};
     list.forEach(function (d) { var g = d.updatedAt >= today ? 'today' : d.updatedAt >= week ? 'week' : 'older'; (groups[g] = groups[g] || []).push(d); });
-    app.innerHTML = '<header class="hd"><h1>' + esc(t('tab_docs')) + '</h1><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_docs')) + '</h1>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
       '<div class="fchips" role="group">' + Object.keys(FILTERS).map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="' + (docFilter === k) + '">' + esc(t('f_' + k)) + '</button>'; }).join('') + '</div></header>' +
       '<main class="scroll">' + (list.length ? ['today', 'week', 'older'].filter(function (g) { return groups[g]; }).map(function (g) {
         return '<span class="grp">' + esc(t('g_' + g)) + '</span>' + groups[g].map(docItem).join('');
@@ -304,8 +320,9 @@
   }
   function docItem(d) {
     var st = status(d), tt = totals(d), p = profOf(d.prof);
-    return '<a class="doc" href="' + (d.sentAt ? '#/r/' : d.isNew ? '#/editar/' : '#/doc/') + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <i class="dot"></i>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
-      '<div class="r"><b>' + brl(tt.total) + '</b><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span></div></a>';
+    return '<div class="doc-w"><a class="doc" href="' + (d.sentAt ? '#/r/' : d.isNew ? '#/editar/' : '#/doc/') + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <i class="dot"></i>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
+      '<div class="r"><b>' + brl(tt.total) + '</b><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span></div></a>' +
+      (d.lines.length && d.client.nick && st !== 'canceled' ? '<button type="button" class="wa-b" data-wadoc="' + d.id + '" aria-label="' + esc(t('send_wa')) + '">' + ICON.wa + '</button>' : '') + '</div>';
   }
 
   // Resposta / histórico do documento
@@ -315,7 +332,7 @@
     var r = d.remote || {}, tt = totals(d), st = status(d), last = r.lastReply;
     var hist = (d.history || []).slice().sort(function (a, b) { return a.at - b.at; });
     var lineById = {}; (r.doc ? r.doc.lines : d.lines).forEach(function (l) { lineById[l.id] = l; });
-    var h = '<header class="bar"><a class="ib" href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(d.client.nick) + '</h1><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('see_doc')) + '</a></header><main class="scroll pad-b">';
+    var h = '<header class="bar"><a class="ib" href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(d.client.nick) + '</h1><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('see_doc')) + '</a>' + helpBtn('resp') + '</header><main class="scroll pad-b">';
     h += '<section class="card hist">' + hist.map(function (e) {
       return '<div><i style="background:' + (e.type === 'reply' || e.type === 'sign' || e.type === 'sched_ans' ? '#1D4ED8' : '#0F766E') + '"></i><span>' + esc(histText(e)) + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>';
     }).join('') + (d.server ? '' : '<p class="mut sm">' + esc(t('not_uploaded')) + '</p>') + '</section>';
@@ -325,8 +342,10 @@
       h += '<section class="card reply"><span class="tag">' + esc(t('r_' + last.type)) + '</span>' +
         (last.want ? '<div class="row-b"><span>' + esc(t('wants_value')) + '</span><b class="big-n">' + brl(last.want) + '</b></div>' : '') +
         (rm.length ? '<div class="rm"><span class="mut sm">' + esc(t('marked_remove')) + '</span>' + rm.map(function (l) { return '<span class="strike">' + esc(l.name) + ' · ' + money(Calc.lineAmount(l.qty, l.price)) + '</span>'; }).join('') + '</div>' : '') +
+        (last.code ? '<div class="row-b"><span>' + esc(t('coupon')) + '</span><b class="cp-code">' + esc(last.code) + '</b></div>' : '') +
         (last.note ? '<p class="quote">“' + esc(last.note) + '”</p>' : '') + '</section>';
       var quick = [];
+      if (last.type === 'cupom') { var fc = findCoupon(last.code); quick.push(fc && couponValid(fc) ? '<button type="button" class="pill teal" data-quick="coupon">' + esc(t('q_coupon', { c: fc.code, v: couponText(fc) })) + '</button>' : '<span class="mut sm">' + esc(t('cp_not_found_client', { c: last.code })) + '</span>'); }
       if (rm.length) { var after = Calc.docTotals(Object.assign(payload(d), { lines: payload(d).lines.filter(function (l) { return (last.remove || []).indexOf(l.id) < 0; }) })).total; quick.push('<button type="button" class="pill teal" data-quick="remove">' + esc(t('q_remove', { v: brl(after) })) + '</button>'); }
       if (last.want && last.want < tt.total) quick.push('<button type="button" class="pill teal" data-quick="want">' + esc(t('q_accept', { v: brl(last.want) })) + '</button>');
       quick.push('<button type="button" class="pill gray" data-quick="keep">' + esc(t('q_keep')) + '</button>');
@@ -347,7 +366,7 @@
       case 'sent': return t('h_sent', { v: e.ver || 1 });
       case 'version': return e.ver > 1 ? t('h_version', { v: e.ver }) : t('h_uploaded');
       case 'view': return t('h_view', { v: e.ver || 1 });
-      case 'reply': return t('h_reply', { r: t('r_' + d.type) });
+      case 'reply': return t('h_reply', { r: t('r_' + d.type) + (d.code ? ' ' + d.code : '') });
       case 'sched': return t('h_sched', { d: Contract.fmtDate(d.start) });
       case 'sched_ans': return d.ok ? t('h_sched_ok') : t('h_sched_no', { d: d.alt ? Contract.fmtDate(d.alt) : '—' });
       case 'sign': return d.role === 'client' ? t('h_sign_client', { n: d.name || '' }) : t('h_sign_owner');
@@ -412,41 +431,29 @@
 
   // Clientes
   function vClients() {
-    var by = {};
-    S.docs.forEach(function (d) {
-      if (!d.client.nick) return;
-      var k = Inp.phoneE164(d.client.phone || '') || d.client.nick.toLowerCase();
-      if (!k) return;
-      var c = by[k] = by[k] || { nick: d.client.nick, phone: d.client.phone, n: 0, total: 0, paid: 0, last: 0 };
-      c.n++; var tt = totals(d); c.total += tt.total; if (d.paidAll) c.paid += tt.total; c.last = Math.max(c.last, d.updatedAt || 0);
-    });
-    var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.last - a.last; });
-    app.innerHTML = '<header class="hd"><h1>' + esc(t('tab_clients')) + '</h1></header><main class="scroll">' +
+    var list = allClients();
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_clients')) + '</h1>' + helpBtn('clientes') + '</div>' +
+      '<div class="row"><button type="button" class="btn grow" data-act="newClient">+ ' + esc(t('new_client')) + '</button><button type="button" class="pill gray" data-act="importClients">' + esc(t('import_short')) + '</button></div></header><main class="scroll">' +
       (list.length ? list.map(function (c) {
-        return '<div class="doc"><span class="av">' + esc(initials(c.nick)) + '</span><div class="grow"><b>' + esc(c.nick) + '</b><span>' + esc(t('client_line', { n: c.n, v: brl(c.paid) })) + '</span></div>' +
-          (c.phone ? '<a class="pill teal" href="' + waLink(c.phone, '') + '" target="_blank" rel="noopener">' + ICON.wa + 'WhatsApp</a>' : '') + '<a class="pill gray" href="#/novo?c=' + encodeURIComponent(c.nick) + '&p=' + encodeURIComponent(c.phone || '') + '">' + esc(t('new_short')) + '</a></div>';
+        return '<div class="doc"><span class="av">' + esc(initials(c.nick)) + '</span><div class="grow"><b>' + esc(c.nick) + '</b><span>' + esc([Inp.phoneText(c.phone || ''), c.city].filter(Boolean).join(' · ') || t('no_phone')) + (c.n ? ' · ' + esc(t('client_line', { n: c.n, v: brl(c.paid) })) : '') + '</span></div>' +
+          (c.phone ? '<a class="wa-b" href="' + waLink(c.phone, '') + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICON.wa + '</a>' : '') + '<a class="pill gray" href="#/novo?c=' + encodeURIComponent(c.nick) + '&p=' + encodeURIComponent(c.phone || '') + '">' + esc(t('new_short')) + '</a></div>';
       }).join('') : '<p class="empty">' + esc(t('no_clients')) + '</p>') + '</main>' + adSlot() + nav('clients');
   }
 
-  // Mais
+  // Mais — só o que não é do negócio: compartilhar, falar conosco, apps, idioma, privacidade [M2.2-4]
   function vMore() {
-    var b = biz(), p = profOf(S.set.prof);
+    var b = biz();
     var items = [
       ['biz', t('m_business'), b.name || t('m_business_sub')],
-      ['prof', t('m_prof'), p ? nm(p) : ''],
-      ['lang', t('m_lang'), { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }[lang]],
-      ['push', t('m_push'), S.set.pushOn ? t('on') : t('off')],
-      ['backup', t('m_backup'), t('m_backup_sub')],
-      ['restore', t('m_restore'), t('m_restore_sub')],
       ['share', t('m_share'), 'orcapix.duriup.com.br'],
-      ['feedback', t('m_feedback'), t('m_feedback_sub')],
+      ['feedback', t('cont_title'), t('m_feedback_sub')],
       ['apps', t('m_apps'), t('m_apps_sub')],
+      ['lang', t('m_lang'), { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }[lang]],
       ['privacy', t('m_privacy'), '']
     ];
-    app.innerHTML = '<header class="hd"><h1>' + esc(t('tab_more')) + '</h1></header><main class="scroll"><section class="card rows">' +
-      items.map(function (x) { return '<div class="r" data-more="' + x[0] + '"><span>' + esc(x[1]) + '</span><b class="mut trunc">' + esc(x[2]) + ' ›</b></div>'; }).join('') +
-      '</section><p class="mut sm center">' + esc(t('m_device_note')) + '</p><p class="mut sm center">OrçaPix ' + VERSION + ' · Duriup · contato@duriup.com.br</p>' +
-      '<input type="file" id="restoreFile" accept="application/json,.json" hidden></main>' + adSlot() + nav('more');
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><section class="card rows">' +
+      items.map(function (x, i) { return '<div class="r' + (i === 0 ? ' first-biz' : '') + '" data-more="' + x[0] + '"><span>' + esc(x[1]) + '</span><b class="mut trunc">' + esc(x[2]) + ' ›</b></div>'; }).join('') +
+      '</section><p class="mut sm center">OrçaPix ' + VERSION + ' · Duriup · contato@duriup.com.br</p></main>' + adSlot() + nav('more');
   }
 
   // ---------- folhas (bottom sheets) ----------
@@ -467,7 +474,7 @@
   function sheetFoot(main, extra) { return '<div class="sh-f">' + (extra || '') + '<button type="button" class="btn big-b" id="ok">' + esc(main) + '</button></div>'; }
 
   function clientSheet() {
-    var seen = {}, recent = S.docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }).map(function (d) { return d.client; }).filter(function (c) { var k = c.nick + '|' + c.phone; if (!c.nick || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 8);
+    var recent = allClients().slice(0, 12);
     var canPick = 'contacts' in navigator && 'ContactsManager' in window;
     sheet(sheetHead(t('client')) +
       (recent.length ? '<span class="mut sm">' + esc(t('recent_clients')) + '</span><div class="chips">' + recent.map(function (c, i) { return '<button type="button" class="chip-s" data-rc="' + i + '">' + esc(c.nick) + '</button>'; }).join('') + '</div>' : '') +
@@ -597,6 +604,10 @@
 
   // [M2.1-7] chave Pix: primeiro o tipo (chips), depois o campo certo para o tipo
   var KT = ['CPF', 'CNPJ', 'PHONE', 'EMAIL', 'EVP'];
+  var KT_ICON = (function () {
+    var i = function (d) { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+    return { CPF: i('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'), CNPJ: i('<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3"/>'), PHONE: i('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'), EMAIL: i('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), EVP: i('<path d="M7 14a4 4 0 1 1 3.5-6H21v3h-2v3h-3v-3h-5.5A4 4 0 0 1 7 14z"/>') };
+  })();
   function pixSheet(cur, wa, done) {
     var type = cur ? cur.type : 'CPF';
     function field() {
@@ -607,7 +618,7 @@
         (type === 'PHONE' && wa ? '<button type="button" class="btn ghost" id="usewa">' + esc(t('use_my_wa')) + '</button>' : '') +
         (type === 'EVP' ? '<button type="button" class="btn ghost" id="paste">' + esc(t('paste')) + '</button>' : '');
     }
-    sheet(sheetHead(t('pix_key')) + '<div class="chips kt">' + KT.map(function (k) { return '<button type="button" class="chip-s' + (k === type ? ' on' : '') + '" data-ktype="' + k + '">' + esc(t('kt_' + k)) + '</button>'; }).join('') + '</div>' +
+    sheet(sheetHead(t('pix_key')) + '<div class="chips kt">' + KT.map(function (k) { return '<button type="button" class="chip-s kt-' + k + (k === type ? ' on' : '') + '" data-ktype="' + k + '">' + KT_ICON[k] + esc(t('kt_' + k)) + '</button>'; }).join('') + '</div>' +
       '<div id="kf">' + field() + '</div><p class="warn-box">' + esc(t('check_pix')) + '</p>' + sheetFoot(t('save')), function (el) {
       function bind() {
         var inp = $('#kv', el);
@@ -746,7 +757,8 @@
     return s;
   }
   function send(d) {
-    if (!bizReady()) return bizSheet(function () { send(getDoc(d.id)); });
+    if (!bizReady()) { pendingSend = d.id; toast(t('biz_needed')); return go('#/negocio'); }
+    if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
     var w = window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
     var btn = $('[data-act=send]'); if (btn) { btn.disabled = true; btn.textContent = t('sending'); }
     var first = !d.sentAt;
@@ -754,7 +766,7 @@
       var url = waLink(d.client.phone, message(d, link));
       if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
-      if (first) { setv('nextNum', (S.set.nextNum || 1) + 1); }
+      if (first) countCouponUse(d);
       return saveDoc(d).then(function () {
         if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushAsked) { setv('pushAsked', true); setTimeout(pushAsk, 800); }
         route();
@@ -840,6 +852,319 @@
     return o.toDataURL('image/png');
   }
 
+  // ======================= M2.2 (KIL 폰 테스트 2차, 1128) =======================
+
+  // [M2.2-1] Meu negócio: cada campo salva sozinho na hora (só o que mudou). Antes, tudo ficava na folha até "Salvar":
+  // ao escolher a foto do logo o Android pode recarregar a aba, e o que estava digitado na folha se perdia.
+  function setBiz(patch) {
+    var nb = Object.assign({}, biz(), patch);
+    return setv('biz', nb).then(function () { flashSaved(); afterBiz(); });
+  }
+  function flashSaved() { var e = $('#savedTag'); if (e) { e.classList.add('on'); clearTimeout(flashSaved.h); flashSaved.h = setTimeout(function () { e.classList.remove('on'); }, 1400); } }
+  function profsOf() { var p = S.set.profs && S.set.profs.length ? S.set.profs : (S.set.prof ? [S.set.prof] : []); return p.filter(profOf); }
+
+  var pendingSend = null; // documento esperando os dados do negócio para enviar
+  function vBiz() {
+    var b = biz(), profs = profsOf(), cps = (S.set.coupons || []);
+    var h = '<header class="bar"><a class="ib" href="' + (pendingSend ? '#/doc/' + pendingSend : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('m_business')) + '</h1><span class="saved-tag" id="savedTag">✓ ' + esc(t('saved')) + '</span>' + helpBtn('negocio') + '</header>' +
+      '<main class="scroll pad-b">' +
+      (pendingSend ? '<p class="warn-box">' + esc(t('biz_needed')) + '</p>' : '') +
+      '<section class="card"><div class="logo-row"><button type="button" class="p-logo lg" id="lgb" aria-label="' + esc(t('add_logo')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</button><div><button type="button" class="pill gray" id="lgb2">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button>' + (b.logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
+      '<label>' + esc(t('biz_name')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' +
+      '<label>' + esc(t('biz_wa')) + '<input id="bw" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="wh"></div>' +
+      '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
+      '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
+      '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label></section>' +
+      '<section class="card"><h2>' + esc(t('my_profs')) + '</h2><p class="mut sm">' + esc(t('my_profs_sub')) + '</p><div class="chips">' +
+      S.cat.professions.map(function (p) { return '<button type="button" class="chip-s' + (profs.indexOf(p.id) >= 0 ? ' on' : '') + '" data-bprof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') + '</div></section>' +
+      '<section class="card"><div class="row-b"><h2>' + esc(t('coupons')) + '</h2><button type="button" class="pill teal" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button></div>' +
+      (cps.length ? cps.map(function (c) { return '<div class="cp-row" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
+      '<section class="card rows">' +
+      '<div class="r" data-more="push"><span>' + esc(t('m_push')) + '</span><b class="mut">' + esc(S.set.pushOn ? t('on') : t('off')) + ' ›</b></div>' +
+      '<div class="r" data-more="backup"><span>' + esc(t('m_backup')) + '</span><b class="mut">' + esc(t('m_backup_sub')) + ' ›</b></div>' +
+      '<div class="r" data-more="restore"><span>' + esc(t('m_restore')) + '</span><b class="mut">' + esc(t('m_restore_sub')) + ' ›</b></div></section>' +
+      '<p class="mut sm center">' + esc(t('m_device_note')) + '</p><input type="file" id="restoreFile" accept="application/json,.json" hidden></main>' +
+      (pendingSend ? '<footer class="foot"><button type="button" class="btn grow big-b" data-act="continueSend"' + (bizReady() ? '' : ' disabled') + '>' + ICON.wa + esc(t('continue_send')) + '</button></footer>' : '');
+    app.innerHTML = h;
+    var bn = $('#bn'), bw = $('#bw'), bd = $('#bd');
+    var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 500); }; };
+    bn.addEventListener('input', deb(function () { setBiz({ name: bn.value.trim() }).then(refreshSendBtn); }));
+    Inp.phoneMask(bw, function (v) { phoneHint($('#wh'), v); });
+    bw.addEventListener('input', deb(function () { var e = Inp.phoneE164(bw.value); if (e || !bw.value) setBiz({ wa: e }); }));
+    Inp.maskWith(bd, Inp.docText);
+    bd.addEventListener('input', deb(function () { setBiz({ docid: bd.value.trim() }); }));
+    $('#lgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { setBiz({ logo: url }).then(function () { $('#lgb').innerHTML = '<img src="' + url + '" alt="">'; }); }); });
+  }
+  function refreshSendBtn() { var b = $('[data-act=continueSend]'); if (b) b.disabled = !bizReady(); }
+  app.addEventListener('click', function (e) {
+    if (!/^#\/negocio/.test(location.hash)) return;
+    var b = biz();
+    if (e.target.closest('#lgb,#lgb2')) return $('#lgf').click();
+    if (e.target.closest('#lgx')) return setBiz({ logo: null }).then(route);
+    if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); });
+    if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
+    var bp = e.target.closest('[data-bprof]');
+    if (bp) {
+      var ps = profsOf().slice(), i = ps.indexOf(bp.dataset.bprof);
+      if (i >= 0) { if (ps.length > 1) ps.splice(i, 1); } else ps.push(bp.dataset.bprof);
+      setv('profs', ps); if (ps.indexOf(S.set.prof) < 0) setv('prof', ps[0]); flashSaved();
+      return bp.classList.toggle('on', ps.indexOf(bp.dataset.bprof) >= 0);
+    }
+    var cp = e.target.closest('[data-cp]'); if (cp) return couponSheet((S.set.coupons || []).find(function (c) { return c.id === cp.dataset.cp; }));
+    if (e.target.closest('[data-act=newCoupon]')) return couponSheet(null);
+    if (e.target.closest('[data-act=continueSend]')) { var d = getDoc(pendingSend); pendingSend = null; if (d) { go('#/doc/' + d.id); setTimeout(function () { send(getDoc(d.id)); }, 80); } }
+  });
+
+  // [M2.2-5] cupons
+  function couponText(c) { return c.type === 'percent' ? '−' + String(c.value).replace('.', ',') + '%' : '−' + brl(c.value); }
+  function couponValid(c) { return !(c.until && c.until < isoDay(Date.now())) && !(c.max && (c.used || 0) >= c.max) && !c.off; }
+  function couponState(c) {
+    if (c.off) return t('cp_off');
+    if (c.until && c.until < isoDay(Date.now())) return t('cp_expired');
+    return (c.until ? t('cp_until', { d: c.until.split('-').reverse().slice(0, 2).join('/') }) : t('cp_no_limit')) + ' · ' + (c.max ? t('cp_uses', { u: c.used || 0, m: c.max }) : t('cp_used', { u: c.used || 0 }));
+  }
+  function newCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '', b = crypto.getRandomValues(new Uint8Array(4)); for (var i = 0; i < 4; i++) s += a[b[i] % a.length]; return 'ORCA' + s; }
+  function couponSheet(c) {
+    var x = c ? copy(c) : { id: rid(8), code: newCode(), type: 'percent', value: 10, until: isoDay(Date.now() + 30 * 86400000), max: 0, used: 0 };
+    function body() {
+      return sheetHead(c ? t('coupon') : t('new_coupon')) +
+        '<label>' + esc(t('cp_code')) + '<input id="cc" maxlength="20" value="' + esc(x.code) + '" autocapitalize="characters" data-nofocus="1"></label>' +
+        '<div class="seg in-sheet">' + ['percent', 'amount'].map(function (k) { return '<button type="button" data-cpt="' + k + '" aria-pressed="' + (x.type === k) + '">' + (k === 'percent' ? '%' : 'R$') + '</button>'; }).join('') + '</div>' +
+        (x.type === 'percent' ? '<div class="chips">' + [5, 10, 15, 20, 25].map(function (v) { return '<button type="button" class="chip-s' + (x.value === v ? ' on' : '') + '" data-cpv="' + v + '">' + v + '%</button>'; }).join('') + '</div>'
+          : '<label>' + esc(t('cp_value')) + '<input id="cv" value="' + (x.value ? money(x.value) : '') + '" placeholder="0,00"></label>') +
+        '<span class="mut sm">' + esc(t('cp_valid')) + '</span><div class="chips">' + [[7, '7 ' + t('days')], [15, '15 ' + t('days')], [30, '30 ' + t('days')], [0, t('cp_no_limit')]].map(function (o) {
+          var v = o[0] ? isoDay(Date.now() + o[0] * 86400000) : ''; return '<button type="button" class="chip-s' + (x.until === v ? ' on' : '') + '" data-cpu="' + v + '">' + esc(o[1]) + '</button>';
+        }).join('') + '</div>' +
+        '<span class="mut sm">' + esc(t('cp_max')) + '</span><div class="chips">' + [1, 5, 10, 0].map(function (n) { return '<button type="button" class="chip-s' + (x.max === n ? ' on' : '') + '" data-cpm="' + n + '">' + esc(n ? String(n) : t('cp_unlimited')) + '</button>'; }).join('') + '</div>' +
+        (c ? '<label class="check"><input type="checkbox" id="coff"' + (x.off ? ' checked' : '') + '> ' + esc(t('cp_disable')) + '</label>' : '') +
+        sheetFoot(t('save'), c ? '<button type="button" class="pill gray" id="cdel">' + esc(t('remove')) + '</button>' : '');
+    }
+    function open() {
+      sheet(body(), function (el) {
+        var cv = $('#cv', el), cents = cv ? Inp.moneyMask(cv) : null;
+        el.addEventListener('click', function (e) {
+          var k;
+          x.code = $('#cc', el).value.toUpperCase().replace(/[^A-Z0-9-]/g, '') || x.code;
+          if (cents) x.value = cents();
+          if ((k = e.target.closest('[data-cpt]'))) { x.type = k.dataset.cpt; x.value = x.type === 'percent' ? 10 : 0; return open(); }
+          if ((k = e.target.closest('[data-cpv]'))) { x.value = +k.dataset.cpv; return open(); }
+          if ((k = e.target.closest('[data-cpu]'))) { x.until = k.dataset.cpu; return open(); }
+          if ((k = e.target.closest('[data-cpm]'))) { x.max = +k.dataset.cpm; return open(); }
+          if (e.target.id === 'cdel') { if (!confirm(t('cp_del_confirm'))) return; setv('coupons', (S.set.coupons || []).filter(function (y) { return y.id !== x.id; })).then(function () { closeSheet(); route(); }); return; }
+          if (e.target.id === 'ok') {
+            if (!x.code || !(x.value > 0)) return toast(t('cp_need'));
+            if ($('#coff', el)) x.off = $('#coff', el).checked;
+            var list = (S.set.coupons || []).filter(function (y) { return y.id !== x.id; });
+            if (list.some(function (y) { return y.code === x.code; })) return toast(t('cp_dup'));
+            list.unshift(x); setv('coupons', list).then(function () { closeSheet(); route(); });
+          }
+        });
+      });
+    }
+    open();
+  }
+  function findCoupon(code) { code = String(code || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''); return (S.set.coupons || []).find(function (c) { return c.code === code; }); }
+  /** folha "Cupom" do orçamento: meus cupons ou o código que o cliente passou */
+  function docCouponSheet() {
+    var list = (S.set.coupons || []).filter(couponValid);
+    sheet(sheetHead(t('coupon')) +
+      (list.length ? '<span class="mut sm">' + esc(t('my_coupons')) + '</span><div class="chips">' + list.map(function (c) { return '<button type="button" class="chip-s' + (E.coupon && E.coupon.code === c.code ? ' on' : '') + '" data-usecp="' + c.id + '">' + esc(c.code) + ' · ' + esc(couponText(c)) + '</button>'; }).join('') + '</div>' : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') +
+      '<label>' + esc(t('cp_client_code')) + '<input id="ccode" maxlength="20" autocapitalize="characters" placeholder="EX.: ORCA7K2M" data-nofocus="1"></label><div class="hint" id="cch"></div>' +
+      sheetFoot(t('apply'), E.coupon ? '<button type="button" class="pill gray" id="crm">' + esc(t('remove')) + '</button>' : ''), function (el) {
+      function use(c) { E.coupon = { code: c.code, type: c.type, value: c.value }; closeSheet(); vEdit(E.id); toast(t('cp_applied', { c: c.code })); }
+      el.addEventListener('click', function (e) {
+        var u = e.target.closest('[data-usecp]'); if (u) return use((S.set.coupons || []).find(function (c) { return c.id === u.dataset.usecp; }));
+        if (e.target.id === 'crm') { E.coupon = null; closeSheet(); return vEdit(E.id); }
+        if (e.target.id === 'ok') {
+          var v = $('#ccode', el).value; if (!v.trim()) return closeSheet();
+          var c = findCoupon(v), h = $('#cch', el);
+          if (!c) { h.className = 'hint bad'; h.textContent = t('cp_not_found'); return; }
+          if (!couponValid(c)) { h.className = 'hint bad'; h.textContent = couponState(c); return; }
+          use(c);
+        }
+      });
+    });
+  }
+  function countCouponUse(d) {
+    if (!d.coupon || d.couponCounted) return;
+    var list = (S.set.coupons || []).map(function (c) { return c.code === d.coupon.code ? Object.assign({}, c, { used: (c.used || 0) + 1 }) : c; });
+    d.couponCounted = true; setv('coupons', list);
+  }
+
+  // [M2.2-6] validade: 3 · 7 · 15 · 30 dias · outra data
+  function validSheet() {
+    sheet(sheetHead(t('validity')) + '<div class="chips">' + [3, 7, 15, 30].map(function (n) { return '<button type="button" class="chip-s' + (E.validDays === n ? ' on' : '') + '" data-vd="' + n + '">' + esc(t('n_days', { n: n })) + '</button>'; }).join('') +
+      '<label class="chip-s other' + ([3, 7, 15, 30].indexOf(E.validDays) < 0 ? ' on' : '') + '">' + esc(t('other_date')) + '<input type="date" id="vdate" min="' + isoDay(Date.now() + 86400000) + '" value="' + isoDay((E.createdAt || Date.now()) + E.validDays * 86400000) + '"></label></div>' + sheetFoot(t('ok')), function (el) {
+      function set(n) { E.validDays = Math.max(1, Math.min(365, n)); setv('validDays', E.validDays); closeSheet(); vEdit(E.id); }
+      el.addEventListener('click', function (e) { var b = e.target.closest('[data-vd]'); if (b) set(+b.dataset.vd); if (e.target.id === 'ok') { var v = $('#vdate', el).value; if (v) set(Math.round((new Date(v + 'T12:00').getTime() - new Date(isoDay(E.createdAt || Date.now()) + 'T12:00').getTime()) / 86400000)); else closeSheet(); } });
+    });
+  }
+
+  // [M2.2-2] enviar de qualquer lugar — sem número do cliente, pergunta (ou deixa escolher no WhatsApp)
+  function phoneAsk(d, then) {
+    var canPick = 'contacts' in navigator && 'ContactsManager' in window;
+    sheet(sheetHead(t('client_wa_q', { n: d.client.nick })) + '<label>' + esc(t('client_phone')) + '<input id="pa" placeholder="(11) 98765-4321"></label><div class="hint" id="pah"></div>' +
+      (canPick ? '<button type="button" class="btn ghost" id="pick">' + esc(t('pick_contact')) + '</button>' : '') +
+      sheetFoot(t('send_wa'), '<button type="button" class="pill gray" id="nonum">' + esc(t('send_no_number')) + '</button>'), function (el) {
+      Inp.phoneMask($('#pa', el), function (v) { phoneHint($('#pah', el), v); });
+      el.addEventListener('click', function (e) {
+        if (e.target.id === 'pick') navigator.contacts.select(['tel'], { multiple: false }).then(function (r) { if (r && r[0] && r[0].tel && r[0].tel[0]) { $('#pa', el).value = Inp.phoneText(r[0].tel[0]); phoneHint($('#pah', el), $('#pa', el).value); } }).catch(function () {});
+        if (e.target.id === 'nonum') { closeSheet(); then(d); }
+        if (e.target.id === 'ok') { var p = Inp.phoneE164($('#pa', el).value); if (!p) { phoneHint($('#pah', el), $('#pa', el).value || '1'); return $('#pa', el).focus(); } d.client.phone = p; saveDoc(d).then(function () { closeSheet(); then(d); }); }
+      });
+    });
+  }
+
+  // [M2.2-10·11] clientes salvos (sem orçamento), importar do celular, .vcf ou planilha
+  function allClients() {
+    var by = {};
+    function key(c) { return Inp.phoneE164(c.phone || '') || ('n:' + Inp.fold(c.nick)); }
+    S.clients.forEach(function (c) { by[key(c)] = Object.assign({ n: 0, paid: 0, last: c.createdAt || 0 }, c); });
+    S.docs.forEach(function (d) {
+      if (!d.client || !d.client.nick) return;
+      var k = key(d.client), c = by[k] = by[k] || { nick: d.client.nick, phone: d.client.phone, n: 0, paid: 0, last: 0 };
+      c.n++; if (d.paidAll) c.paid += totals(d).total; c.last = Math.max(c.last, d.updatedAt || 0);
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.last - a.last; });
+  }
+  function saveClients(list) {
+    // junta pelo telefone (ou nome, se não tem telefone)
+    var by = {}, added = 0, merged = 0;
+    S.clients.forEach(function (c) { by[Inp.phoneE164(c.phone || '') || 'n:' + Inp.fold(c.nick)] = c; });
+    list.forEach(function (c) {
+      var k = Inp.phoneE164(c.phone || '') || 'n:' + Inp.fold(c.nick);
+      if (by[k]) { Object.keys(c).forEach(function (f) { if (c[f] && !by[k][f]) by[k][f] = c[f]; }); merged++; }
+      else { by[k] = Object.assign({ id: rid(10), createdAt: Date.now() }, c); added++; }
+    });
+    S.clients = Object.keys(by).map(function (k) { return by[k]; });
+    return DB.clear('clients').then(function () { return Promise.all(S.clients.map(function (c) { return DB.put('clients', c); })); }).then(function () { return { added: added, merged: merged }; });
+  }
+  function newClientSheet(cur) {
+    var c = cur ? copy(cur) : { nick: '', phone: '', city: '', uf: '' };
+    sheet(sheetHead(t('new_client')) + '<label>' + esc(t('client_nick')) + '<input id="nc" maxlength="40" value="' + esc(c.nick) + '" placeholder="' + esc(t('client_nick_ph')) + '"></label>' +
+      '<label>' + esc(t('client_phone')) + '<input id="np" value="' + esc(Inp.phoneText(c.phone || '')) + '" placeholder="(11) 98765-4321"></label><div class="hint" id="nph"></div>' +
+      '<div class="pick-row" id="ncity"><span>' + esc(t('city')) + '</span><b class="' + (c.city ? '' : 'teal') + '">' + esc(c.city ? c.city + ' — ' + c.uf : t('pick_city')) + ' ›</b></div>' + sheetFoot(t('save')), function (el) {
+      Inp.phoneMask($('#np', el), function (v) { phoneHint($('#nph', el), v); });
+      el.addEventListener('click', function (e) {
+        c.nick = $('#nc', el).value.trim(); c.phone = Inp.phoneE164($('#np', el).value) || '';
+        if (e.target.closest('#ncity')) return citySheet(c.uf || Inp.ufOfPhone(c.phone) || biz().uf || 'SP', c.city, function (ci, uf) { c.city = ci; c.uf = uf; newClientSheet(c); });
+        if (e.target.id === 'ok') {
+          if (!c.nick) return $('#nc', el).focus();
+          if ($('#np', el).value && !c.phone) { phoneHint($('#nph', el), $('#np', el).value); return $('#np', el).focus(); }
+          saveClients([c]).then(function () { closeSheet(); toast(t('client_saved')); route(); });
+        }
+      });
+    });
+  }
+  function importSheet() {
+    var canPick = 'contacts' in navigator && 'ContactsManager' in window;
+    sheet(sheetHead(t('import_title')) + '<p class="mut sm">' + esc(t('import_sub')) + '</p>' +
+      '<button type="button" class="imp" id="impC"' + (canPick ? '' : ' disabled') + '><b>1 · ' + esc(t('import_contacts')) + '</b><span>' + esc(canPick ? t('import_contacts_sub') : t('import_contacts_no')) + '</span></button>' +
+      '<button type="button" class="imp" id="impV"><b>2 · ' + esc(t('import_vcf')) + '</b><span>' + esc(t('import_vcf_sub')) + '</span></button>' +
+      '<button type="button" class="imp" id="impS"><b>3 · ' + esc(t('import_csv')) + '</b><span>' + esc(t('import_csv_sub')) + '</span></button>' +
+      '<button type="button" class="link" id="impT">' + esc(t('import_template')) + '</button>' +
+      '<input type="file" id="fv" accept=".vcf,text/vcard,text/x-vcard" hidden><input type="file" id="fs" accept=".csv,text/csv,text/plain" hidden>', function (el) {
+      function done(r, skipped) { closeSheet(); toast(t('import_done', { a: r.added, m: r.merged, s: skipped || 0 })); route(); }
+      el.addEventListener('click', function (e) {
+        if (e.target.closest('#impC')) navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (rs) {
+          var list = [], skip = 0;
+          (rs || []).forEach(function (r) { var n = r.name && r.name[0], p = r.tel && r.tel.map(Inp.phoneE164).filter(Boolean)[0]; if (n) list.push({ nick: n, phone: p || '' }); else skip++; });
+          return saveClients(list).then(function (r) { done(r, skip); });
+        }).catch(function () {});
+        if (e.target.closest('#impV')) $('#fv', el).click();
+        if (e.target.closest('#impS')) $('#fs', el).click();
+        if (e.target.id === 'impT') {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿nome;telefone;cidade;uf\nJoão Pereira;(11) 98765-4321;São Paulo;SP\n'], { type: 'text/csv' })); a.download = 'orcapix-clientes-modelo.csv'; document.body.appendChild(a); a.click(); a.remove();
+        }
+      });
+      $('#fv', el).addEventListener('change', function () { var f = this.files[0]; if (f) f.text().then(function (x) { var r = parseVcf(x); return saveClients(r.list).then(function (s) { done(s, r.skip); }); }); });
+      $('#fs', el).addEventListener('change', function () { var f = this.files[0]; if (f) f.text().then(function (x) { var r = parseCsv(x); return saveClients(r.list).then(function (s) { done(s, r.skip); }); }); });
+    });
+  }
+  /** .vcf (contatos exportados do celular) → [{nick, phone}] */
+  function parseVcf(txt) {
+    var list = [], skip = 0;
+    txt.replace(/\r?\n[ \t]/g, '').split(/BEGIN:VCARD/i).slice(1).forEach(function (card) {
+      var fn = (card.match(/^FN[^:]*:(.*)$/im) || [])[1], n = (card.match(/^N[^:]*:(.*)$/im) || [])[1];
+      var name = (fn || (n ? n.split(';').slice(0, 2).reverse().join(' ') : '')).replace(/\\,/g, ',').trim();
+      var tels = (card.match(/^TEL[^:]*:(.*)$/gim) || []).map(function (l) { return Inp.phoneE164(l.split(':').pop()); }).filter(Boolean);
+      if (name) list.push({ nick: name, phone: tels[0] || '' }); else skip++;
+    });
+    return { list: list, skip: skip };
+  }
+  /** planilha (CSV com ; ou ,) — acha as colunas pelo nome */
+  function parseCsv(txt) {
+    var lines = txt.replace(/^﻿/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (!lines.length) return { list: [], skip: 0 };
+    var sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ';' : ',';
+    function cells(l) { var out = [], cur = '', q = false; for (var i = 0; i < l.length; i++) { var ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(function (x) { return x.trim(); }); }
+    var head = cells(lines[0]).map(Inp.fold), col = { nick: -1, phone: -1, city: -1, uf: -1 };
+    head.forEach(function (h, i) {
+      if (col.nick < 0 && /^(nome|name|cliente|client|nombre|contato|apelido)/.test(h)) col.nick = i;
+      else if (col.phone < 0 && /(telefone|celular|whats|phone|fone|tel|movil|numero)/.test(h)) col.phone = i;
+      else if (col.city < 0 && /(cidade|city|ciudad|municipio)/.test(h)) col.city = i;
+      else if (col.uf < 0 && /^(uf|estado|state)$/.test(h)) col.uf = i;
+    });
+    var start = 1;
+    if (col.nick < 0) { col.nick = 0; col.phone = 1; start = 0; } // sem cabeçalho: nome;telefone
+    var list = [], skip = 0;
+    lines.slice(start).forEach(function (l) {
+      var c = cells(l), nick = c[col.nick] || '', raw = col.phone >= 0 ? c[col.phone] || '' : '', ph = raw ? Inp.phoneE164(raw) : '';
+      if (!nick || (raw && !ph)) { skip++; return; }
+      list.push({ nick: nick.slice(0, 40), phone: ph, city: col.city >= 0 ? c[col.city] || '' : '', uf: col.uf >= 0 ? (c[col.uf] || '').toUpperCase().slice(0, 2) : '' });
+    });
+    return { list: list, skip: skip };
+  }
+
+  // [M2.2-4] Fale conosco — como a aba de contato do SorteMax (e-mail pronto)
+  function contactSheet() {
+    var type = 'sug';
+    sheet(sheetHead(t('cont_title')) + '<p class="mut sm">' + esc(t('cont_sub')) + '</p>' +
+      '<div class="mail-box"><div><small>' + esc(t('cont_mail')) + '</small><b>contato@duriup.com.br</b></div><button type="button" class="pill gray" id="cpm">' + esc(t('copy')) + '</button></div>' +
+      '<div class="chips" id="ctype">' + ['sug', 'bug', 'par', 'out'].map(function (k) { return '<button type="button" class="chip-s' + (k === type ? ' on' : '') + '" data-ct="' + k + '">' + esc(t('ct_' + k)) + '</button>'; }).join('') + '</div>' +
+      '<label>' + esc(t('cont_name')) + '<input id="cnm" maxlength="60" value="' + esc(biz().name || '') + '" data-nofocus="1"></label>' +
+      '<label>' + esc(t('cont_msg')) + '<textarea id="cms" rows="4" maxlength="2000" placeholder="' + esc(t('cont_msg_ph')) + '"></textarea></label>' +
+      '<p class="mut sm center">' + esc(t('cont_note')) + '</p>' + sheetFoot(t('cont_send')), function (el) {
+      el.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-ct]'); if (c) { type = c.dataset.ct; $$('[data-ct]', el).forEach(function (x) { x.classList.toggle('on', x === c); }); }
+        if (e.target.id === 'cpm') (navigator.clipboard ? navigator.clipboard.writeText('contato@duriup.com.br') : Promise.reject()).then(function () { toast(t('copied')); }, function () {});
+        if (e.target.id === 'ok') {
+          var nm2 = $('#cnm', el).value.trim(), msg = $('#cms', el).value.trim();
+          if (!nm2 || !msg) return toast(t('fill_all'));
+          var subj = 'OrçaPix — ' + t('ct_' + type).replace(/^\W+/, '') + ' — ' + nm2;
+          var body = msg + '\n\n— ' + nm2 + '\nOrçaPix ' + VERSION + ' (web, ' + lang + ')';
+          if (FEEDBACK_WA) window.open('https://wa.me/' + FEEDBACK_WA + '?text=' + encodeURIComponent(subj + '\n\n' + body), '_blank');
+          else location.href = 'mailto:contato@duriup.com.br?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+          closeSheet();
+        }
+      });
+    });
+  }
+
+  // [M2.2-13] "?" — ajuda curta por tela (texto em i18n-ajuda.js, lista em docs/notes/ajuda-textos.md)
+  function helpBtn(k) { var seen = (S.set.helpSeen || {})[k]; return '<button type="button" class="help' + (seen ? '' : ' pulse') + '" data-help="' + k + '" aria-label="?">?</button>'; }
+  function helpSheet(k) {
+    var h = (HELP[lang] && HELP[lang][k]) || HELP.pt[k]; if (!h) return;
+    var seen = S.set.helpSeen || {}; seen[k] = 1; setv('helpSeen', seen);
+    $$('[data-help="' + k + '"]').forEach(function (b) { b.classList.remove('pulse'); });
+    sheet(sheetHead(h.title) + '<div class="help-art">' + (HELP_ART[k] || '') + '</div><ul class="help-list">' + h.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' + sheetFoot(t('ok')), function (el) { el.addEventListener('click', function (e) { if (e.target.id === 'ok') closeSheet(); }); });
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-help]'); if (b) helpSheet(b.dataset.help); });
+  var HELP_ART = (function () {
+    var box = function (inner) { return '<svg viewBox="0 0 240 120" width="240" height="120" aria-hidden="true"><rect x="70" y="6" width="100" height="108" rx="14" fill="#fff" stroke="#DDE1DA"/>' + inner + '</svg>'; };
+    var bar = function (y, w, c) { return '<rect x="82" y="' + y + '" width="' + w + '" height="8" rx="4" fill="' + (c || '#ECEEEA') + '"/>'; };
+    return {
+      home: box(bar(18, 50) + '<text x="82" y="46" font-size="16" font-weight="700" fill="#0B0F0D">R$</text>' + bar(56, 76) + bar(70, 60) + '<rect x="120" y="88" width="44" height="18" rx="9" fill="#0F766E"/><text x="142" y="101" font-size="12" fill="#fff" text-anchor="middle">+</text>'),
+      novo: box(bar(18, 40) + '<rect x="82" y="34" width="76" height="14" rx="7" fill="#E6F4F1"/>' + '<rect x="82" y="54" width="76" height="14" rx="7" fill="#E6F4F1"/>' + '<rect x="82" y="76" width="34" height="12" rx="6" fill="none" stroke="#B8BEB9" stroke-dasharray="3 2"/><rect x="120" y="76" width="38" height="12" rx="6" fill="none" stroke="#B8BEB9" stroke-dasharray="3 2"/><rect x="82" y="94" width="76" height="14" rx="7" fill="#0F766E"/>'),
+      doc: box(bar(16, 76) + bar(30, 60) + bar(44, 70) + '<rect x="82" y="62" width="30" height="30" fill="#0B0F0D"/><rect x="88" y="68" width="18" height="18" fill="#fff"/><rect x="93" y="73" width="8" height="8" fill="#0B0F0D"/>' + bar(66, 38) + bar(78, 30) + '<circle cx="190" cy="96" r="16" fill="#25D366"/><path d="M183 96l5 5 9-10" stroke="#fff" stroke-width="3" fill="none"/>'),
+      docs: box('<rect x="82" y="16" width="76" height="12" rx="6" fill="#F3F4F1"/><text x="88" y="26" font-size="9" fill="#5B635E">#13</text>' + bar(38, 76) + bar(56, 76) + bar(74, 76) + '<rect x="132" y="92" width="26" height="10" rx="5" fill="#1D4ED8"/>'),
+      resp: box('<rect x="82" y="16" width="56" height="16" rx="8" fill="#FFF1DB"/><text x="88" y="28" font-size="9" fill="#8A4B00">Achei caro</text>' + bar(42, 70) + '<rect x="82" y="62" width="60" height="14" rx="7" fill="#E6F4F1"/><rect x="82" y="82" width="76" height="20" rx="10" fill="#0F766E"/>'),
+      clientes: box('<circle cx="92" cy="26" r="9" fill="#E6F4F1"/>' + bar(22, 50) + '<circle cx="92" cy="52" r="9" fill="#E6F4F1"/>' + bar(48, 50) + '<rect x="82" y="80" width="76" height="20" rx="10" fill="#0F766E"/><text x="120" y="94" font-size="10" fill="#fff" text-anchor="middle">+ Novo</text>'),
+      mais: box(bar(18, 76) + bar(36, 76) + bar(54, 76) + bar(72, 76) + bar(90, 76)),
+      negocio: box('<rect x="82" y="16" width="24" height="24" rx="6" fill="#0F766E"/>' + bar(22, 44) + bar(48, 76) + '<rect x="82" y="64" width="34" height="12" rx="6" fill="#DBEAFE"/><rect x="120" y="64" width="38" height="12" rx="6" fill="#DCFCE7"/>' + '<rect x="82" y="84" width="76" height="20" rx="6" fill="#F3F4F1" stroke="#0F766E" stroke-dasharray="3 2"/><text x="120" y="98" font-size="9" fill="#0F766E" text-anchor="middle">CUPOM</text>')
+    };
+  })();
+
   // ---------- rotas ----------
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
   function route() {
@@ -847,7 +1172,7 @@
     closeSheet();
     var h = location.hash || '#/', m;
     window.scrollTo(0, 0);
-    if (!S.set.prof && h !== '#/mais' && h.indexOf('#/mais') !== 0) return vOnboard();
+    if (!S.set.prof && h.indexOf('#/mais') !== 0 && h.indexOf('#/negocio') !== 0) return vOnboard();
     if (h === '#/' || h === '') vHome();
     else if (h.indexOf('#/novo') === 0) {
       if (!E || !E.isNew) E = null; // continua o rascunho novo, se houver
@@ -859,7 +1184,8 @@
     else if ((m = h.match(/^#\/editar\/(\w+)/))) vEdit(m[1]);
     else if ((m = h.match(/^#\/doc\/(\w+)/))) vDoc(m[1]);
     else if ((m = h.match(/^#\/r\/(\w+)/))) vResp(m[1]);
-    else if (h === '#/docs') vDocs();
+    else if (h.indexOf('#/docs') === 0) { vDocs(); if (h.indexOf('find') > 0) { var qi = $('#q'); if (qi) qi.focus(); } }
+    else if (h.indexOf('#/negocio') === 0) vBiz();
     else if (h === '#/clientes') vClients();
     else if (h === '#/mais') vMore();
     else vHome();
@@ -868,8 +1194,10 @@
 
   // ---------- eventos ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay]');
+    var el = e.target.closest('[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay],[data-eprof],[data-wadoc]');
     if (!el) return;
+    if (el.dataset.eprof) { E.prof = el.dataset.eprof; setv('prof', E.prof); return vEdit(E.id); }
+    if (el.dataset.wadoc) { e.preventDefault(); return send(getDoc(el.dataset.wadoc)); }
     var d, a = el.dataset.act;
     if (el.dataset.prof) { setv('prof', el.dataset.prof).then(function () { if (E && E.isNew) E.prof = el.dataset.prof; go('#/novo'); }); return; }
     if (el.dataset.kind) { E.kind = el.dataset.kind; return vEdit(E.id); }
@@ -897,14 +1225,16 @@
       case 'custom': return customSheet(false);
       case 'materials': if (e.target.closest('.line')) return priceSheet(+e.target.closest('.line').dataset.i); return allItemsSheet(true);
       case 'discount': return discountSheet();
-      case 'valid': return choiceSheet(t('validity'), [3, 5, 7, 10, 15, 30].map(function (n) { return [n, t('n_days', { n: n })]; }), E.validDays, function (v) { E.validDays = +v; setv('validDays', +v); vEdit(E.id); });
+      case 'valid': return validSheet();
+      case 'coupon': return docCouponSheet();
+      case 'newClient': return newClientSheet();
+      case 'importClients': return importSheet();
+      case 'sendNow':
+        var fin2 = finishEdit(); if (!fin2) return;
+        return saveDoc(fin2).then(function () { go('#/doc/' + fin2.id); setTimeout(function () { send(getDoc(fin2.id)); }, 60); });
       case 'notes': return notesSheet();
       case 'toPdf':
-        var old = getDoc(E.id), fin = copy(E);
-        if (old && old.server && JSON.stringify(payload(old)) !== JSON.stringify(payload(E))) fin.dirty = true;
-        delete fin.isNew; delete fin.draft; delete fin.numTaken;
-        if (!E.numTaken && E.isNew) setv('nextNum', Math.max(S.set.nextNum || 1, parseInt(E.num, 10) + 1));
-        E = null; setv('editbuf', null);
+        var fin = finishEdit(); if (!fin) return;
         return saveDoc(fin).then(function () { go('#/doc/' + fin.id); });
       case 'discard':
         if (!confirm(t('discard_confirm'))) return;
@@ -931,6 +1261,16 @@
   app.addEventListener('input', function (e) { if (e.target.id === 'q') { docQuery = e.target.value; var p = e.target.selectionStart; vDocs(); var q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
   document.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
 
+  /** fecha a edição: rascunho vira documento (número reservado), ou marca versão nova se já foi enviado */
+  function finishEdit() {
+    if (!E) return null;
+    var old = getDoc(E.id), fin = copy(E);
+    if (old && old.server && JSON.stringify(payload(old)) !== JSON.stringify(payload(E))) fin.dirty = true;
+    if (E.isNew && !E.numTaken) { fin.num = nextNum(); setv('nextNum', parseInt(fin.num, 10) + 1); }
+    delete fin.isNew; delete fin.draft; delete fin.numTaken;
+    E = null; setv('editbuf', null);
+    return fin;
+  }
   function docMenu(d) {
     var st = status(d), opts = [['dup', t('duplicate')]];
     if (d.kind === 'orc') opts.unshift(['os', t('make_os')]);
@@ -961,6 +1301,7 @@
   function quickAct(k) {
     var d = getDoc(location.hash.split('/')[2]), last = d.remote.lastReply;
     if (k === 'keep') { window.open(waLink(d.client.phone, 'Olá ' + d.client.nick + ', obrigado pelo retorno! O valor do orçamento nº ' + d.num + ' fica em ' + brl(totals(d).total) + '. Qualquer dúvida, estou à disposição.'), '_blank'); return; }
+    if (k === 'coupon') { var fc = findCoupon(last.code); d.coupon = { code: fc.code, type: fc.type, value: fc.value }; }
     if (k === 'remove') d.lines = d.lines.filter(function (l) { return (last.remove || []).indexOf(l.id) < 0; });
     if (k === 'want') { var tt = totals(d); d.discountType = 'amount'; d.discount = (d.discountType === 'amount' ? (d.discount || 0) : 0) + (tt.total - last.want); }
     d.dirty = true; saveDoc(d).then(function () { toast(t('v2_ready')); route(); });
@@ -994,7 +1335,7 @@
     saveDoc(d).then(function () { toast(t('paid_ok')); route(); });
   }
   function moreAct(k) {
-    if (k === 'biz') return bizSheet();
+    if (k === 'biz') return go('#/negocio');
     if (k === 'prof') return profSheet(function (v) { setv('prof', v).then(route); });
     if (k === 'lang') return langSheet();
     if (k === 'push') return S.set.pushOn ? toast(t('push_ok')) : pushOn();
@@ -1010,7 +1351,8 @@
       if (navigator.share) return navigator.share({ title: 'OrçaPix', text: txt }).catch(function () {});
       return window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
     }
-    if (k === 'feedback') {
+    if (k === 'feedback') return contactSheet();
+    if (k === 'feedback_old') {
       var body = 'OrçaPix ' + VERSION + ' (web) · ' + lang + '\n\n';
       return window.open(FEEDBACK_WA ? 'https://wa.me/' + FEEDBACK_WA + '?text=' + encodeURIComponent(body) : 'mailto:contato@duriup.com.br?subject=' + encodeURIComponent('OrçaPix — sugestão') + '&body=' + encodeURIComponent(body), '_blank');
     }
@@ -1044,7 +1386,7 @@
 
   // ---------- início ----------
   function load() {
-    return Promise.all([DB.kvAll(), DB.all('docs')]).then(function (x) { S.set = x[0] || {}; S.docs = x[1] || []; });
+    return Promise.all([DB.kvAll(), DB.all('docs'), DB.all('clients')]).then(function (x) { S.set = x[0] || {}; S.docs = x[1] || []; S.clients = x[2] || []; });
   }
   Promise.all([load(), fetch('data/catalog.json').then(function (r) { return r.json(); })]).then(function (x) {
     S.cat = x[1];

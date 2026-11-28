@@ -104,9 +104,10 @@
       pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(bold ? 13 : 10);
       pdf.text(label, 130, y); pdf.text(val, W - 17, y, { align: 'right' }); y += bold ? 7 : 5.5;
     }
-    if (t.discount || t.extra) {
+    if (t.discount || t.extra || t.coupon) {
       sumRow('Subtotal', Pix.brl(t.subtotal));
       if (t.discount) sumRow('Desconto', '- ' + Pix.brl(t.discount));
+      if (t.coupon) sumRow(clean('Cupom ' + doc.coupon.code), '- ' + Pix.brl(t.coupon));
       if (t.extra) sumRow('Adicional', Pix.brl(t.extra));
     }
     pdf.setDrawColor.apply(pdf, INK); pdf.setLineWidth(0.5); pdf.line(130, y - 3.5, W - 15, y - 3.5); y += 2;
@@ -147,6 +148,7 @@
       y += 14; pdf.setDrawColor(150, 150, 150); pdf.line(15, y, 85, y); pdf.text('Assinatura do cliente', 15, y + 4);
     }
     if (opts.feitoCom) { pdf.setFontSize(8); pdf.text('Feito com OrçaPix · orcapix.duriup.com.br', W - 15, H - 10, { align: 'right' }); }
+    if (opts.promo !== false && PROMO) promoBand(pdf, W, H, y);
     return pdf;
   }
 
@@ -189,5 +191,39 @@
     var base = (what || (doc.kind === 'rec' ? 'recibo' : doc.kind === 'os' ? 'ordem-servico' : 'orcamento')) + '-' + (doc.num || '') + '-' + clean((doc.client && doc.client.nick) || '').replace(/[^A-Za-z0-9]+/g, '-');
     return base.replace(/-+$/, '') + '.pdf';
   }
-  root.PdfDoc = { quote: quote, contract: contract, qrPng: qrPng, pixPayload: pixPayload, pixPlan: pixPlan, fileName: fileName, clean: clean, KIND: KIND };
+  /** [M2.2-3] faixa "OrçaPix" no pé da última página (design v1 PDF-Promo): texto, botão e QR levam ao site (link no PDF).
+   *  Sem espaço: uma linha com link no rodapé. Desligável (PROMO=false, depois por Pro). */
+  var PROMO = true, PROMO_URL = 'https://orcapix.duriup.com.br/?ref=pdf';
+  function promoBand(pdf, W, H, y) {
+    var bh = 40, top = H - 12 - bh;
+    if (y > top - 4) {
+      pdf.setFontSize(8); pdf.setTextColor(15, 118, 110);
+      pdf.textWithLink('Feito com OrçaPix em 1 minuto — toque e use grátis: orcapix.duriup.com.br', 15, H - 9, { url: PROMO_URL });
+      return;
+    }
+    pdf.setFillColor(238, 246, 244); pdf.roundedRect(15, top, W - 30, bh, 3, 3, 'F');
+    pdf.link(15, top, W - 30, bh, { url: PROMO_URL }); // a faixa toda leva ao site
+    var x = 21, yy = top + 8;
+    pdf.setFillColor.apply(pdf, TEAL); pdf.roundedRect(x, yy - 4.6, 6.5, 6.5, 1.6, 1.6, 'F');
+    pdf.setTextColor(255, 255, 255); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8.5); pdf.text('O', x + 3.25, yy, { align: 'center' });
+    pdf.setTextColor.apply(pdf, INK); pdf.setFontSize(11); pdf.text('OrçaPix', x + 9, yy);
+    var gx = x + 9 + pdf.getTextWidth('OrçaPix') + 2.5;
+    pdf.setFillColor(255, 255, 255); pdf.roundedRect(gx, yy - 3.4, 11, 4.6, 2.3, 2.3, 'F');
+    pdf.setTextColor.apply(pdf, TEAL); pdf.setFontSize(6.5); pdf.text('grátis', gx + 5.5, yy - 0.2, { align: 'center' });
+    pdf.setTextColor.apply(pdf, INK); pdf.setFontSize(9.5); pdf.text('Este orçamento foi feito em 1 minuto pelo celular.', x, yy + 6);
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7.8); pdf.setTextColor(63, 71, 67);
+    pdf.text(pdf.splitTextToSize('Você também trabalha por conta própria? Faça orçamentos, receba por Pix e assine contrato com o cliente — tudo pelo WhatsApp.', W - 30 - 46 - 12).slice(0, 2), x, yy + 10.5);
+    var label = 'Toque aqui e use grátis » orcapix.duriup.com.br';
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8); var bw = pdf.getTextWidth(clean(label)) + 8;
+    pdf.setFillColor.apply(pdf, TEAL); pdf.roundedRect(x, yy + 18.5, bw, 6.5, 3.2, 3.2, 'F');
+    pdf.setTextColor(255, 255, 255); pdf.textWithLink(clean(label), x + 4, yy + 23, { url: PROMO_URL });
+    pdf.link(x, yy + 18.5, bw, 6.5, { url: PROMO_URL });
+    var qs = 26, qx = W - 15 - 6 - qs, qy = top + 4.5;
+    pdf.setFillColor(255, 255, 255); pdf.rect(qx - 1.2, qy - 1.2, qs + 2.4, qs + 2.4, 'F');
+    pdf.addImage(qrPng(PROMO_URL, 240), 'PNG', qx, qy, qs, qs);
+    pdf.link(qx, qy, qs, qs, { url: PROMO_URL });
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(6.5); pdf.setTextColor(63, 71, 67); pdf.text('Aponte a câmera', qx + qs / 2, qy + qs + 4, { align: 'center' });
+  }
+
+  root.PdfDoc = { PROMO: PROMO, PROMO_URL: PROMO_URL, quote: quote, contract: contract, qrPng: qrPng, pixPayload: pixPayload, pixPlan: pixPlan, fileName: fileName, clean: clean, KIND: KIND };
 })(this);
