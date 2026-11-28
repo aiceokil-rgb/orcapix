@@ -322,3 +322,14 @@ zh: {
   }
 }
 };
+/* [M2.6] link em primeiro: 1ª linha da mensagem, caixa "aprovar e assinar online" no PDF, botão "Baixar PDF" no topo da página do cliente */
+(function () {
+  var A = {
+    pt: { first: { orc: 'Veja seu orçamento e responda aqui:', os: 'Veja sua ordem de serviço aqui:', rec: 'Veja seu recibo aqui:' }, signOnline: 'Aprovar e assinar online » toque aqui', signHint: 'Ou copie o link:', pdfDl: 'Baixar PDF' },
+    en: { first: { orc: 'See your quote and reply here:', os: 'See your work order here:', rec: 'See your receipt here:' }, signOnline: 'Approve and sign online » tap here', signHint: 'Or copy the link:', pdfDl: 'Download PDF' },
+    es: { first: { orc: 'Vea su presupuesto y responda aquí:', os: 'Vea su orden de servicio aquí:', rec: 'Vea su recibo aquí:' }, signOnline: 'Aprobar y firmar en línea » toque aquí', signHint: 'O copie el enlace:', pdfDl: 'Descargar PDF' },
+    ko: { first: { orc: '견적서를 보고 여기에서 답해 주세요:', os: '작업 지시서는 여기에서 보세요:', rec: '영수증은 여기에서 보세요:' }, signOnline: '온라인으로 승인·서명 » 여기를 누르세요', signHint: '또는 링크 복사:', pdfDl: 'PDF 받기' },
+    zh: { first: { orc: '请在此查看报价单并回复：', os: '请在此查看工作单：', rec: '请在此查看收据：' }, signOnline: '在线批准并签名 » 点这里', signHint: '或复制链接：', pdfDl: '下载 PDF' }
+  };
+  Object.keys(A).forEach(function (l) { var T = DOC_T[l]; if (!T) return; T.msg.first = A[l].first; T.signOnline = A[l].signOnline; T.signHint = A[l].signHint; T.page.pdfDl = A[l].pdfDl; });
+})();

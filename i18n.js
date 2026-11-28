@@ -439,3 +439,9 @@ Object.assign(I18N.zh, { add_item_big: '添加项目', search_item: '搜索项�
   item_removed: '已删除项目', undo: '撤销', item_hint: '点项目可修改 · 🗑 删除', del_item: '删除项目', continue_draft: '继续报价单 编号 {n}(草稿)',
   d_items: '项目', d_history: '进展记录', d_responses: '查看客户回复', d_edit: '修改', d_edit_v: '修改(同一链接的第 {v} 版)', d_view_pdf: '查看文件 (PDF)', d_delete: '删除',
   d_delete_confirm: '删除文件 编号 {n}?', d_delete_sent: '已经发送:客户链接会显示“报价已取消”。', doc_deleted: '已删除文件 编号 {n}' });
+/* M2.6 (1128) — enviar: link primeiro, PDF opcional */
+Object.assign(I18N.pt, { send_title: 'Enviar no WhatsApp', send_pdf_too: 'Enviar também o PDF', send_pdf_sub: 'O cliente abre o link direto, sem baixar nada. O PDF precisa ser baixado para abrir.', send_offline: 'Sem internet: vai a mensagem com os itens e o Pix copia e cola (sem link).' });
+Object.assign(I18N.en, { send_title: 'Send on WhatsApp', send_pdf_too: 'Also send the PDF', send_pdf_sub: 'The client opens the link right away, no download. The PDF has to be downloaded to open.', send_offline: 'No internet: the message goes with the items and the Pix copy-and-paste code (no link).' });
+Object.assign(I18N.es, { send_title: 'Enviar por WhatsApp', send_pdf_too: 'Enviar también el PDF', send_pdf_sub: 'El cliente abre el enlace al instante, sin descargar nada. El PDF hay que descargarlo para abrirlo.', send_offline: 'Sin internet: va el mensaje con los ítems y el Pix copia e cola (sin enlace).' });
+Object.assign(I18N.ko, { send_title: 'WhatsApp 로 보내기', send_pdf_too: 'PDF 도 같이 보내기', send_pdf_sub: '고객은 링크를 누르면 내려받기 없이 바로 열려요. PDF 는 내려받아야 열려요.', send_offline: '인터넷이 없어요: 품목과 Pix 복사 코드를 담은 메시지로 보내요(링크 없음).' });
+Object.assign(I18N.zh, { send_title: '通过 WhatsApp 发送', send_pdf_too: '同时发送 PDF', send_pdf_sub: '客户点链接即可直接打开,无需下载。PDF 需要下载后才能打开。', send_offline: '没有网络:发送含项目和 Pix 复制码的消息(无链接)。' });

@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.6';
+  var VERSION = '1.0.7';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -743,8 +743,10 @@
   /** mensagem do WhatsApp no idioma do documento */
   function message(d, link) {
     var L = docLang(d), K = DT(L), F = PdfDoc.fill, p = Object.assign(payload(d), { lang: L }), tt = Calc.docTotals(p);
-    var s2 = F(K.msg.send, { n: d.client.nick, k: (K.msg.kinds && K.msg.kinds[d.kind]) || K.kindName[d.kind], num: d.num, v: d.server && d.server.v > 1 ? F(K.msg.ver, { v: d.server.v }) : '', biz: p.biz.name, t: brl(tt.total) });
-    if (link) s2 += '\n\n' + K.msg.link + '\n' + link;
+    var s2 = '', first = link && K.msg.first ? (K.msg.first[d.kind] || K.msg.first.orc) : '';
+    if (first) s2 = first + '\n' + link + '\n\n'; // [M2.6] o link é o principal: 1ª linha
+    s2 += F(K.msg.send, { n: d.client.nick, k: (K.msg.kinds && K.msg.kinds[d.kind]) || K.kindName[d.kind], num: d.num, v: d.server && d.server.v > 1 ? F(K.msg.ver, { v: d.server.v }) : '', biz: p.biz.name, t: brl(tt.total) });
+    if (link) { if (!first) s2 += '\n\n' + K.msg.link + '\n' + link; }
     else {
       s2 += '\n\n' + d.lines.map(function (l) { return '• ' + PdfDoc.lineName(l, L) + ' — ' + String(l.qty).replace('.', ',') + ' × ' + brl(l.price); }).join('\n');
       var plan = PdfDoc.pixPlan(p, tt), pl = plan && PdfDoc.pixPayload(p, plan.amount);
@@ -753,16 +755,18 @@
     return s2;
   }
   function msgT(d, key, v) { return PdfDoc.fill(DT(docLang(d)).msg[key], v); }
-  function send(d) {
+  function send(d, ready) {
     if (!bizReady()) { pendingSend = d.id; toast(t('biz_needed')); return go('#/negocio'); }
     if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
-    if (!d.langOk) return docLangSheet(d, function (dd) { send(dd); }); // [M2.3-1] idioma de quem recebe
-    var w = window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
+    if (!ready) return docLangSheet(d, function (dd) { send(dd, true); }); // [M2.3-1] idioma + [M2.6] PDF opcional
+    var withPdf = !!S.set.sendPdf;
+    var w = withPdf ? null : window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
     var btn = $('[data-act=send]'); if (btn) { btn.disabled = true; btn.textContent = t('sending'); }
     var first = !d.sentAt;
-    upload(d).then(function (s) { return Api.link(s.t); }, function () { toast(t('offline_no_link')); return null; }).then(function (link) {
-      var url = waLink(d.client.phone, message(d, link));
-      if (w) w.location.href = url; else location.href = url;
+    upload(d).then(function (s) { return Api.link(s.t); }, function () { toast(t('send_offline')); return null; }).then(function (link) {
+      var text = message(d, link), url = waLink(d.client.phone, text);
+      if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
+      else if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
       if (first) countCouponUse(d);
       return saveDoc(d).then(function () {
@@ -771,9 +775,20 @@
       });
     });
   }
+  /** [M2.6] PDF junto: compartilhar arquivo + mensagem (Web Share); sem isso, baixa o PDF e abre o WhatsApp */
+  function sendWithPdf(d, text, url) {
+    var f = pdfBlob(d), file = new File([f.blob], f.name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text: text }).catch(function () {});
+    saveBlob(f.blob, f.name);
+    var w = window.open(url, '_blank'); if (!w) location.href = url;
+  }
+  function saveBlob(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
   function pdfBlob(d, kind) {
     var p = payload(d);
-    var pdf = kind === 'contract' ? PdfDoc.contract(p, d.remote) : PdfDoc.quote(p, { clientPhone: d.client.phone, feitoCom: PREMIUM_ENABLED });
+    var pdf = kind === 'contract' ? PdfDoc.contract(p, d.remote) : PdfDoc.quote(p, { clientPhone: d.client.phone, feitoCom: PREMIUM_ENABLED, link: d.server && !d.canceled ? Api.link(d.server.t) : null });
     return { blob: pdf.output('blob'), name: PdfDoc.fileName(p, kind === 'contract' ? 'contrato' : null) };
   }
   function sharePdf(d, kind) {
@@ -1201,12 +1216,14 @@
   /** escolher o idioma do documento logo antes de enviar */
   function docLangSheet(d, done) {
     var cur = docLang(d);
-    sheet(sheetHead(t('doc_lang')) + '<p class="mut sm">' + esc(t('doc_lang_sub', { n: d.client.nick })) + '</p><div class="lang-chips">' + DLANGS.map(function (l) {
+    sheet(sheetHead(t('send_title')) + '<b class="sh-sub">' + esc(t('doc_lang')) + '</b><p class="mut sm">' + esc(t('doc_lang_sub', { n: d.client.nick })) + '</p><div class="lang-chips">' + DLANGS.map(function (l) {
       return '<button type="button" class="lchip' + (l === cur ? ' on' : '') + '" data-dl="' + l + '"><b>' + l.toUpperCase() + '</b><span>' + esc(DT(l).name) + '</span></button>';
-    }).join('') + '</div>' + sheetFoot(t('send_wa')), function (el) {
+    }).join('') + '</div>' +
+      '<label class="check big send-pdf"><input type="checkbox" id="spdf"' + (S.set.sendPdf ? ' checked' : '') + '><span><b>' + esc(t('send_pdf_too')) + '</b><small>' + esc(t('send_pdf_sub')) + '</small></span></label>' +
+      sheetFoot(t('send_wa')), function (el) {
       el.addEventListener('click', function (e) {
         var b = e.target.closest('[data-dl]'); if (b) { cur = b.dataset.dl; $$('[data-dl]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
-        if (e.target.id === 'ok') { closeSheet(); setDocLang(d, cur).then(function () { done(d); }); }
+        if (e.target.id === 'ok') { setv('sendPdf', $('#spdf', el).checked); closeSheet(); setDocLang(d, cur).then(function () { done(d); }); }
       });
     });
   }

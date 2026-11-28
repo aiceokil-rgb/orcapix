@@ -32,7 +32,7 @@
   function render() {
     if (!st) return;
     var d = st.doc, b = d.biz, t = Calc.docTotals(d), s = stage(), lr = st.lastReply, K = D();
-    var h = langBar() + '<div class="o-url">orcapix.duriup.com.br/o/' + esc(T.slice(0, 4)) + '…</div>';
+    var h = langBar() + '<div class="o-url"><span>orcapix.duriup.com.br/o/' + esc(T.slice(0, 4)) + '…</span><button type="button" class="o-pdf" data-a="pdf">⬇ ' + esc(P('pdfDl')) + '</button></div>';
     if (s >= 2) h += '<ol class="steps">' + [K.kindName.orc, P('start'), P('contract'), P('pixDeposit', { v: '' }).replace(/[·\s]+$/, '')].map(function (x, i) { return '<li class="' + (i + 1 < s ? 'done' : i + 1 === s ? 'on' : '') + '"><span></span>' + esc(x) + '</li>'; }).join('') + '</ol>';
     h += '<main class="scroll">';
     if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: b.name })) + '</p></section>';
@@ -48,7 +48,7 @@
       (t.discount ? '<div><span>' + esc(K.discount) + '</span><span>- ' + money(t.discount) + '</span></div>' : '') +
       (t.coupon ? '<div class="cpn"><span>' + esc(K.coupon) + ' ' + esc(d.coupon.code) + '</span><span>- ' + money(t.coupon) + '</span></div>' : '') + '</div>' +
       (d.notes ? '<p class="mut sm" style="margin:0;white-space:pre-line">' + esc(d.notes) + '</p>' : '') +
-      '<button type="button" class="btn ghost" data-a="pdf">' + esc(P('fullPdf')) + '</button></section>';
+      '</section>';
     if (!st.canceled) {
       if (s === 1) h += answerBlock(lr);
       if (s === 2) h += dateBlock(t);
@@ -202,7 +202,7 @@
         .then(function () { toast(P('willAnswer', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
-    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines }), PdfDoc.fileName(st.doc)); });
+    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines, link: st.canceled ? null : location.href.split('#')[0] }), PdfDoc.fileName(st.doc)); });
     if (a === 'contract') return loadJsPdf().then(function () { download(PdfDoc.contract(asDoc(), st), PdfDoc.fileName(st.doc, 'contrato')); });
     if (a === 'dateOk') return Api.schedAnswer(T, { ok: true }).then(load).then(function () { toast(P('dateOk')); }, err);
     if (a === 'showAlt') { form = { alt: true }; return render(); }

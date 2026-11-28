@@ -174,6 +174,7 @@
     if (tt.fair && doc.kind === 'orc') { pdf.setTextColor.apply(pdf, TEAL); X.font(true); pdf.text(X.c(t.fair), 15, y); X.font(false); pdf.setTextColor.apply(pdf, MUTED); y += 5; }
     if (doc.notes) { var nt = pdf.splitTextToSize(X.c(doc.notes), W - 30); if (y + nt.length * 4 > H - 30) { pdf.addPage(); y = 20; } pdf.text(nt, 15, y); y += nt.length * 4 + 2; }
     pdf.text(X.c(t.notNF), 15, y); y += 5;
+    if (opts.link && doc.kind === 'orc') y = signLinkBox(X, opts.link, y);
     if (os) y = osBlock(X, doc, os, y);
     if (opts.feitoCom) { pdf.setFontSize(8); pdf.text('Feito com OrçaPix · orcapix.duriup.com.br', W - 15, H - 10, { align: 'right' }); }
     if (opts.promo !== false && PROMO) promoBand(X, y);
@@ -221,8 +222,9 @@
     }
     if (y > H - 45) { pdf.addPage(); y = 25; }
     y += 6;
+    // [M2.6] assinou no app: a assinatura entra no lugar da linha; sem assinatura: linha para assinar no papel
     if (os.sig) { try { pdf.addImage(os.sig, 'PNG', 15, y, 70, 24); } catch (e) {} }
-    pdf.setDrawColor(150, 150, 150); pdf.line(15, y + 26, 90, y + 26);
+    else { pdf.setDrawColor(150, 150, 150); pdf.line(15, y + 26, 90, y + 26); }
     pdf.setFontSize(8.5); pdf.setTextColor.apply(pdf, MUTED); X.font(false);
     pdf.text(X.c(t.os.signDone), 15, y + 30);
     if (os.doneAt) pdf.text(X.c(fill(t.os.done, { d: X.date(os.doneAt) })), 15, y + 34);
@@ -264,8 +266,25 @@
   }
 
   function fileName(doc, what) {
-    var base = (what || (doc.kind === 'rec' ? 'recibo' : doc.kind === 'os' ? 'ordem-servico' : 'orcamento')) + '-' + (doc.num || '') + '-' + clean((doc.client && doc.client.nick) || '').normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-');
+    var base = (what || (doc.kind === 'rec' ? 'recibo' : doc.kind === 'os' ? 'ordem-servico' : 'orcamento')) + '-' + (doc.num || '') + '-' + clean((doc.client && doc.client.nick) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-');
     return base.replace(/-+$/, '') + '.pdf';
+  }
+  /** [M2.6] no lugar da linha "Assinatura do cliente": botão que abre o link (aprovar e assinar online) + o endereço para copiar */
+  function signLinkBox(X, link, y) {
+    var pdf = X.pdf, W = X.W, H = X.H, t = X.t;
+    if (y > H - 12 - 40 - 30) { pdf.addPage(); y = 20; } // não encosta na faixa do OrçaPix
+    y += 3;
+    var label = X.c(t.signOnline || ''); X.font(true); pdf.setFontSize(11);
+    var bw = Math.min(W - 30, pdf.getTextWidth(label) + 16), bh = 11;
+    pdf.setFillColor.apply(pdf, TEAL); pdf.roundedRect(15, y, bw, bh, 5.5, 5.5, 'F');
+    pdf.setTextColor(255, 255, 255); pdf.textWithLink(label, 15 + 8, y + 7.3, { url: link });
+    pdf.link(15, y, bw, bh, { url: link });
+    X.font(false); pdf.setFontSize(8); pdf.setTextColor.apply(pdf, MUTED);
+    var hint = X.c(t.signHint || '') + ' ';
+    pdf.text(hint, 15, y + bh + 5);
+    pdf.setTextColor.apply(pdf, TEAL); pdf.textWithLink(link, 15 + pdf.getTextWidth(hint), y + bh + 5, { url: link });
+    pdf.setTextColor.apply(pdf, INK);
+    return y + bh + 10;
   }
   /** [M2.2-3] faixa "OrçaPix" no pé da última página: texto, botão e QR levam ao site (link no PDF). Sem espaço: uma linha. */
   function promoBand(X, y) {
