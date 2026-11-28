@@ -31,6 +31,7 @@
     schedAnswer: function (t, a) { return req('POST', '/v1/docs/' + t + '/schedule-answer', a); },
     clientSign: function (t, s) { return req('POST', '/v1/docs/' + t + '/sign', s); },
     sync: function (items) { return req('POST', '/v1/sync', { items: items }); },
+    notify: function (email, l) { return req('POST', '/v1/notify', { email: email, lang: l }); },
     pushKey: function () { return req('GET', '/v1/push/key'); },
     pushSub: function (device, sub) { return req('POST', '/v1/push', { device: device, sub: sub }); },
     hit: function (p, l) { try { fetch(BASE + '/v1/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p, l: l }), keepalive: true }).catch(function () {}); } catch (e) {} }

@@ -2,7 +2,7 @@
 var HELP = {
 pt: {
   home: { title: 'Início', lines: ['O número grande é o que você ainda tem a receber neste mês.', '"Precisa de atenção" mostra quem respondeu, quem assinou e o que vence.', 'Toque em "Novo orçamento" para começar. A lupa busca por número ou nome.', 'Seu logo, em cima à direita, abre Meu negócio.'] },
-  novo: { title: 'Novo orçamento', lines: ['Escolha o cliente e toque nos itens para adicionar. "Meus itens" ficam sempre em cima.', 'Toque no item para pôr preço e quantidade — o preço fica guardado.', 'Desconto, validade, cupom e sinal (até 10%) ficam embaixo.', 'Tudo é salvo sozinho. Quando terminar, toque em Enviar.'] },
+  novo: { title: 'Novo orçamento', lines: ['Escolha o cliente e toque nos itens para adicionar. "Meus itens" ficam sempre em cima.', 'Toque no item para pôr preço e quantidade — o preço fica guardado.', 'Desconto, validade, cupom e sinal (até 10%) ficam embaixo.', 'Tudo é salvo sozinho. Quando terminar, toque em Enviar.', 'Ordem de serviço: lista do que fazer, fotos antes/depois e assinatura do cliente no fim.', 'Recibo: registra o que você recebeu (sinal, restante ou total), como e quando.'] },
   doc: { title: 'Documento', lines: ['É assim que o cliente vai ver o PDF.', 'Enviar abre o WhatsApp com a mensagem e o link de resposta.', 'O botão de setinha compartilha ou salva o PDF; o lápis edita.', 'No menu ⋯: gerar ordem de serviço, recibo, duplicar ou cancelar.'] },
   docs: { title: 'Documentos', lines: ['Todos os seus orçamentos, ordens e recibos.', 'Busque pelo número (13, 0013 ou #13) ou pelo nome do cliente.', 'Os botões de cima filtram: enviados, aprovados, a receber, pagos.', 'O botão verde envia de novo pelo WhatsApp.'] },
   resp: { title: 'Respostas do cliente', lines: ['Aqui aparece tudo o que o cliente fez no link: abriu, respondeu, assinou.', 'Use "Responder rápido" para tirar itens, aceitar o valor ou aplicar cupom.', 'Quando ele aceitar, combine a data; depois os dois assinam o contrato.', 'O Pix do sinal só aparece para o cliente depois das duas assinaturas.'] },
@@ -12,7 +12,7 @@ pt: {
 },
 en: {
   home: { title: 'Home', lines: ['The big number is what you still have to receive this month.', '"Needs attention" shows who replied, who signed and what is due.', 'Tap "New quote" to start. The magnifier searches by number or name.', 'Your logo, top right, opens My business.'] },
-  novo: { title: 'New quote', lines: ['Pick the client and tap items to add them. "My items" always stay on top.', 'Tap an item to set price and quantity — the price is remembered.', 'Discount, validity, coupon and deposit (up to 10%) are at the bottom.', 'Everything saves by itself. When done, tap Send.'] },
+  novo: { title: 'New quote', lines: ['Pick the client and tap items to add them. "My items" always stay on top.', 'Tap an item to set price and quantity — the price is remembered.', 'Discount, validity, coupon and deposit (up to 10%) are at the bottom.', 'Everything saves by itself. When done, tap Send.', 'Work order: checklist of what to do, before/after photos and the client\'s signature at the end.', 'Receipt: records what you received (deposit, balance or total), how and when.'] },
   doc: { title: 'Document', lines: ['This is how the client will see the PDF.', 'Send opens WhatsApp with the message and the reply link.', 'The arrow button shares or saves the PDF; the pencil edits.', 'In the ⋯ menu: create work order, receipt, duplicate or cancel.'] },
   docs: { title: 'Documents', lines: ['All your quotes, work orders and receipts.', 'Search by number (13, 0013 or #13) or by client name.', 'The buttons on top filter: sent, approved, to receive, paid.', 'The green button sends again via WhatsApp.'] },
   resp: { title: 'Client replies', lines: ['Here you see everything the client did on the link: opened, replied, signed.', 'Use "Quick reply" to remove items, accept the amount or apply a coupon.', 'When they accept, agree on the date; then both sign the contract.', 'The deposit Pix only shows to the client after both signatures.'] },
@@ -22,7 +22,7 @@ en: {
 },
 es: {
   home: { title: 'Inicio', lines: ['El número grande es lo que aún tienes por cobrar este mes.', '"Necesita atención" muestra quién respondió, quién firmó y qué vence.', 'Toca "Nuevo presupuesto" para empezar. La lupa busca por número o nombre.', 'Tu logo, arriba a la derecha, abre Mi negocio.'] },
-  novo: { title: 'Nuevo presupuesto', lines: ['Elige el cliente y toca los ítems para agregarlos. "Mis ítems" quedan siempre arriba.', 'Toca el ítem para poner precio y cantidad — el precio se guarda.', 'Descuento, validez, cupón y seña (hasta 10%) están abajo.', 'Todo se guarda solo. Al terminar, toca Enviar.'] },
+  novo: { title: 'Nuevo presupuesto', lines: ['Elige el cliente y toca los ítems para agregarlos. "Mis ítems" quedan siempre arriba.', 'Toca el ítem para poner precio y cantidad — el precio se guarda.', 'Descuento, validez, cupón y seña (hasta 10%) están abajo.', 'Todo se guarda solo. Al terminar, toca Enviar.', 'Orden de servicio: lista de lo que hay que hacer, fotos de antes/después y firma del cliente al final.', 'Recibo: registra lo que recibiste (seña, resto o total), cómo y cuándo.'] },
   doc: { title: 'Documento', lines: ['Así verá el cliente el PDF.', 'Enviar abre WhatsApp con el mensaje y el enlace de respuesta.', 'El botón de flecha comparte o guarda el PDF; el lápiz edita.', 'En el menú ⋯: generar orden de servicio, recibo, duplicar o cancelar.'] },
   docs: { title: 'Documentos', lines: ['Todos tus presupuestos, órdenes y recibos.', 'Busca por número (13, 0013 o #13) o por nombre del cliente.', 'Los botones de arriba filtran: enviados, aprobados, por cobrar, pagados.', 'El botón verde reenvía por WhatsApp.'] },
   resp: { title: 'Respuestas del cliente', lines: ['Aquí aparece todo lo que el cliente hizo en el enlace: abrió, respondió, firmó.', 'Usa "Responder rápido" para quitar ítems, aceptar el valor o aplicar un cupón.', 'Cuando acepte, acuerden la fecha; luego ambos firman el contrato.', 'El Pix de la seña solo aparece al cliente después de las dos firmas.'] },
@@ -32,7 +32,7 @@ es: {
 },
 ko: {
   home: { title: '홈', lines: ['큰 숫자는 이번 달에 아직 받을 금액이에요.', '"확인 필요"에서 답장한 사람, 서명한 사람, 기한이 다가오는 것을 볼 수 있어요.', '"새 견적서"를 눌러 시작하세요. 돋보기로 번호나 이름을 검색해요.', '오른쪽 위 로고를 누르면 내 사업이 열려요.'] },
-  novo: { title: '새 견적서', lines: ['고객을 고르고 품목을 눌러 추가하세요. "내 품목"은 늘 위에 있어요.', '품목을 눌러 가격과 수량을 넣으세요. 가격은 저장돼요.', '할인, 유효 기간, 쿠폰, 선금(최대 10%)은 아래에 있어요.', '모두 자동 저장돼요. 끝나면 보내기를 누르세요.'] },
+  novo: { title: '새 견적서', lines: ['고객을 고르고 품목을 눌러 추가하세요. "내 품목"은 늘 위에 있어요.', '품목을 눌러 가격과 수량을 넣으세요. 가격은 저장돼요.', '할인, 유효 기간, 쿠폰, 선금(최대 10%)은 아래에 있어요.', '모두 자동 저장돼요. 끝나면 보내기를 누르세요.', '작업 지시서: 할 일 목록, 작업 전후 사진, 끝에 고객 서명이 있어요.', '영수증: 받은 돈(선금, 잔금, 전액)과 방법, 날짜를 기록해요.'] },
   doc: { title: '문서', lines: ['고객에게 PDF 가 이렇게 보여요.', '보내기를 누르면 WhatsApp 에 메시지와 답장 링크가 열려요.', '화살표 버튼은 PDF 공유·저장, 연필은 수정이에요.', '⋯ 메뉴: 작업지시서, 영수증 만들기, 복제, 취소.'] },
   docs: { title: '문서 목록', lines: ['견적서, 작업지시서, 영수증이 모두 모여 있어요.', '번호(13, 0013, #13)나 고객 이름으로 검색하세요.', '위 버튼으로 거를 수 있어요: 보냄, 승인, 받을 돈, 결제 완료.', '초록 버튼은 WhatsApp 으로 다시 보내요.'] },
   resp: { title: '고객 답장', lines: ['고객이 링크에서 한 일이 모두 보여요: 열람, 답장, 서명.', '"빠른 답장"으로 품목 빼기, 금액 수락, 쿠폰 적용을 할 수 있어요.', '고객이 수락하면 날짜를 정하고, 두 사람이 계약서에 서명해요.', '선금 Pix 는 두 서명이 끝난 뒤에야 고객에게 보여요.'] },
@@ -42,7 +42,7 @@ ko: {
 },
 zh: {
   home: { title: '首页', lines: ['大数字是本月您还未收到的金额。', '“需要关注”显示谁回复了、谁签名了、什么快到期。', '点“新报价单”开始。放大镜可按编号或姓名搜索。', '右上角的 logo 可打开“我的业务”。'] },
-  novo: { title: '新报价单', lines: ['选择客户，点项目即可添加。“我的项目”始终在最上面。', '点项目设置单价和数量，单价会被记住。', '折扣、有效期、优惠券和定金（最高 10%）在下方。', '一切自动保存。完成后点发送。'] },
+  novo: { title: '新报价单', lines: ['选择客户，点项目即可添加。“我的项目”始终在最上面。', '点项目设置单价和数量，单价会被记住。', '折扣、有效期、优惠券和定金（最高 10%）在下方。', '一切自动保存。完成后点发送。', '工单：待办清单、前后照片，末尾有客户签名。', '收据：记录您收到的款项（定金、余款或全款）、方式和时间。'] },
   doc: { title: '文档', lines: ['客户看到的 PDF 就是这样。', '点发送会打开 WhatsApp，带有消息和回复链接。', '箭头按钮可分享或保存 PDF，铅笔用于编辑。', '⋯ 菜单：生成工单、收据、复制或取消。'] },
   docs: { title: '文档列表', lines: ['您所有的报价单、工单和收据。', '按编号（13、0013 或 #13）或客户姓名搜索。', '上方按钮可筛选：已发送、已批准、待收款、已付款。', '绿色按钮可再次通过 WhatsApp 发送。'] },
   resp: { title: '客户回复', lines: ['这里显示客户在链接上的所有操作：打开、回复、签名。', '用“快速回复”可删减项目、接受金额或使用优惠券。', '客户接受后，约定日期；然后双方签署合同。', '双方签名后，客户才会看到定金的 Pix。'] },

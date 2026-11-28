@@ -33,10 +33,20 @@
     return function () { return +el.dataset.cents || 0; };
   }
 
+  /** [M2.3-6] número de contato → só DDD + número. Contatos guardam prefixos: 0 (interurbano), 0 + operadora (0 21 11…),
+   *  00 55 / +55 (internacional). Antes esses prefixos eram cortados no lugar errado e virava outro número. Estrangeiro (+1…) → null. */
+  function brDigits(s) {
+    var raw = String(s || '').trim(), d = digits(raw);
+    if (raw.charAt(0) === '+' && d.indexOf('55') !== 0) return null;
+    if (d.indexOf('00') === 0) { d = d.slice(2); if (d.indexOf('55') !== 0) return null; }
+    if (d.length >= 12 && d.indexOf('55') === 0) d = d.slice(2);
+    else if (d.charAt(0) === '0') { d = d.slice(1); if (d.length >= 12) d = d.slice(2); }
+    return d;
+  }
   /** telefone BR: "(11) 91234-5678" — 10 ou 11 dígitos */
   function phoneText(s) {
-    var d = digits(s);
-    if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
+    var d = brDigits(s);
+    if (d == null) return String(s || '');
     d = d.slice(0, 11);
     if (!d) return '';
     if (d.length <= 2) return '(' + d;
@@ -46,10 +56,16 @@
     return a + r.slice(0, 5) + '-' + r.slice(5);
   }
   /** "+5511912345678" (para wa.me) ou '' */
-  function phoneE164(s) { var k = Pix.phone(digits(s).length > 11 ? '+' + digits(s) : digits(s)); return k ? k.value : ''; }
+  function phoneE164(s) { var d = brDigits(s); if (!d || (d.length !== 10 && d.length !== 11)) return ''; var k = Pix.phone(d); return k ? k.value : ''; }
+  /** vários números de um contato → só os brasileiros válidos, celular primeiro, sem repetir */
+  function contactPhones(tels) {
+    var seen = {}, out = [];
+    (tels || []).forEach(function (t) { var e = phoneE164(t); if (e && !seen[e]) { seen[e] = 1; out.push(e); } });
+    return out.sort(function (a, b) { return (b.length === 14) - (a.length === 14); }); // +55 DD 9xxxx-xxxx (celular) antes do fixo
+  }
   /** aviso de DDD inexistente / número incompleto ('' = ok ou vazio) */
   function phoneProblem(s) {
-    var d = digits(s); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
+    var d = brDigits(s); if (d == null) return 'bad';
     if (!d) return '';
     if (d.length >= 2 && !DDD_UF[+d.slice(0, 2)]) return 'ddd';
     if (d.length < 10) return 'short';
@@ -61,7 +77,7 @@
     function fix() { el.value = phoneText(el.value); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} if (onChange) onChange(el.value); }
     el.addEventListener('input', fix); if (el.value) el.value = phoneText(el.value);
   }
-  function ufOfPhone(s) { var d = digits(s); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2); return DDD_UF[+d.slice(0, 2)] || ''; }
+  function ufOfPhone(s) { var d = brDigits(s) || ''; return DDD_UF[+d.slice(0, 2)] || ''; }
 
   function cpfText(s) { var d = digits(s).slice(0, 11); return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); }
   function cnpjText(s) {
@@ -104,7 +120,7 @@
   }
 
   var api = { DDD_UF: DDD_UF, UFS: UFS, digits: digits, fold: fold, moneyText: moneyText, moneyMask: moneyMask, phoneText: phoneText, phoneE164: phoneE164, phoneProblem: phoneProblem,
-    phoneMask: phoneMask, ufOfPhone: ufOfPhone, cpfText: cpfText, cnpjText: cnpjText, docText: docText, maskWith: maskWith, emailSuggest: emailSuggest,
+    phoneMask: phoneMask, ufOfPhone: ufOfPhone, brDigits: brDigits, contactPhones: contactPhones, cpfText: cpfText, cnpjText: cnpjText, docText: docText, maskWith: maskWith, emailSuggest: emailSuggest,
     loadCities: loadCities, searchCities: searchCities };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Inp = api;

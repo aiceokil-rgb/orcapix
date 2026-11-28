@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.3';
+  var VERSION = '1.0.4';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var FEEDBACK_WA = '';                  // número de WhatsApp para sugestões (decisão pendente) — vazio = e-mail
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
@@ -53,7 +53,7 @@
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
   function biz() { return S.set.biz || {}; }
   function bizReady() { var b = biz(); return !!(b.name && b.city && b.pix && b.pix.value); }
-  function profOf(id) { return (S.cat && S.cat.professions.find(function (p) { return p.id === id; })) || null; }
+  function profOf(id) { return (S.cat && S.cat.professions.concat(S.set.customProfs || []).find(function (p) { return p.id === id; })) || null; }
   function nm(o) { return (o && o.names && (o.names[lang] || o.names.pt)) || ''; }
   // [M2.2-7] Número do documento: o maior entre o contador e (maior número já usado + 1). Antes vinha só do contador,
   // que em algumas rotas não avançava (v1.0.1 só ao enviar; duplicar; backup importado) → o mesmo número de novo.
@@ -67,7 +67,8 @@
       kind: d.kind, num: d.num, createdAt: d.createdAt, validDays: d.kind === 'orc' ? d.validDays : 0,
       biz: { name: b.name, prof: p ? p.names.pt : '', city: b.city, wa: b.wa || '', docid: b.docid || '', pix: b.pix || null, logo: b.logo || null },
       client: { nick: d.client.nick },
-      lines: d.lines.map(function (l) { return { id: l.id, name: l.name, unit: l.unit, qty: l.qty, price: l.price, material: !!l.material }; }),
+      lang: docLang(d),
+      lines: d.lines.map(function (l) { return { id: l.id, name: l.name, names: l.names, unit: l.unit, qty: l.qty, price: l.price, material: !!l.material }; }),
       discountType: d.discountType || 'amount', discount: d.discount || 0, extra: d.extra || 0,
       depositPct: d.kind === 'orc' ? (d.depositPct || 0) : 0, notes: d.notes || '',
       coupon: d.coupon || null
@@ -80,6 +81,7 @@
     var r = d.remote || {};
     if (d.canceled || r.canceled) return 'canceled';
     if (d.paidAll || d.kind === 'rec') return 'paid';
+    if (d.kind === 'os') return d.os && d.os.doneAt ? 'done' : 'working';
     if (r.contractDone) return d.paidDeposit ? 'working' : 'deposit';
     if (r.schedAns && r.schedAns.ok) return 'sign';
     if (r.schedule) return 'scheduling';
@@ -89,7 +91,7 @@
     if (d.sentAt) return 'sent';
     return 'draft';
   }
-  var STATUS_COLOR = { draft: '#6B736E', sent: '#1D4ED8', viewed: '#1D4ED8', replied: '#1D4ED8', accepted: '#0E6B3E', scheduling: '#0E6B3E', sign: '#0E6B3E', deposit: '#B45309', working: '#0E6B3E', paid: '#0E6B3E', canceled: '#6B736E' };
+  var STATUS_COLOR = { draft: '#6B736E', sent: '#1D4ED8', viewed: '#1D4ED8', replied: '#1D4ED8', done: '#0E6B3E', accepted: '#0E6B3E', scheduling: '#0E6B3E', sign: '#0E6B3E', deposit: '#B45309', working: '#0E6B3E', paid: '#0E6B3E', canceled: '#6B736E' };
   var FILTERS = { all: null, sent: ['sent', 'viewed', 'replied'], approved: ['accepted', 'scheduling', 'sign', 'working'], receivable: ['deposit', 'working'], paid: ['paid'] };
 
   // ---------- telas ----------
@@ -196,6 +198,7 @@
       E = src ? copy(src) : newDoc();
     }
     if (E.isNew && !E.numTaken) E.num = nextNum();
+    if (E.isNew && !E.profChosen && !E.lines.length && !E.client.nick && profsOf().length > 1 && E.kind === 'orc') return vProfStep();
     persistE();
     var d = E, tt = totals(d), p = profOf(d.prof) || profOf('outro');
     var used = {}; d.lines.forEach(function (l) { used[l.id] = 1; });
@@ -236,6 +239,7 @@
       '<div class="r" data-act="coupon"><span>' + esc(t('coupon')) + '</span><b class="' + (d.coupon ? '' : 'teal') + '">' + (d.coupon ? esc(d.coupon.code) + ' · −' + brl(tt.coupon) : esc(t('add'))) + '</b></div>' +
       '<div class="r" data-act="addPix"><span>' + esc(t('pix_key')) + '</span><b class="' + (biz().pix ? 'trunc' : 'teal') + '">' + esc(biz().pix ? t('kt_' + biz().pix.type) + ' · ' + Pix.display(biz().pix) : t('add_pix')) + '</b></div>' +
       '</section>' +
+      kindCard(d) +
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
@@ -244,7 +248,7 @@
   }
   function lineRow(l) {
     var i = E.lines.indexOf(l);
-    return '<div class="line" data-i="' + i + '"><div class="ln-t" data-act="price"><span>' + esc(l.name) + '</span><span class="' + (l.price ? 'mut' : 'warn') + '">' + (l.price ? brl(l.price) + (l.unit !== 'un' ? ' / ' + esc(unitName(l.unit)) : '') : esc(t('set_price'))) + '</span></div>' +
+    return '<div class="line" data-i="' + i + '"><div class="ln-t" data-act="price"><span>' + esc(PdfDoc.lineName(l, lang)) + '</span><span class="' + (l.price ? 'mut' : 'warn') + '">' + (l.price ? brl(l.price) + (l.unit !== 'un' ? ' / ' + esc(unitName(l.unit)) : '') : esc(t('set_price'))) + '</span></div>' +
       '<div class="step"><button type="button" data-q="-1" aria-label="' + esc(t('less')) + '">−</button><span class="qn">' + String(l.qty).replace('.', ',') + '</span><button type="button" data-q="1" aria-label="' + esc(t('more_q')) + '">+</button></div>' +
       '<span class="ln-a">' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>';
   }
@@ -262,39 +266,48 @@
   function addLine(item) {
     var ex = E.lines.find(function (l) { return l.id === item.id; });
     if (ex) { ex.qty = Math.round((ex.qty + 1) * 1000) / 1000; return; }
-    E.lines.push({ id: item.id, name: item.names ? item.names.pt : item.name, unit: item.unit || 'un', qty: 1, price: (S.set.prices || {})[item.id] || 0, material: !!item.material });
+    var names = item.names ? copy(item.names) : null;
+    E.lines.push({ id: item.id, name: (names && names.pt) || item.name || nm(item), names: names, unit: item.unit || 'un', qty: 1, price: (S.set.prices || {})[item.id] || 0, material: !!item.material });
     var r = S.set.recent || {}; r[E.prof] = [item.id].concat((r[E.prof] || []).filter(function (x) { return x !== item.id; })).slice(0, 12); setv('recent', r);
     if (!E.lines[E.lines.length - 1].price) setTimeout(function () { priceSheet(E.lines.length - 1); }, 60);
   }
 
-  // PDF / ver e enviar
+  // PDF / ver e enviar — o papel aparece no IDIOMA DO DOCUMENTO (chips em cima); tocar num item corrige a tradução
   function vDoc(id) {
     var d = getDoc(id); if (!d) return go('#/docs');
-    var p = payload(d), tt = Calc.docTotals(p), st = status(d);
+    var L = docLang(d), K = DT(L), F = PdfDoc.fill;
+    var p = Object.assign(payload(d), { lang: L }), tt = Calc.docTotals(p), st = status(d);
     var plan = PdfDoc.pixPlan(p, tt), pl = plan && biz().pix ? PdfDoc.pixPayload(p, plan.amount) : null;
     var b = p.biz, dirty = d.server && d.dirty;
+    var dfmt = function (ms) { return new Date(ms).toLocaleDateString(K.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+    var o = d.os || {}, r = d.rec || {};
     app.innerHTML =
       '<header class="bar"><a class="ib" href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' + helpBtn('doc') + '<button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
       (d.sentAt ? '<a class="strip" href="#/r/' + d.id + '"><i style="background:' + STATUS_COLOR[st] + '"></i>' + esc(t('s_' + st)) + (dirty ? ' · ' + esc(t('changed_not_sent')) : '') + '<span>' + esc(t('see_history')) + ' ›</span></a>' : '') +
-      '<main class="scroll pad-b"><article class="paper">' +
+      '<div class="dlang"><span>' + esc(t('doc_lang')) + '</span>' + DLANGS.map(function (x) { return '<button type="button" class="' + (x === L ? 'on' : '') + '" data-dlang="' + x + '">' + x.toUpperCase() + '</button>'; }).join('') + '</div>' +
+      '<main class="scroll pad-b"><article class="paper" lang="' + esc(K.loc) + '">' +
       '<div class="p-top"><div class="p-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || t('your_business')) + '</b><span>' + esc([b.docid ? 'CPF/CNPJ ' + b.docid : '', Inp.phoneText(b.wa)].filter(Boolean).join(' · ')) + '</span></div></div>' +
-      '<div class="p-kind"><b>' + esc(PdfDoc.KIND[d.kind]) + '</b><span>nº ' + esc(d.num) + ' · ' + ddmm(d.createdAt) + '/' + new Date(d.createdAt).getFullYear() + '</span>' + (d.kind === 'orc' && d.validDays ? '<span>Válido até ' + ddmm(d.createdAt + d.validDays * 86400000) + '</span>' : '') + '</div></div>' +
-      '<div class="p-cli"><span>Cliente</span><b>' + esc(d.client.nick) + '</b>' + (d.client.phone ? '<span>' + esc(Inp.phoneText(d.client.phone)) + '</span>' : '') + '</div>' +
-      '<table class="p-tab"><thead><tr><th>Descrição</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr></thead><tbody>' +
-      d.lines.map(function (l) { return '<tr><td>' + esc(l.name) + (l.material ? ' <small>(material)</small>' : '') + '</td><td>' + String(l.qty).replace('.', ',') + '</td><td>' + money(l.price) + '</td><td>' + money(Calc.lineAmount(l.qty, l.price)) + '</td></tr>'; }).join('') +
+      '<div class="p-kind"><b>' + esc(K.kind[d.kind]) + '</b><span>' + esc(K.no) + ' ' + esc(d.num) + ' · ' + dfmt(d.createdAt) + '</span>' + (d.kind === 'orc' && d.validDays ? '<span>' + esc(F(K.validUntil, { d: dfmt(d.createdAt + d.validDays * 86400000) })) + '</span>' : '') + '</div></div>' +
+      '<div class="p-cli"><span>' + esc(K.client) + '</span><b>' + esc(d.client.nick) + '</b>' + (d.client.phone ? '<span>' + esc(Inp.phoneText(d.client.phone)) + '</span>' : '') + '</div>' +
+      (d.kind === 'os' && (o.date || o.address) ? '<div class="p-cli">' + (o.date ? '<span>' + esc(K.os.date) + ': ' + dfmt(new Date(o.date + 'T12:00').getTime()) + '</span>' : '') + (o.address ? '<span>' + esc(K.os.address) + ': ' + esc(o.address) + '</span>' : '') + '</div>' : '') +
+      '<table class="p-tab"><thead><tr><th>' + esc(K.desc) + '</th><th>' + esc(K.qty) + '</th><th>' + esc(K.unit) + '</th><th>' + esc(K.total) + '</th></tr></thead><tbody>' +
+      d.lines.map(function (l, i) { return '<tr><td><button type="button" class="ne" data-ne="' + i + '">' + (d.kind === 'os' ? (o.checks && o.checks[l.id] ? '☑ ' : '☐ ') : '') + esc(PdfDoc.lineName(l, L)) + '</button>' + (l.material ? ' <small>(' + esc(K.material) + ')</small>' : '') + '</td><td>' + String(l.qty).replace('.', ',') + '</td><td>' + money(l.price) + '</td><td>' + money(Calc.lineAmount(l.qty, l.price)) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
-      (tt.discount ? '<div class="p-sum"><span>Desconto</span><span>- ' + brl(tt.discount) + '</span></div>' : '') +
-      (tt.coupon ? '<div class="p-sum"><span>Cupom ' + esc(d.coupon.code) + '</span><span>- ' + brl(tt.coupon) + '</span></div>' : '') +
-      '<div class="p-tot"><b>TOTAL</b><b>' + brl(tt.total) + '</b></div>' +
-      (d.kind === 'rec' ? '<p class="p-rec">Recebi de ' + esc(d.client.nick) + ' a importância de <b>' + brl(tt.total) + '</b>. <span class="paid">PAGO</span></p>' : '') +
-      (pl ? '<div class="p-pix"><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 300) + '"><div><b>Pague com Pix</b><span>' + esc(plan.label) + ': <b>' + brl(plan.amount) + '</b></span><span>Chave: ' + esc(Pix.display(b.pix)) + '</span><span class="cc">' + esc(pl.slice(0, 44)) + '…' + esc(pl.slice(-8)) + '</span></div></div>' :
+      (tt.discount ? '<div class="p-sum"><span>' + esc(K.discount) + '</span><span>- ' + brl(tt.discount) + '</span></div>' : '') +
+      (tt.coupon ? '<div class="p-sum"><span>' + esc(K.coupon) + ' ' + esc(d.coupon.code) + '</span><span>- ' + brl(tt.coupon) + '</span></div>' : '') +
+      '<div class="p-tot"><b>' + esc(K.TOTAL) + '</b><b>' + brl(tt.total) + '</b></div>' +
+      (d.kind === 'rec' ? '<p class="p-rec">' + esc(F(K.received, { n: d.client.nick, v: brl(r.amount != null ? r.amount : tt.total) })) + ' <span class="paid">' + esc(K.paid) + '</span></p>' +
+        '<div class="p-notes">' + (r.method ? '<span>' + esc(K.rec.via) + ': ' + esc(K.rec.method[r.method] || '') + '</span>' : '') + (r.date ? '<span>' + esc(K.rec.date) + ': ' + dfmt(new Date(r.date + 'T12:00').getTime()) + '</span>' : '') +
+        (r.refTotal != null ? '<b>' + esc((function () { var left = Math.max(0, r.refTotal - (r.paidBefore || 0) - (r.amount != null ? r.amount : tt.total)); return left ? F(K.rec.remaining, { v: brl(left) }) : K.rec.settled; })()) + '</b>' : '') + '</div>' : '') +
+      (pl ? '<div class="p-pix"><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 300) + '"><div><b>' + esc(K.payPix) + '</b><span>' + esc(plan.label) + ': <b>' + brl(plan.amount) + '</b></span><span>' + esc(F(K.key, { t: K.kt[b.pix.type] })) + ': ' + esc(Pix.display(b.pix)) + '</span><span class="cc">' + esc(pl.slice(0, 44)) + '…' + esc(pl.slice(-8)) + '</span></div></div>' :
         (plan && !biz().pix ? '<div class="p-pix empty"><span>' + esc(t('pix_after_setup')) + '</span><button type="button" class="btn sm" data-act="addPix">+ ' + esc(t('add_pix')) + '</button></div>' : '')) +
-      (tt.fair && d.kind === 'orc' ? '<span class="p-fair">✓ Orçamento justo OrçaPix · sinal até 10%</span>' : '') +
-      '<div class="p-notes">' + (d.notes ? '<span>' + esc(d.notes) + '</span>' : '') + '<span>Este documento não é nota fiscal.</span></div>' +
-      (d.kind === 'os' ? '<div class="p-sign"><span>Assinatura do cliente</span></div>' : '') +
+      (tt.fair && d.kind === 'orc' ? '<span class="p-fair">' + esc(K.fair) + '</span>' : '') +
+      '<div class="p-notes">' + (d.notes ? '<span>' + esc(d.notes) + '</span>' : '') + '<span>' + esc(K.notNF) + '</span></div>' +
+      (d.kind === 'os' ? '<div class="p-photos">' + (o.photos || []).map(function (ph) { return '<span><img src="' + ph.src + '" alt=""><small>' + esc(ph.w === 'after' ? K.os.after : K.os.before) + '</small></span>'; }).join('') + '</div>' +
+        '<div class="p-sign">' + (o.sig ? '<img src="' + o.sig + '" alt="">' : '') + '<span>' + esc(K.os.signDone) + (o.doneAt ? ' · ' + dfmt(o.doneAt) : '') + '</span></div>' : '') +
       (PREMIUM_ENABLED ? '<div class="p-made">Feito com OrçaPix</div>' : '') +
-      (PdfDoc.PROMO ? '<a class="p-promo" href="https://orcapix.duriup.com.br/?ref=pdf" target="_blank" rel="noopener"><span class="p-logo sm">O</span><span><b>Este orçamento foi feito em 1 minuto pelo celular.</b><small>Toque aqui e use grátis → orcapix.duriup.com.br</small></span><img alt="" src="' + PdfDoc.qrPng(PdfDoc.PROMO_URL, 160) + '"></a>' : '') +
-      '</article></main>' +
+      (PdfDoc.PROMO ? '<a class="p-promo" href="https://orcapix.duriup.com.br/?ref=pdf" target="_blank" rel="noopener"><span class="p-logo sm">O</span><span><b>' + esc(K.promo.title) + '</b><small>' + esc(K.promo.btn) + '</small></span><img alt="" src="' + PdfDoc.qrPng(PdfDoc.PROMO_URL, 160) + '"></a>' : '') +
+      '</article><p class="mut sm center">' + esc(t('tap_item_fix')) + '</p></main>' +
       '<footer class="foot"><button type="button" class="ib big" data-act="sharePdf" aria-label="' + esc(t('share_pdf')) + '">' + ICON.share + '</button>' +
       '<button type="button" class="ib big" data-act="edit" aria-label="' + esc(t('edit')) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg></button>' +
       '<button type="button" class="btn grow" data-act="send">' + ICON.wa + esc(d.sentAt && !dirty ? t('send_again') : dirty ? t('send_version', { v: (d.server.v || 1) + 1 }) : t('send_wa')) + '</button></footer>';
@@ -308,7 +321,7 @@
       var st = status(d), f = FILTERS[docFilter];
       if (f && f.indexOf(st) < 0) return false;
       if (qn != null && parseInt(String(d.num).replace(/\D/g, ''), 10) === qn) return true;
-      return !q || Inp.fold(d.client.nick + ' ' + d.num + ' ' + Inp.phoneText(d.client.phone || '') + ' ' + (d.client.phone || '')).indexOf(q) >= 0;
+      return !q || Inp.fold(d.client.nick + ' ' + d.num + ' ' + Inp.phoneText(d.client.phone || '') + ' ' + (d.client.phone || '') + ' ' + d.lines.map(function (l) { return [l.name].concat(l.names ? Object.keys(l.names).map(function (k) { return l.names[k]; }) : []).join(' '); }).join(' ')).indexOf(q) >= 0; // [M2.3-2] nome, telefone, número e itens
     }).sort(function (a, b) { if (qn != null) { var x = parseInt(a.num, 10) === qn, y = parseInt(b.num, 10) === qn; if (x !== y) return x ? -1 : 1; } return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var today = new Date().setHours(0, 0, 0, 0), week = today - 6 * 86400000, groups = {};
     list.forEach(function (d) { var g = d.updatedAt >= today ? 'today' : d.updatedAt >= week ? 'week' : 'older'; (groups[g] = groups[g] || []).push(d); });
@@ -343,7 +356,7 @@
         (last.want ? '<div class="row-b"><span>' + esc(t('wants_value')) + '</span><b class="big-n">' + brl(last.want) + '</b></div>' : '') +
         (rm.length ? '<div class="rm"><span class="mut sm">' + esc(t('marked_remove')) + '</span>' + rm.map(function (l) { return '<span class="strike">' + esc(l.name) + ' · ' + money(Calc.lineAmount(l.qty, l.price)) + '</span>'; }).join('') + '</div>' : '') +
         (last.code ? '<div class="row-b"><span>' + esc(t('coupon')) + '</span><b class="cp-code">' + esc(last.code) + '</b></div>' : '') +
-        (last.note ? '<p class="quote">“' + esc(last.note) + '”</p>' : '') + '</section>';
+        (last.note ? '<p class="quote">“' + esc(last.note) + '”</p><button type="button" class="pill gray" data-trn="' + esc(last.note) + '">' + esc(t('translate')) + '</button>' : '') + '</section>';
       var quick = [];
       if (last.type === 'cupom') { var fc = findCoupon(last.code); quick.push(fc && couponValid(fc) ? '<button type="button" class="pill teal" data-quick="coupon">' + esc(t('q_coupon', { c: fc.code, v: couponText(fc) })) + '</button>' : '<span class="mut sm">' + esc(t('cp_not_found_client', { c: last.code })) + '</span>'); }
       if (rm.length) { var after = Calc.docTotals(Object.assign(payload(d), { lines: payload(d).lines.filter(function (l) { return (last.remove || []).indexOf(l.id) < 0; }) })).total; quick.push('<button type="button" class="pill teal" data-quick="remove">' + esc(t('q_remove', { v: brl(after) })) + '</button>'); }
@@ -394,10 +407,11 @@
   function isoDay(ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function dayChips(id, cur) {
     var loc = lang === 'zh' ? 'zh-CN' : lang === 'pt' ? 'pt-BR' : lang, days = [], found = false;
-    for (var i = 1; i <= 8; i++) {
+    var from = id === 'osd' || id === 'rdt' ? 0 : 1; // OS e recibo: hoje também
+    for (var i = from; i <= 7 + from; i++) {
       var ms = Date.now() + i * 86400000, v = isoDay(ms), wd = new Date(ms).toLocaleDateString(loc, { weekday: 'short' }).replace('.', '');
       if (v === cur) found = true;
-      days.push('<button type="button" class="chip-s' + (v === cur ? ' on' : '') + '" data-pv="' + id + '" data-v="' + v + '">' + esc(i === 1 ? t('tomorrow') : wd) + ' ' + ddmm(ms) + '</button>');
+      days.push('<button type="button" class="chip-s' + (v === cur ? ' on' : '') + '" data-pv="' + id + '" data-v="' + v + '">' + esc(i === 0 ? t('today') : i === 1 ? t('tomorrow') : wd) + ' ' + ddmm(ms) + '</button>');
     }
     return '<span class="mut sm">' + esc(t('start_day')) + '</span><div class="chips" data-group="' + id + '">' + days.join('') +
       '<label class="chip-s other' + (found ? '' : ' on') + '">' + esc(t('other_date')) + '<input type="date" id="' + id + '" value="' + esc(cur) + '" min="' + isoDay(Date.now()) + '"></label></div>';
@@ -440,22 +454,6 @@
       }).join('') : '<p class="empty">' + esc(t('no_clients')) + '</p>') + '</main>' + adSlot() + nav('clients');
   }
 
-  // Mais — só o que não é do negócio: compartilhar, falar conosco, apps, idioma, privacidade [M2.2-4]
-  function vMore() {
-    var b = biz();
-    var items = [
-      ['biz', t('m_business'), b.name || t('m_business_sub')],
-      ['share', t('m_share'), 'orcapix.duriup.com.br'],
-      ['feedback', t('cont_title'), t('m_feedback_sub')],
-      ['apps', t('m_apps'), t('m_apps_sub')],
-      ['lang', t('m_lang'), { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }[lang]],
-      ['privacy', t('m_privacy'), '']
-    ];
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><section class="card rows">' +
-      items.map(function (x, i) { return '<div class="r' + (i === 0 ? ' first-biz' : '') + '" data-more="' + x[0] + '"><span>' + esc(x[1]) + '</span><b class="mut trunc">' + esc(x[2]) + ' ›</b></div>'; }).join('') +
-      '</section><p class="mut sm center">OrçaPix ' + VERSION + ' · Duriup · contato@duriup.com.br</p></main>' + adSlot() + nav('more');
-  }
-
   // ---------- folhas (bottom sheets) ----------
   function sheet(html, onOpen) {
     closeSheet();
@@ -488,7 +486,7 @@
         if (e.target.id === 'pick') navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (r) {
           if (!r || !r[0]) return; var c = r[0];
           if (c.name && c.name[0]) $('#cn').value = c.name[0].split(' ').slice(0, 2).join(' ');
-          if (c.tel && c.tel[0]) { $('#cp').value = Inp.phoneText(c.tel[0]); phoneHint($('#ph', el), $('#cp').value); }
+          if (c.tel && c.tel.length) pickContactPhone(c, function (ph) { $('#cp').value = Inp.phoneText(ph); phoneHint($('#ph', el), $('#cp').value); });
         }).catch(function () {});
         if (e.target.id === 'ok') {
           var n = $('#cn').value.trim(); if (!n) return $('#cn').focus();
@@ -556,7 +554,7 @@
         var u = e.target.closest('[data-u]'); if (u) { unit = u.dataset.u; $$('#un button', el).forEach(function (b) { b.classList.toggle('on', b === u); }); }
         if (e.target.id === 'ok') {
           var n = $('#in').value.trim(); if (!n) return $('#in').focus();
-          var it = { id: 'c_' + rid(8), name: n, names: { pt: n }, unit: unit, material: $('#mt').checked };
+          var nms = {}; nms[lang] = n; var it = { id: 'c_' + rid(8), name: n, names: nms, unit: unit, material: $('#mt').checked };
           var c = S.set.custom || {}; c[E.prof] = (c[E.prof] || []).concat([it]); setv('custom', c); // "Meus itens" na próxima vez
           if (cents()) { var pr = S.set.prices || {}; pr[it.id] = cents(); setv('prices', pr); }
           addLine(it); closeSheet(); vEdit(E.id);
@@ -744,21 +742,23 @@
       : Api.create(p, device()).then(function (r) { d.server = { t: r.token, k: r.ownerKey, v: r.v, exp: r.expiresAt }; return d.server; });
     return job.then(function (s) { d.dirty = false; return saveDoc(d).then(function () { return s; }); });
   }
+  /** mensagem do WhatsApp no idioma do documento */
   function message(d, link) {
-    var p = payload(d), tt = Calc.docTotals(p), kind = { orc: 'o orçamento', os: 'a ordem de serviço', rec: 'o recibo' }[d.kind];
-    var v = d.server && d.server.v > 1 ? ' (versão ' + d.server.v + ')' : '';
-    var s = 'Olá ' + d.client.nick + ', segue ' + kind + ' nº ' + d.num + v + ' de ' + p.biz.name + ': *' + brl(tt.total) + '*.';
-    if (link) s += '\n\nVeja e responda por aqui (sem cadastro):\n' + link;
+    var L = docLang(d), K = DT(L), F = PdfDoc.fill, p = Object.assign(payload(d), { lang: L }), tt = Calc.docTotals(p);
+    var s2 = F(K.msg.send, { n: d.client.nick, k: (K.msg.kinds && K.msg.kinds[d.kind]) || K.kindName[d.kind], num: d.num, v: d.server && d.server.v > 1 ? F(K.msg.ver, { v: d.server.v }) : '', biz: p.biz.name, t: brl(tt.total) });
+    if (link) s2 += '\n\n' + K.msg.link + '\n' + link;
     else {
-      s += '\n\n' + d.lines.map(function (l) { return '• ' + l.name + ' — ' + String(l.qty).replace('.', ',') + ' × ' + brl(l.price); }).join('\n');
+      s2 += '\n\n' + d.lines.map(function (l) { return '• ' + PdfDoc.lineName(l, L) + ' — ' + String(l.qty).replace('.', ',') + ' × ' + brl(l.price); }).join('\n');
       var plan = PdfDoc.pixPlan(p, tt), pl = plan && PdfDoc.pixPayload(p, plan.amount);
-      if (pl) s += '\n\nPix copia e cola (' + plan.label + ', ' + brl(plan.amount) + '):\n' + pl;
+      if (pl) s2 += '\n\n' + F(K.msg.pixCopy, { l: plan.label, v: brl(plan.amount) }) + '\n' + pl;
     }
-    return s;
+    return s2;
   }
+  function msgT(d, key, v) { return PdfDoc.fill(DT(docLang(d)).msg[key], v); }
   function send(d) {
     if (!bizReady()) { pendingSend = d.id; toast(t('biz_needed')); return go('#/negocio'); }
     if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
+    if (!d.langOk) return docLangSheet(d, function (dd) { send(dd); }); // [M2.3-1] idioma de quem recebe
     var w = window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
     var btn = $('[data-act=send]'); if (btn) { btn.disabled = true; btn.textContent = t('sending'); }
     var first = !d.sentAt;
@@ -779,7 +779,9 @@
     return { blob: pdf.output('blob'), name: PdfDoc.fileName(p, kind === 'contract' ? 'contrato' : null) };
   }
   function sharePdf(d, kind) {
-    if (!bizReady()) return bizSheet(function () { sharePdf(getDoc(d.id), kind); });
+    if (!bizReady()) { pendingSend = null; toast(t('biz_needed')); return go('#/negocio'); }
+    if (!window.jspdf || !PdfDoc.__fontOk) { return PdfDoc.ready(docLang(d)).then(function () { PdfDoc.__fontOk = true; sharePdf(d, kind); }, function () { PdfDoc.__fontOk = true; sharePdf(d, kind); }); }
+    PdfDoc.__fontOk = false;
     var f = pdfBlob(d, kind), file = new File([f.blob], f.name, { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: f.name, text: d.server ? Api.link(d.server.t) : undefined }).catch(function () {});
@@ -875,10 +877,11 @@
       '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
       '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
       '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label></section>' +
-      '<section class="card"><h2>' + esc(t('my_profs')) + '</h2><p class="mut sm">' + esc(t('my_profs_sub')) + '</p><div class="chips">' +
-      S.cat.professions.map(function (p) { return '<button type="button" class="chip-s' + (profs.indexOf(p.id) >= 0 ? ' on' : '') + '" data-bprof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') + '</div></section>' +
+      '<section class="card"><h2>' + esc(t('my_profs')) + '</h2><p class="mut sm">' + esc(t('my_profs_sub')) + '</p>' +
+      profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
+      '<button type="button" class="btn ghost" data-act="addProf">+ ' + esc(t('add')) + '</button></section>' +
       '<section class="card"><div class="row-b"><h2>' + esc(t('coupons')) + '</h2><button type="button" class="pill teal" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button></div>' +
-      (cps.length ? cps.map(function (c) { return '<div class="cp-row" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
+      (cps.length ? cps.map(function (c) { return '<div class="cp-row"><div class="cp-main" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div><div class="row"><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button><a class="pill teal" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t('cp_share', { c: c.code, v: couponText(c), b: biz().name || 'OrçaPix' })) + '">' + ICON.wa + 'WhatsApp</a></div></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
       '<section class="card rows">' +
       '<div class="r" data-more="push"><span>' + esc(t('m_push')) + '</span><b class="mut">' + esc(S.set.pushOn ? t('on') : t('off')) + ' ›</b></div>' +
       '<div class="r" data-more="backup"><span>' + esc(t('m_backup')) + '</span><b class="mut">' + esc(t('m_backup_sub')) + ' ›</b></div>' +
@@ -903,6 +906,9 @@
     if (e.target.closest('#lgx')) return setBiz({ logo: null }).then(route);
     if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); });
     if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
+    var cc = e.target.closest('[data-cpcopy]'); if (cc) return (navigator.clipboard ? navigator.clipboard.writeText(cc.dataset.cpcopy) : Promise.reject()).then(function () { toast(t('copied')); }, function () { toast(cc.dataset.cpcopy); });
+    if (e.target.closest('[data-act=addProf]')) return addProfSheet(function (id) { addProf(id); route(); });
+    var rp = e.target.closest('[data-rmprof]'); if (rp) { var ps2 = profsOf().filter(function (x) { return x !== rp.dataset.rmprof; }); setv('profs', ps2); if (ps2.indexOf(S.set.prof) < 0) setv('prof', ps2[0]); return route(); }
     var bp = e.target.closest('[data-bprof]');
     if (bp) {
       var ps = profsOf().slice(), i = ps.indexOf(bp.dataset.bprof);
@@ -1008,7 +1014,7 @@
       sheetFoot(t('send_wa'), '<button type="button" class="pill gray" id="nonum">' + esc(t('send_no_number')) + '</button>'), function (el) {
       Inp.phoneMask($('#pa', el), function (v) { phoneHint($('#pah', el), v); });
       el.addEventListener('click', function (e) {
-        if (e.target.id === 'pick') navigator.contacts.select(['tel'], { multiple: false }).then(function (r) { if (r && r[0] && r[0].tel && r[0].tel[0]) { $('#pa', el).value = Inp.phoneText(r[0].tel[0]); phoneHint($('#pah', el), $('#pa', el).value); } }).catch(function () {});
+        if (e.target.id === 'pick') navigator.contacts.select(['tel'], { multiple: false }).then(function (r) { if (r && r[0]) pickContactPhone(r[0], function (ph) { $('#pa', el).value = Inp.phoneText(ph); phoneHint($('#pah', el), $('#pa', el).value); }); }).catch(function () {});
         if (e.target.id === 'nonum') { closeSheet(); then(d); }
         if (e.target.id === 'ok') { var p = Inp.phoneE164($('#pa', el).value); if (!p) { phoneHint($('#pah', el), $('#pa', el).value || '1'); return $('#pa', el).focus(); } d.client.phone = p; saveDoc(d).then(function () { closeSheet(); then(d); }); }
       });
@@ -1068,7 +1074,7 @@
       el.addEventListener('click', function (e) {
         if (e.target.closest('#impC')) navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (rs) {
           var list = [], skip = 0;
-          (rs || []).forEach(function (r) { var n = r.name && r.name[0], p = r.tel && r.tel.map(Inp.phoneE164).filter(Boolean)[0]; if (n) list.push({ nick: n, phone: p || '' }); else skip++; });
+          (rs || []).forEach(function (r) { var n = r.name && r.name[0], p = Inp.contactPhones(r.tel)[0]; if (n) list.push({ nick: n, phone: p || '' }); else skip++; });
           return saveClients(list).then(function (r) { done(r, skip); });
         }).catch(function () {});
         if (e.target.closest('#impV')) $('#fv', el).click();
@@ -1165,6 +1171,259 @@
     };
   })();
 
+  // ======================= M2.3 (1128) =======================
+  var DLANGS = ['pt', 'en', 'es', 'ko', 'zh'];
+  function DT(l) { return DOC_T[l] || DOC_T.pt; }
+  function clientKey(c) { return Inp.phoneE164((c && c.phone) || '') || 'n:' + Inp.fold((c && c.nick) || ''); }
+  /** idioma do documento: o escolhido, senão o último usado com esse cliente, senão português */
+  function docLang(d) { return d.lang || (S.set.clientLang || {})[clientKey(d.client)] || 'pt'; }
+
+  // [M2.3-1] tradução no aparelho (Chrome Translator API). Sem ela: null (e o app pergunta o nome em português).
+  var trCache = {};
+  function translate(text, from, to) {
+    if (!text || from === to) return Promise.resolve(text);
+    var T2 = self.Translator; if (!T2 || !T2.create) return Promise.resolve(null);
+    var k = from + '>' + to;
+    // só usa se o modelo já está no aparelho ('available'); se precisa baixar, não espera — pergunta o nome (ou usa o português)
+    var job = (trCache[k] || (trCache[k] = T2.availability({ sourceLanguage: from, targetLanguage: to }).then(function (a) { return a === 'available' ? T2.create({ sourceLanguage: from, targetLanguage: to }) : null; }).catch(function () { return null; })))
+      .then(function (tr) { return tr ? tr.translate(text) : null; }).catch(function () { return null; });
+    return Promise.race([job, new Promise(function (r) { setTimeout(function () { r(null); }, 4000); })]);
+  }
+  function detectLang(text) {
+    var LD = self.LanguageDetector; if (!LD || !LD.create) return Promise.resolve(null);
+    var job = (LD.availability ? LD.availability() : Promise.resolve('available')).then(function (a) { return a === 'available' ? LD.create() : null; }).then(function (d) { return d ? d.detect(text) : null; }).then(function (r) { return r && r[0] && r[0].detectedLanguage; }).catch(function () { return null; });
+    return Promise.race([job, new Promise(function (r) { setTimeout(function () { r(null); }, 3000); })]);
+  }
+  /** garante o nome de cada item no idioma L: catálogo já tem; meus itens → tradutor do Chrome; sem tradutor e L=pt → pergunta uma vez */
+  function ensureNames(d, L) {
+    var miss = d.lines.filter(function (l) { return !(l.names && l.names[L]); });
+    if (!miss.length) return Promise.resolve(true);
+    return miss.reduce(function (p, l) {
+      return p.then(function () {
+        var src = l.names || {}, from = Object.keys(src)[0] || lang, txt = src[from] || l.name;
+        return translate(txt, from, L).then(function (tx) { if (tx) { l.names = Object.assign({}, l.names, (function () { var o = {}; o[L] = tx; return o; })()); saveItemName(l.id, L, tx); } });
+      });
+    }, Promise.resolve()).then(function () {
+      var still = d.lines.filter(function (l) { return !(l.names && l.names[L]); });
+      if (!still.length || L !== 'pt') return true; // outros idiomas: usa o português (ou o nome escrito)
+      return new Promise(function (res) { askPtNames(d, still, res); });
+    });
+  }
+  function saveItemName(id, L, name) {
+    var c = S.set.custom || {}, ch = false;
+    Object.keys(c).forEach(function (k) { c[k].forEach(function (i) { if (i.id === id) { i.names = Object.assign({}, i.names); i.names[L] = name; ch = true; } }); });
+    if (ch) setv('custom', c);
+  }
+  function askPtNames(d, list, done) {
+    sheet(sheetHead(t('pt_names')) + '<p class="mut sm">' + esc(t('pt_names_sub')) + '</p>' + list.map(function (l, i) {
+      return '<label>' + esc(l.name) + '<input data-ptn="' + i + '" maxlength="120" value="' + esc((l.names && l.names.pt) || '') + '"></label>';
+    }).join('') + sheetFoot(t('ok')), function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.target.id !== 'ok') return;
+        $$('[data-ptn]', el).forEach(function (inp) { var l = list[+inp.dataset.ptn], v = inp.value.trim() || l.name; l.names = Object.assign({}, l.names, { pt: v }); saveItemName(l.id, 'pt', v); });
+        closeSheet(); done(true);
+      });
+    });
+  }
+  /** escolher o idioma do documento logo antes de enviar */
+  function docLangSheet(d, done) {
+    var cur = docLang(d);
+    sheet(sheetHead(t('doc_lang')) + '<p class="mut sm">' + esc(t('doc_lang_sub', { n: d.client.nick })) + '</p><div class="lang-chips">' + DLANGS.map(function (l) {
+      return '<button type="button" class="lchip' + (l === cur ? ' on' : '') + '" data-dl="' + l + '"><b>' + l.toUpperCase() + '</b><span>' + esc(DT(l).name) + '</span></button>';
+    }).join('') + '</div>' + sheetFoot(t('send_wa')), function (el) {
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-dl]'); if (b) { cur = b.dataset.dl; $$('[data-dl]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+        if (e.target.id === 'ok') { closeSheet(); setDocLang(d, cur).then(function () { done(d); }); }
+      });
+    });
+  }
+  function setDocLang(d, L) {
+    if (d.lang !== L && d.server) d.dirty = true;
+    d.lang = L; d.langOk = true;
+    var cl = S.set.clientLang || {}; cl[clientKey(d.client)] = L; setv('clientLang', cl);
+    return ensureNames(d, L).then(function () { return Promise.all([saveDoc(d), PdfDoc.ready(L).catch(function () {})]); });
+  }
+  /** nome do item no preview: tocar para corrigir a tradução */
+  function nameEditSheet(d, i, L) {
+    var l = d.lines[i];
+    sheet(sheetHead(t('item_name') + ' · ' + L.toUpperCase()) + '<label>' + esc(PdfDoc.lineName(l, lang)) + '<input id="ne" maxlength="120" value="' + esc(PdfDoc.lineName(l, L)) + '"></label>' + sheetFoot(t('save')), function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.target.id !== 'ok') return;
+        var v = $('#ne', el).value.trim(); if (!v) return;
+        l.names = Object.assign({}, l.names); l.names[L] = v; if (d.server) d.dirty = true; saveItemName(l.id, L, v);
+        saveDoc(d).then(function () { closeSheet(); route(); });
+      });
+    });
+  }
+  /** [M2.3-1] recado do cliente: original + traduzir (Chrome) ou link do Google Tradutor */
+  function translateNote(btn, text) {
+    btn.disabled = true;
+    detectLang(text).then(function (from) { return translate(text, from || 'pt', lang); }).then(function (tx) {
+      if (tx) { btn.outerHTML = '<p class="quote tr">' + esc(tx) + '</p>'; }
+      else { window.open('https://translate.google.com/?sl=auto&tl=' + (lang === 'zh' ? 'zh-CN' : lang) + '&op=translate&text=' + encodeURIComponent(text), '_blank'); btn.disabled = false; }
+    });
+  }
+
+  // [M2.3-6] contato com vários números: escolher (celular em cima)
+  function pickContactPhone(r, cb) {
+    var list = Inp.contactPhones((r && r.tel) || []);
+    if (!list.length) return toast(t('no_br_phone'));
+    if (list.length === 1) return cb(list[0]);
+    var w = document.createElement('div'); w.className = 'sheet-w on pick-ph';
+    w.innerHTML = '<div class="sheet"><div class="sh-h"><b>' + esc(t('pick_number')) + '</b><button type="button" class="x" data-x>×</button></div><div class="list">' + list.map(function (p) {
+      return '<button type="button" class="li" data-ph="' + p + '"><span>' + esc(Inp.phoneText(p)) + '</span><span class="mut sm">' + esc(p.length === 14 ? t('mobile') : t('landline')) + '</span></button>';
+    }).join('') + '</div></div>';
+    w.addEventListener('click', function (e) { var b = e.target.closest('[data-ph]'); if (b) { w.remove(); cb(b.dataset.ph); } else if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+    document.body.appendChild(w);
+  }
+
+  // [M2.3-4] profissões: lista com + / −, "Outro" cria uma profissão com nome
+  function allProfs() { return S.cat.professions.concat(S.set.customProfs || []); }
+  function addProfSheet(done) {
+    var mine = profsOf();
+    sheet(sheetHead(t('add_prof')) + '<div class="chips">' + S.cat.professions.filter(function (p) { return p.id !== 'outro' && mine.indexOf(p.id) < 0; }).map(function (p) { return '<button type="button" class="chip-s" data-ap="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') +
+      '<button type="button" class="chip-o" data-ap="outro">+ ' + esc(t('other_prof')) + '</button></div>', function (el) {
+      el.addEventListener('click', function (e) { var b = e.target.closest('[data-ap]'); if (!b) return; if (b.dataset.ap === 'outro') return otherProfSheet(done); closeSheet(); done(b.dataset.ap); });
+    });
+  }
+  function otherProfSheet(done) {
+    sheet(sheetHead(t('other_prof')) + '<label>' + esc(t('prof_name')) + '<input id="pn" maxlength="40" placeholder="' + esc(t('prof_name_ph')) + '"></label><div class="chips" id="psug"></div>' + sheetFoot(t('add')), function (el) {
+      var inp = $('#pn', el);
+      inp.addEventListener('input', function () {
+        var q = Inp.fold(inp.value.trim());
+        $('#psug', el).innerHTML = q.length < 2 ? '' : '<span class="mut sm">' + esc(t('similar')) + '</span>' + S.cat.professions.filter(function (p) { return p.id !== 'outro' && Object.keys(p.names).some(function (k) { return Inp.fold(p.names[k]).indexOf(q) >= 0; }); }).slice(0, 4).map(function (p) { return '<button type="button" class="chip-s" data-ap="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('');
+      });
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ap]'); if (b) { closeSheet(); return done(b.dataset.ap); }
+        if (e.target.id === 'ok') {
+          var n = inp.value.trim(); if (!n) return inp.focus();
+          var names = {}; names[lang] = n;
+          var p = { id: 'cp_' + rid(6), names: names, items: [], custom: true };
+          setv('customProfs', (S.set.customProfs || []).concat([p])).then(function () { closeSheet(); done(p.id); });
+        }
+      });
+    });
+  }
+  function addProf(id) {
+    var ps = profsOf().filter(function (x) { return x !== id; }).concat([id]);
+    setv('profs', ps); if (!S.set.prof) setv('prof', id);
+    var p = profOf(id); toast(t(p && p.items.length ? 'prof_added' : 'prof_added_empty', { p: nm(p) }));
+  }
+  /** novo orçamento com 2+ profissões: primeiro escolhe a profissão */
+  function vProfStep() {
+    app.innerHTML = '<header class="bar"><a class="ib" href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('new_quote')) + '</h1>' + helpBtn('novo') + '</header><main class="scroll"><h2 class="h1">' + esc(t('which_prof')) + '</h2><div class="profs big">' +
+      profsOf().map(function (x) { return '<button type="button" class="prof" data-pstep="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div></main>';
+  }
+
+  // [M2.3-5] Ordem de serviço e Recibo
+  function kindSheet(k) {
+    var appr = S.docs.filter(function (d) { return d.kind === 'orc' && ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'].indexOf(status(d)) >= 0; });
+    var quotes = S.docs.filter(function (d) { return d.kind === 'orc' && !d.isNew; }).slice(0, 8);
+    var list = appr.length ? appr : quotes;
+    sheet(sheetHead(t('k_' + k)) + '<p>' + esc(t(k === 'os' ? 'os_what' : 'rec_about')) + '</p>' +
+      (appr.length ? '<span class="mut sm">' + esc(t('from_approved')) + '</span>' : '<p class="warn-box">' + esc(t('approve_first')) + '</p>') +
+      '<div class="list">' + list.map(function (d) { return '<button type="button" class="li" data-from="' + d.id + '"><span>' + esc(d.client.nick) + '<small>' + esc(t('k_orc')) + ' nº ' + esc(d.num) + ' · ' + esc(t('s_' + status(d))) + '</small></span><span>' + brl(totals(d).total) + '</span></button>'; }).join('') + '</div>' +
+      sheetFoot(t(k === 'os' ? 'os_blank' : 'rec_blank')), function (el) {
+      el.addEventListener('click', function (e) {
+        var f = e.target.closest('[data-from]');
+        if (f) { closeSheet(); return startFrom(getDoc(f.dataset.from), k); }
+        if (e.target.id === 'ok') { closeSheet(); E.kind = k; initKind(E); vEdit(E.id); }
+      });
+    });
+  }
+  function initKind(d, src) {
+    if (d.kind === 'os' && !d.os) d.os = { date: isoDay(Date.now()), address: '', checks: {}, photos: [] };
+    if (d.kind === 'rec' && !d.rec) {
+      var tt = src ? totals(src) : null, paidBefore = src && src.paidDeposit ? tt.deposit : 0;
+      d.rec = { what: src ? (paidBefore ? 'restante' : (tt.deposit ? 'sinal' : 'total')) : 'total', method: 'pix', date: isoDay(Date.now()), amount: null, ref: src ? src.num : '', refTotal: src ? tt.total : null, paidBefore: paidBefore };
+      if (src) d.rec.amount = d.rec.what === 'sinal' ? tt.deposit : tt.total - paidBefore;
+    }
+    if (d.kind === 'os' || d.kind === 'rec') d.depositPct = 0;
+  }
+  function startFrom(src, k) {
+    var n = copy(src); n.id = rid(12); n.num = nextNum(); n.createdAt = Date.now(); n.history = []; n.kind = k; n.from = src.id;
+    ['server', 'remote', 'sentAt', 'dirty', 'unread', 'viewedV', 'lastEventAt', 'paidAll', 'paidDeposit', 'canceled', 'gone', 'saved', 'numTaken', 'os', 'rec', 'langOk', 'couponCounted'].forEach(function (x) { delete n[x]; });
+    n.isNew = true; n.draft = true; initKind(n, src);
+    E = n; go('#/editar/' + n.id);
+  }
+  /** cartão extra no editor para OS / Recibo */
+  function kindCard(d) {
+    if (d.kind === 'os') {
+      var o = d.os || {};
+      return '<section class="card"><h2>' + esc(t('os_exec')) + '</h2>' + dayChips('osd', o.date || isoDay(Date.now())) +
+        '<label>' + esc(t('os_address')) + '<input id="osa" maxlength="160" value="' + esc(o.address || '') + '" placeholder="' + esc(t('optional')) + '"></label>' +
+        (d.lines.length ? '<span class="mut sm">' + esc(t('os_checklist')) + '</span>' + d.lines.map(function (l) { return '<label class="check big"><input type="checkbox" data-chk="' + esc(l.id) + '"' + (o.checks && o.checks[l.id] ? ' checked' : '') + '> ' + esc(PdfDoc.lineName(l, lang)) + '</label>'; }).join('') : '') +
+        '<span class="mut sm">' + esc(t('os_photos')) + '</span><div class="photos">' + (o.photos || []).map(function (p, i) { return '<span class="ph"><img src="' + p.src + '" alt=""><small>' + esc(t(p.w === 'after' ? 'after' : 'before')) + '</small><button type="button" class="x" data-rmph="' + i + '">×</button></span>'; }).join('') +
+        ((o.photos || []).length < 4 ? '<button type="button" class="ph-add" data-addph="before">+ ' + esc(t('before')) + '</button><button type="button" class="ph-add" data-addph="after">+ ' + esc(t('after')) + '</button>' : '') + '</div><input type="file" id="phf" accept="image/*" capture="environment" hidden>' +
+        (o.doneAt ? '<p class="ok-line">✓ ' + esc(t('os_done', { d: ddmm(o.doneAt) })) + '</p>' : '<button type="button" class="btn ghost" data-act="osSign">' + esc(t('os_finish')) + '</button>') + '</section>';
+    }
+    if (d.kind === 'rec') {
+      var r = d.rec || {}, tt = totals(d);
+      return '<section class="card"><h2>' + esc(t('rec_payment')) + '</h2>' +
+        (r.ref ? '<p class="mut sm">' + esc(t('rec_ref', { n: r.ref, v: brl(r.refTotal || 0) })) + (r.paidBefore ? ' · ' + esc(t('rec_paid_before', { v: brl(r.paidBefore) })) : '') + '</p>' : '') +
+        '<span class="mut sm">' + esc(t('rec_what')) + '</span><div class="chips">' + ['sinal', 'restante', 'total'].map(function (k) { return '<button type="button" class="chip-s' + (r.what === k ? ' on' : '') + '" data-rw="' + k + '">' + esc(DT(lang).rec.what[k]) + '</button>'; }).join('') + '</div>' +
+        '<label>' + esc(t('rec_amount')) + '<input id="ram" value="' + money(r.amount != null ? r.amount : tt.total) + '"></label>' +
+        '<span class="mut sm">' + esc(t('rec_method')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + (r.method === k ? ' on' : '') + '" data-rm="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>' +
+        dayChips('rdt', r.date || isoDay(Date.now())) +
+        (r.refTotal != null ? '<p class="mut">' + esc(Math.max(0, r.refTotal - (r.paidBefore || 0) - (r.amount != null ? r.amount : tt.total)) > 0 ? t('rec_left', { v: brl(Math.max(0, r.refTotal - (r.paidBefore || 0) - (r.amount != null ? r.amount : tt.total))) }) : t('rec_settled')) + '</p>' : '') + '</section>';
+    }
+    return '';
+  }
+  function bindKindCard() {
+    if (!E) return;
+    var osa = $('#osa'); if (osa) osa.addEventListener('change', function () { E.os.address = osa.value.trim(); persistE(); });
+    var ram = $('#ram'); if (ram) { var cents = Inp.moneyMask(ram); ram.addEventListener('change', function () { E.rec.amount = cents(); vEdit(E.id); }); }
+    ['osd', 'rdt'].forEach(function (id) { var i = $('#' + id); if (i) i.addEventListener('change', function () { if (id === 'osd') E.os.date = i.value; else E.rec.date = i.value; persistE(); }); });
+  }
+  app.addEventListener('click', function (e) {
+    if (!E || !/^#\/(novo|editar)/.test(location.hash)) return;
+    var b;
+    if ((b = e.target.closest('[data-chk]'))) { E.os.checks = E.os.checks || {}; E.os.checks[b.dataset.chk] = b.checked; return persistE(); }
+    if ((b = e.target.closest('[data-rw]'))) { E.rec.what = b.dataset.rw; var tt = totals(E), r = E.rec; E.rec.amount = r.refTotal != null ? (r.what === 'sinal' ? Calc.docTotals(payload(getDoc(E.from) || E)).deposit : r.what === 'restante' ? r.refTotal - (r.paidBefore || 0) : r.refTotal) : tt.total; return vEdit(E.id); }
+    if ((b = e.target.closest('[data-rm]'))) { E.rec.method = b.dataset.rm; return vEdit(E.id); }
+    if ((b = e.target.closest('[data-pv="osd"],[data-pv="rdt"]'))) { setTimeout(function () { if (E.os) E.os.date = $('#osd').value; if (E.rec) E.rec.date = $('#rdt').value; persistE(); }, 0); return; }
+    if ((b = e.target.closest('[data-addph]'))) { var f = $('#phf'); f.onchange = function () { var x = f.files[0]; if (x) cropPhoto(x, function (src) { E.os.photos = (E.os.photos || []).concat([{ w: b.dataset.addph, src: src }]); vEdit(E.id); }); }; return f.click(); }
+    if ((b = e.target.closest('[data-rmph]'))) { E.os.photos.splice(+b.dataset.rmph, 1); return vEdit(E.id); }
+    if (e.target.closest('[data-act=osSign]')) return osSignSheet();
+  });
+  /** foto da OS: lado maior 640px, JPEG (fica só no aparelho e no PDF) */
+  function cropPhoto(file, cb) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var s = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas'), side = Math.min(img.width, img.height);
+      c.width = c.height = Math.round(side * s);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg', 0.78));
+    };
+    img.src = url;
+  }
+  function osSignSheet() {
+    sheet(sheetHead(t('os_finish')) + '<p class="mut sm">' + esc(t('os_sign_sub', { n: E.client.nick })) + '</p><canvas class="pad" id="opad" width="600" height="200"></canvas>' +
+      sheetFoot(t('os_confirm'), '<button type="button" class="pill gray" id="oclr">' + esc(t('clear')) + '</button>'), function (el) {
+      initPad($('#opad', el));
+      el.addEventListener('click', function (e) {
+        if (e.target.id === 'oclr') { var c = $('#opad', el); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.empty = '1'; }
+        if (e.target.id === 'ok') { var s = padData($('#opad', el)); if (!s) return toast(t('sign_first')); E.os.sig = s; E.os.doneAt = Date.now(); closeSheet(); vEdit(E.id); toast(t('os_done', { d: ddmm(Date.now()) })); }
+      });
+    });
+  }
+
+  // [M2.3-7·8] Mais igual ao SorteMax (Fale conosco → indicar com QR → avisos → e-mail → formulário → nossos canais → faixa),
+  // com o atalho Meu negócio em cima. Opinião por WhatsApp/e-mail = kit comum (duriup-kit.js: número único da Duriup).
+  /** [M2.3-7] Mais = SorteMax — desenhado por mais.js (um arquivo, uma função, para trocar pelo modelo comum depois) */
+  function vMore() {
+    OrcaMais.render({ t: t, esc: esc, lang: lang, biz: biz, initials: initials, helpBtn: helpBtn, adSlot: adSlot, nav: nav, version: VERSION, ads: S.ads, set: S.set, PdfDoc: PdfDoc, Inp: Inp, $: $, app: app, kitInit: kitInit });
+  }
+  var kitReady = false;
+  /** kit comum: só a janela de opinião (WhatsApp da Duriup + e-mail); a faixa e o aviso do iPhone o app já tem */
+  function kitInit() {
+    if (kitReady || !window.DuriupKit) return;
+    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', iosGuide: false }); kitReady = true; } catch (e) {}
+  }
+  app.addEventListener('click', function (e) {
+    var s = e.target.closest('[data-sug2]'); if (s) { $('#ntm').value = s.dataset.sug2; $('#nts').innerHTML = ''; }
+  });
+
   // ---------- rotas ----------
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
   function route() {
@@ -1182,6 +1441,7 @@
       if (q.get('kind')) { E.kind = q.get('kind'); vEdit(); }
     }
     else if ((m = h.match(/^#\/editar\/(\w+)/))) vEdit(m[1]);
+    if (/^#\/(novo|editar)/.test(h)) bindKindCard();
     else if ((m = h.match(/^#\/doc\/(\w+)/))) vDoc(m[1]);
     else if ((m = h.match(/^#\/r\/(\w+)/))) vResp(m[1]);
     else if (h.indexOf('#/docs') === 0) { vDocs(); if (h.indexOf('find') > 0) { var qi = $('#q'); if (qi) qi.focus(); } }
@@ -1194,13 +1454,21 @@
 
   // ---------- eventos ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay],[data-eprof],[data-wadoc]');
+    var el = e.target.closest('[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay],[data-eprof],[data-wadoc],[data-pstep],[data-dlang],[data-ne],[data-trn]');
     if (!el) return;
+    if (el.dataset.pstep) { if (!E) E = newDoc(); E.prof = el.dataset.pstep; E.profChosen = true; setv('prof', E.prof); return vEdit(E.id); }
+    if (el.dataset.dlang) { var dd = getDoc(location.hash.split('/')[2]); return setDocLang(dd, el.dataset.dlang).then(route); }
+    if (el.dataset.ne) { var dn = getDoc(location.hash.split('/')[2]); return nameEditSheet(dn, +el.dataset.ne, docLang(dn)); }
+    if (el.hasAttribute('data-trn')) return translateNote(el, el.dataset.trn);
     if (el.dataset.eprof) { E.prof = el.dataset.eprof; setv('prof', E.prof); return vEdit(E.id); }
     if (el.dataset.wadoc) { e.preventDefault(); return send(getDoc(el.dataset.wadoc)); }
     var d, a = el.dataset.act;
-    if (el.dataset.prof) { setv('prof', el.dataset.prof).then(function () { if (E && E.isNew) E.prof = el.dataset.prof; go('#/novo'); }); return; }
-    if (el.dataset.kind) { E.kind = el.dataset.kind; return vEdit(E.id); }
+    if (el.dataset.prof) {
+      var start = function (id) { setv('prof', id); setv('profs', [id]); if (E && E.isNew) E.prof = id; go('#/novo'); };
+      if (el.dataset.prof === 'outro') return otherProfSheet(start); // [M2.3-4] "Outro" pede o nome da profissão
+      return start(el.dataset.prof);
+    }
+    if (el.dataset.kind) { var nk = el.dataset.kind; if (nk !== 'orc' && E.kind !== nk && E.isNew && !E.from) return kindSheet(nk); E.kind = nk; initKind(E); return vEdit(E.id); }
     if (el.dataset.add) { addLine(findItem(E.prof, el.dataset.add)); return vEdit(E.id); }
     if (el.dataset.q) {
       var li = E.lines[+el.closest('.line').dataset.i], step = 1;
@@ -1300,7 +1568,7 @@
   }
   function quickAct(k) {
     var d = getDoc(location.hash.split('/')[2]), last = d.remote.lastReply;
-    if (k === 'keep') { window.open(waLink(d.client.phone, 'Olá ' + d.client.nick + ', obrigado pelo retorno! O valor do orçamento nº ' + d.num + ' fica em ' + brl(totals(d).total) + '. Qualquer dúvida, estou à disposição.'), '_blank'); return; }
+    if (k === 'keep') { window.open(waLink(d.client.phone, msgT(d, 'keep', { n: d.client.nick, num: d.num, v: brl(totals(d).total) })), '_blank'); return; }
     if (k === 'coupon') { var fc = findCoupon(last.code); d.coupon = { code: fc.code, type: fc.type, value: fc.value }; }
     if (k === 'remove') d.lines = d.lines.filter(function (l) { return (last.remove || []).indexOf(l.id) < 0; });
     if (k === 'want') { var tt = totals(d); d.discountType = 'amount'; d.discount = (d.discountType === 'amount' ? (d.discount || 0) : 0) + (tt.total - last.want); }
@@ -1312,7 +1580,7 @@
     var dur = $('#dur .on'), pay = $('#pay .on');
     var s = { start: start, days: alt ? (d.remote.schedule ? d.remote.schedule.days : 1) : (dur ? +dur.dataset.days : 1), pay: alt ? (d.remote.schedule ? d.remote.schedule.pay : 'pix') : (pay ? pay.dataset.pay : 'pix'), note: alt ? '' : ($('#sn').value || '') };
     Api.schedule(d.server.t, d.server.k, s).then(function () {
-      window.open(waLink(d.client.phone, 'Olá ' + d.client.nick + ', que bom que aceitou! Proponho começar em ' + Contract.fmtDate(start) + '. Confirme ou sugira outra data aqui:\n' + Api.link(d.server.t)), '_blank');
+      window.open(waLink(d.client.phone, msgT(d, 'date', { n: d.client.nick, d: Contract.fmtDate(start, docLang(d)) }) + '\n' + Api.link(d.server.t)), '_blank');
       return sync(true);
     }).then(route, function () { toast(t('net_error')); });
   }
@@ -1327,7 +1595,7 @@
   function charge(d, what) {
     var p = payload(d), tt = Calc.docTotals(p), amount = what === 'deposit' ? tt.deposit : (d.paidDeposit ? tt.balance : tt.total);
     var pl = PdfDoc.pixPayload(p, amount);
-    var txt = 'Olá ' + d.client.nick + ', ' + (what === 'deposit' ? 'contrato assinado! Segue o Pix do sinal' : 'serviço concluído! Segue o Pix') + ' (' + brl(amount) + ') do orçamento nº ' + d.num + '.\n\nPix copia e cola:\n' + pl + (what === 'deposit' && d.server ? '\n\nTambém está aqui: ' + Api.link(d.server.t) : '');
+    var K = DT(docLang(d)), txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + pl + (what === 'deposit' && d.server ? '\n\n' + msgT(d, 'alsoHere', { l: Api.link(d.server.t) }) : '');
     window.open(waLink(d.client.phone, txt), '_blank');
   }
   function markPaid(d) {
@@ -1336,6 +1604,9 @@
   }
   function moreAct(k) {
     if (k === 'biz') return go('#/negocio');
+    if (k === 'copyInvite') return (navigator.clipboard ? navigator.clipboard.writeText(t('share_text') + '\nhttps://orcapix.duriup.com.br/?utm_source=share') : Promise.reject()).then(function () { toast(t('copied')); }, function () {});
+    if (k === 'copyMail') return (navigator.clipboard ? navigator.clipboard.writeText('contato@duriup.com.br') : Promise.reject()).then(function () { toast(t('copied')); }, function () {});
+    if (k === 'notify') { var em = ($('#ntm').value || '').trim(); if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) return toast(t('nt_bad')); return Api.notify(em, lang).then(function () { setv('notifyMail', true); toast(t('nt_done')); route(); }, function () { toast(t('net_error')); }); }
     if (k === 'prof') return profSheet(function (v) { setv('prof', v).then(route); });
     if (k === 'lang') return langSheet();
     if (k === 'push') return S.set.pushOn ? toast(t('push_ok')) : pushOn();

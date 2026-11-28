@@ -1,0 +1,3 @@
+Noto Sans KR / Noto Sans SC — SIL Open Font License 1.1 (Google Fonts, github.com/google/fonts).
+OrçaPix 1128: wght 400 고정 + 자주 쓰는 글자만 남김(한국어 KS X 1001 한글 2,350자·기호, 중국어 GB2312 1급 3,755자·기호, 라틴 1). 만든 방법: fontTools instancer + subset.
+https://openfontlicense.org
