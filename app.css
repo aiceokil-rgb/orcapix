@@ -248,3 +248,11 @@ label.check.big{min-height:44px;font-size:15px}label.check.big input{width:22px;
 .quote.tr{background:var(--teal-soft)}
 .sheet-w.pick-ph{z-index:40}
 .share-link{min-height:44px;display:inline-flex;align-items:center}.more-foot .link{min-height:44px;display:inline-flex;align-items:center}
+/* M2.4: cores do app para a Mais da kit comum (kit 1.1 lê estas variáveis) */
+:root{--surf:var(--card);--surf2:var(--bg);--surf3:var(--line);--bd:var(--line);--bd2:var(--dash);--t1:var(--ink);--t2:var(--muted);--t3:var(--muted);--green:var(--teal);--green2:var(--teal);--greenT:var(--teal-soft);--greenB:color-mix(in srgb,var(--teal) 35%,transparent);--onAccent:#fff;--bg2:var(--bg);--sh:0 1px 3px rgba(0,0,0,.08)}
+/* M2.5-4: campos de texto da kit com borda visível (kit 1.1 usa borda fraca) — sobrescrito aqui até a kit mudar */
+#dkMais .dk-m-fi,#dkMais input,#dkMais textarea,#dkMais select{border:1px solid #B8BEB9!important;background:#FAFBF9!important;color:#0B0F0D!important;min-height:48px}
+#dkMais .dk-m-fi:focus,#dkMais input:focus,#dkMais textarea:focus,#dkMais select:focus{border-color:var(--teal)!important;outline:2px solid color-mix(in srgb,var(--teal) 25%,transparent)}
+/* M2.4: área de toque ≥ 44px nas partes da kit (sem mexer na kit) */
+#dkMais .dk-m-link,#dkMais .dk-m-copy,#dkMais .dk-m-mail a,#dkMais .dk-m-priv a,#dkMais .dk-m-foot a{min-height:44px;display:inline-flex;align-items:center}
+#dkMais .dk-m-copy{min-width:64px;justify-content:center}

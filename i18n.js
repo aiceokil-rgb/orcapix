@@ -416,3 +416,5 @@ Object.assign(I18N.zh, { doc_lang: '文件语言', doc_lang_sub: '{n} 将用哪�
   nt_title: '新功能通知', nt_sub: '想在 OrçaPix 发布新版本时收到通知吗？只需留一次邮箱。', nt_btn: '我要通知', nt_note: '可选。只发应用新动态，没有垃圾邮件。如需退订，请写信至 contato@duriup.com.br。', nt_done: '好了！有新动态会通知您。', nt_bad: '邮箱无效。',
   cont_form: '写邮件', channels: '我们的渠道', fb_kit: '发送意见' });
 Object.assign(I18N.pt, { today: 'Hoje' }); Object.assign(I18N.en, { today: 'Today' }); Object.assign(I18N.es, { today: 'Hoy' }); Object.assign(I18N.ko, { today: '오늘' }); Object.assign(I18N.zh, { today: '今天' });
+/* M2.4: nome da última aba igual em todos os apps (kit 1.1) */
+Object.assign(I18N.pt, { tab_more: 'Mais' }); Object.assign(I18N.es, { tab_more: 'Más' }); Object.assign(I18N.en, { tab_more: 'More' }); Object.assign(I18N.ko, { tab_more: '더 보기' }); Object.assign(I18N.zh, { tab_more: '更多' });

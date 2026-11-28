@@ -2,9 +2,8 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.4';
+  var VERSION = '1.0.5';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
-  var FEEDBACK_WA = '';                  // número de WhatsApp para sugestões (decisão pendente) — vazio = e-mail
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -594,7 +593,7 @@
     });
   }
   function langSheet() {
-    choiceSheet(t('m_lang'), [['pt', 'Português'], ['es', 'Español'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文']], lang, function (v) { lang = v; setv('lang', v); document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[v]; route(); });
+    choiceSheet(t('m_lang'), [['pt', 'Português'], ['es', 'Español'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文']], lang, function (v) { lang = v; setv('lang', v); if (kitReady) try { DuriupKit.relang(); } catch (e) {} document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[v]; route(); });
   }
   function profSheet(cb) {
     choiceSheet(t('m_prof'), S.cat.professions.map(function (p) { return [p.id, nm(p)]; }), S.set.prof, cb);
@@ -1122,31 +1121,6 @@
     return { list: list, skip: skip };
   }
 
-  // [M2.2-4] Fale conosco — como a aba de contato do SorteMax (e-mail pronto)
-  function contactSheet() {
-    var type = 'sug';
-    sheet(sheetHead(t('cont_title')) + '<p class="mut sm">' + esc(t('cont_sub')) + '</p>' +
-      '<div class="mail-box"><div><small>' + esc(t('cont_mail')) + '</small><b>contato@duriup.com.br</b></div><button type="button" class="pill gray" id="cpm">' + esc(t('copy')) + '</button></div>' +
-      '<div class="chips" id="ctype">' + ['sug', 'bug', 'par', 'out'].map(function (k) { return '<button type="button" class="chip-s' + (k === type ? ' on' : '') + '" data-ct="' + k + '">' + esc(t('ct_' + k)) + '</button>'; }).join('') + '</div>' +
-      '<label>' + esc(t('cont_name')) + '<input id="cnm" maxlength="60" value="' + esc(biz().name || '') + '" data-nofocus="1"></label>' +
-      '<label>' + esc(t('cont_msg')) + '<textarea id="cms" rows="4" maxlength="2000" placeholder="' + esc(t('cont_msg_ph')) + '"></textarea></label>' +
-      '<p class="mut sm center">' + esc(t('cont_note')) + '</p>' + sheetFoot(t('cont_send')), function (el) {
-      el.addEventListener('click', function (e) {
-        var c = e.target.closest('[data-ct]'); if (c) { type = c.dataset.ct; $$('[data-ct]', el).forEach(function (x) { x.classList.toggle('on', x === c); }); }
-        if (e.target.id === 'cpm') (navigator.clipboard ? navigator.clipboard.writeText('contato@duriup.com.br') : Promise.reject()).then(function () { toast(t('copied')); }, function () {});
-        if (e.target.id === 'ok') {
-          var nm2 = $('#cnm', el).value.trim(), msg = $('#cms', el).value.trim();
-          if (!nm2 || !msg) return toast(t('fill_all'));
-          var subj = 'OrçaPix — ' + t('ct_' + type).replace(/^\W+/, '') + ' — ' + nm2;
-          var body = msg + '\n\n— ' + nm2 + '\nOrçaPix ' + VERSION + ' (web, ' + lang + ')';
-          if (FEEDBACK_WA) window.open('https://wa.me/' + FEEDBACK_WA + '?text=' + encodeURIComponent(subj + '\n\n' + body), '_blank');
-          else location.href = 'mailto:contato@duriup.com.br?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
-          closeSheet();
-        }
-      });
-    });
-  }
-
   // [M2.2-13] "?" — ajuda curta por tela (texto em i18n-ajuda.js, lista em docs/notes/ajuda-textos.md)
   function helpBtn(k) { var seen = (S.set.helpSeen || {})[k]; return '<button type="button" class="help' + (seen ? '' : ' pulse') + '" data-help="' + k + '" aria-label="?">?</button>'; }
   function helpSheet(k) {
@@ -1411,18 +1385,33 @@
   // [M2.3-7·8] Mais igual ao SorteMax (Fale conosco → indicar com QR → avisos → e-mail → formulário → nossos canais → faixa),
   // com o atalho Meu negócio em cima. Opinião por WhatsApp/e-mail = kit comum (duriup-kit.js: número único da Duriup).
   /** [M2.3-7] Mais = SorteMax — desenhado por mais.js (um arquivo, uma função, para trocar pelo modelo comum depois) */
-  function vMore() {
-    OrcaMais.render({ t: t, esc: esc, lang: lang, biz: biz, initials: initials, helpBtn: helpBtn, adSlot: adSlot, nav: nav, version: VERSION, ads: S.ads, set: S.set, PdfDoc: PdfDoc, Inp: Inp, $: $, app: app, kitInit: kitInit });
-  }
+  // [M2.4] Mais = kit comum 1.1.0 (AppDev/_comum/웹부품 README "Mais 탭 틀"): mesmas 9 partes e ordem em todos os apps da Duriup.
+  // O OrçaPix só passa o que é dele: nome, endereço, convite, versão e o atalho "Meu negócio" (+ idioma e apps).
   var kitReady = false;
-  /** kit comum: só a janela de opinião (WhatsApp da Duriup + e-mail); a faixa e o aviso do iPhone o app já tem */
   function kitInit() {
-    if (kitReady || !window.DuriupKit) return;
+    if (kitReady || !window.DuriupKit) return kitReady;
     try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', iosGuide: false }); kitReady = true; } catch (e) {}
+    return kitReady;
   }
-  app.addEventListener('click', function (e) {
-    var s = e.target.closest('[data-sug2]'); if (s) { $('#ntm').value = s.dataset.sug2; $('#nts').innerHTML = ''; }
-  });
+  function vMore() {
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><div id="dkMais"></div></main>' + adSlot() + nav('more');
+    if (!kitInit()) { setTimeout(function () { if (/^#\/mais/.test(location.hash) && window.DuriupKit) vMore(); }, 400); return; }
+    var L5 = function (k) { var o = {}; ['pt', 'es', 'en', 'ko', 'zh'].forEach(function (l) { o[l] = (I18N[l] && I18N[l][k]) || I18N.pt[k]; }); return o; };
+    DuriupKit.mountMais({
+      mount: '#dkMais',
+      shareUrl: 'https://orcapix.duriup.com.br/',
+      shareQr: PdfDoc.qrPng('https://orcapix.duriup.com.br/?utm_source=qr', 300),
+      shareText: function (l) { return ((I18N[l] && I18N[l].share_text) || I18N.pt.share_text) + '\nhttps://orcapix.duriup.com.br/'; },
+      shareTitle: 'OrçaPix',
+      notifyUrl: Api.BASE + '/v1/notify', notifyKey: 'op_notify',
+      settings: [
+        { icon: '🏪', label: L5('m_business'), sub: biz().name ? { pt: biz().name, es: biz().name, en: biz().name, ko: biz().name, zh: biz().name } : L5('m_business_sub'), onClick: function () { go('#/negocio'); } },
+        { icon: '🌐', label: L5('m_lang'), sub: { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }, onClick: langSheet },
+        { icon: '📱', label: L5('m_apps'), sub: L5('m_apps_sub'), onClick: function () { DuriupKit.openApps(); } }
+      ],
+      version: VERSION, privacyUrl: 'privacidade/', toast: function (m) { toast(m); }
+    });
+  }
 
   // ---------- rotas ----------
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -1604,9 +1593,6 @@
   }
   function moreAct(k) {
     if (k === 'biz') return go('#/negocio');
-    if (k === 'copyInvite') return (navigator.clipboard ? navigator.clipboard.writeText(t('share_text') + '\nhttps://orcapix.duriup.com.br/?utm_source=share') : Promise.reject()).then(function () { toast(t('copied')); }, function () {});
-    if (k === 'copyMail') return (navigator.clipboard ? navigator.clipboard.writeText('contato@duriup.com.br') : Promise.reject()).then(function () { toast(t('copied')); }, function () {});
-    if (k === 'notify') { var em = ($('#ntm').value || '').trim(); if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) return toast(t('nt_bad')); return Api.notify(em, lang).then(function () { setv('notifyMail', true); toast(t('nt_done')); route(); }, function () { toast(t('net_error')); }); }
     if (k === 'prof') return profSheet(function (v) { setv('prof', v).then(route); });
     if (k === 'lang') return langSheet();
     if (k === 'push') return S.set.pushOn ? toast(t('push_ok')) : pushOn();
@@ -1617,16 +1603,6 @@
       return toast(t('backup_ok'));
     }
     if (k === 'restore') { var f = $('#restoreFile'); f.onchange = function () { restore(f.files[0]); }; return f.click(); }
-    if (k === 'share') {
-      var txt = t('share_text') + '\nhttps://orcapix.duriup.com.br/?utm_source=share';
-      if (navigator.share) return navigator.share({ title: 'OrçaPix', text: txt }).catch(function () {});
-      return window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
-    }
-    if (k === 'feedback') return contactSheet();
-    if (k === 'feedback_old') {
-      var body = 'OrçaPix ' + VERSION + ' (web) · ' + lang + '\n\n';
-      return window.open(FEEDBACK_WA ? 'https://wa.me/' + FEEDBACK_WA + '?text=' + encodeURIComponent(body) : 'mailto:contato@duriup.com.br?subject=' + encodeURIComponent('OrçaPix — sugestão') + '&body=' + encodeURIComponent(body), '_blank');
-    }
     if (k === 'apps') return sheet(sheetHead(t('m_apps')) + '<div class="list">' + S.ads.map(function (a) {
       return '<a class="li" target="_blank" rel="noopener" href="' + esc((a.url || '#').replace('utm_source=house', 'utm_source=orcapix')) + '"><span class="ad-row">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '') + '<span><b>' + esc(a.name) + '</b><small>' + esc((a.line && (a.line[lang] || a.line.pt)) || '') + '</small></span></span><span>›</span></a>';
     }).join('') + '</div>');

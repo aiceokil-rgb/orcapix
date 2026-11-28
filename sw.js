@@ -1,7 +1,7 @@
 /* OrçaPix — service worker: funciona sem internet (orçamento offline) e mostra avisos de resposta do cliente.
  * Ao publicar mudança, aumente VERSION para os aparelhos pegarem os arquivos novos. */
-var VERSION = 'orcapix-v1.0.4';
-var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'mais.js', 'i18n.js', 'i18n-ajuda.js', 'pix.js', 'calc.js', 'inputs.js', 'doc-i18n.js', 'contract.js', 'kit/duriup-kit.js', 'db.js', 'api.js', 'pdfdoc.js',
+var VERSION = 'orcapix-v1.0.5';
+var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'i18n-ajuda.js', 'pix.js', 'calc.js', 'inputs.js', 'doc-i18n.js', 'contract.js', 'kit/duriup-kit.js', 'db.js', 'api.js', 'pdfdoc.js',
   'vendor/qrcode.js', 'vendor/jspdf.umd.min.js', 'data/catalog.json', 'data/cidades.json', 'manifest.json', 'icons/icon-192.png', 'icons/favicon-48.png'];
 importScripts('db.js', 'api.js');
 
