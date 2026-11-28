@@ -1494,7 +1494,7 @@
   function draftBar() {
     var dr = S.docs.filter(function (d) { return d.isNew && (d.client.nick || d.lines.length); }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
     if (!dr) return '';
-    return '<a class="draft-bar" href="#/editar/' + dr.id + '"><span class="dr-ic">✏</span><span><b>' + esc(t('continue_draft', { n: dr.num })) + '</b><small>' + esc([dr.client.nick, brl(totals(dr).total)].filter(Boolean).join(' · ')) + '</small></span><span>›</span></a>';
+    return '<a class="draft-bar" href="#/editar/' + dr.id + '"><span class="dr-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><span><b>' + esc(t('continue_draft', { n: dr.num })) + '</b><small>' + esc([dr.client.nick, brl(totals(dr).total)].filter(Boolean).join(' · ')) + '</small></span><span>›</span></a>';
   }
 
   // [M2.5-6] detalhe do documento: resumo + ações grandes
