@@ -418,3 +418,24 @@ Object.assign(I18N.zh, { doc_lang: '文件语言', doc_lang_sub: '{n} 将用哪�
 Object.assign(I18N.pt, { today: 'Hoje' }); Object.assign(I18N.en, { today: 'Today' }); Object.assign(I18N.es, { today: 'Hoy' }); Object.assign(I18N.ko, { today: '오늘' }); Object.assign(I18N.zh, { today: '今天' });
 /* M2.4: nome da última aba igual em todos os apps (kit 1.1) */
 Object.assign(I18N.pt, { tab_more: 'Mais' }); Object.assign(I18N.es, { tab_more: 'Más' }); Object.assign(I18N.en, { tab_more: 'More' }); Object.assign(I18N.ko, { tab_more: '더 보기' }); Object.assign(I18N.zh, { tab_more: '更多' });
+/* M2.5 (1128) — voltar, adicionar/remover item, detalhe do documento */
+Object.assign(I18N.pt, { add_item_big: 'Adicionar item', search_item: 'Buscar item (ex.: tomada)', create_new_item: 'Criar item novo', create_q: 'Criar “{q}”', no_items_yet: 'Nenhum item ainda — crie o seu abaixo.',
+  item_removed: 'Item removido', undo: 'Desfazer', item_hint: 'Toque no item para editar · 🗑 para remover', del_item: 'Excluir item', continue_draft: 'Continuar orçamento nº {n} (rascunho)',
+  d_items: 'Itens', d_history: 'O que aconteceu', d_responses: 'Ver respostas do cliente', d_edit: 'Editar', d_edit_v: 'Editar (vira versão {v}, mesmo link)', d_view_pdf: 'Ver documento (PDF)', d_delete: 'Excluir',
+  d_delete_confirm: 'Excluir o documento nº {n}?', d_delete_sent: 'Ele já foi enviado: o link do cliente vai mostrar “Orçamento cancelado”.', doc_deleted: 'Documento nº {n} excluído' });
+Object.assign(I18N.en, { add_item_big: 'Add item', search_item: 'Search item (e.g. outlet)', create_new_item: 'Create new item', create_q: 'Create “{q}”', no_items_yet: 'No items yet — create yours below.',
+  item_removed: 'Item removed', undo: 'Undo', item_hint: 'Tap an item to edit · 🗑 to remove', del_item: 'Delete item', continue_draft: 'Continue quote no. {n} (draft)',
+  d_items: 'Items', d_history: 'What happened', d_responses: 'See client replies', d_edit: 'Edit', d_edit_v: 'Edit (becomes version {v}, same link)', d_view_pdf: 'View document (PDF)', d_delete: 'Delete',
+  d_delete_confirm: 'Delete document no. {n}?', d_delete_sent: 'It was already sent: the client link will show “Quote canceled”.', doc_deleted: 'Document no. {n} deleted' });
+Object.assign(I18N.es, { add_item_big: 'Agregar ítem', search_item: 'Buscar ítem (ej.: enchufe)', create_new_item: 'Crear ítem nuevo', create_q: 'Crear “{q}”', no_items_yet: 'Aún no hay ítems — crea el tuyo abajo.',
+  item_removed: 'Ítem eliminado', undo: 'Deshacer', item_hint: 'Toca un ítem para editar · 🗑 para quitar', del_item: 'Eliminar ítem', continue_draft: 'Continuar presupuesto n.º {n} (borrador)',
+  d_items: 'Ítems', d_history: 'Qué pasó', d_responses: 'Ver respuestas del cliente', d_edit: 'Editar', d_edit_v: 'Editar (será la versión {v}, mismo enlace)', d_view_pdf: 'Ver documento (PDF)', d_delete: 'Eliminar',
+  d_delete_confirm: '¿Eliminar el documento n.º {n}?', d_delete_sent: 'Ya fue enviado: el enlace del cliente mostrará “Presupuesto cancelado”.', doc_deleted: 'Documento n.º {n} eliminado' });
+Object.assign(I18N.ko, { add_item_big: '품목 추가', search_item: '품목 찾기 (예: 콘센트)', create_new_item: '새 품목 만들기', create_q: '“{q}” 만들기', no_items_yet: '아직 품목이 없어요 — 아래에서 만드세요.',
+  item_removed: '품목을 지웠어요', undo: '되돌리기', item_hint: '품목을 누르면 고치기 · 🗑 는 지우기', del_item: '품목 지우기', continue_draft: '견적서 nº {n} 이어서 쓰기 (임시 저장)',
+  d_items: '품목', d_history: '진행 기록', d_responses: '고객 답 보기', d_edit: '고치기', d_edit_v: '고치기 (같은 링크로 {v}차본)', d_view_pdf: '문서 보기 (PDF)', d_delete: '지우기',
+  d_delete_confirm: '문서 nº {n} 을 지울까요?', d_delete_sent: '이미 보낸 문서예요: 고객 링크에 “견적 취소”가 보여요.', doc_deleted: '문서 nº {n} 을 지웠어요' });
+Object.assign(I18N.zh, { add_item_big: '添加项目', search_item: '搜索项目(例:插座)', create_new_item: '新建项目', create_q: '新建“{q}”', no_items_yet: '还没有项目 — 在下方新建。',
+  item_removed: '已删除项目', undo: '撤销', item_hint: '点项目可修改 · 🗑 删除', del_item: '删除项目', continue_draft: '继续报价单 编号 {n}(草稿)',
+  d_items: '项目', d_history: '进展记录', d_responses: '查看客户回复', d_edit: '修改', d_edit_v: '修改(同一链接的第 {v} 版)', d_view_pdf: '查看文件 (PDF)', d_delete: '删除',
+  d_delete_confirm: '删除文件 编号 {n}?', d_delete_sent: '已经发送:客户链接会显示“报价已取消”。', doc_deleted: '已删除文件 编号 {n}' });
