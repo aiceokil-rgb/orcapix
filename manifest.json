@@ -1,0 +1,29 @@
+{
+  "name": "OrçaPix — Orçamento com Pix",
+  "short_name": "OrçaPix",
+  "description": "Orçamento, ordem de serviço e recibo com QR Code Pix pelo WhatsApp. Grátis, sem cadastro.",
+  "lang": "pt-BR",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F4F1",
+  "theme_color": "#F3F4F1",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

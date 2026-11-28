@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://orcapix.duriup.com.br/sitemap.xml

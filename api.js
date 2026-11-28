@@ -1,0 +1,37 @@
+/* OrçaPix — servidor do link do cliente (Cloudflare Workers + D1). Só API; páginas ficam no GitHub Pages.
+ * No servidor vão: dados do negócio, itens, valores e o APELIDO do cliente. Telefone do cliente nunca é enviado. */
+(function (root) {
+  'use strict';
+  var BASE = 'https://orcapix.duriup-cambio-server.workers.dev';
+  try { var o = root.localStorage && root.localStorage.getItem('orcapix.api'); if (o) BASE = o; } catch (e) { /* sem localStorage (service worker) */ }
+  var SITE = 'https://orcapix.duriup.com.br';
+
+  function req(method, path, body, ownerKey) {
+    var h = { 'Content-Type': 'application/json' };
+    if (ownerKey) h['X-Owner-Key'] = ownerKey;
+    return fetch(BASE + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) { var e = new Error(j.error || ('http_' + r.status)); e.status = r.status; e.code = j.error; throw e; }
+          return j;
+        });
+      });
+  }
+  root.Api = {
+    BASE: BASE, SITE: SITE,
+    link: function (token) { return SITE + '/o/?t=' + token; },
+    create: function (doc, device) { return req('POST', '/v1/docs', { doc: doc, device: device }); },
+    update: function (t, k, doc) { return req('PUT', '/v1/docs/' + t, { doc: doc }, k); },
+    get: function (t, k, noView) { return req('GET', '/v1/docs/' + t + (noView ? '?view=0' : ''), undefined, k); },
+    cancel: function (t, k) { return req('POST', '/v1/docs/' + t + '/cancel', {}, k); },
+    schedule: function (t, k, s) { return req('POST', '/v1/docs/' + t + '/schedule', s, k); },
+    ownerSign: function (t, k, sig) { return req('POST', '/v1/docs/' + t + '/sign', { sig: sig }, k); },
+    reply: function (t, r) { return req('POST', '/v1/docs/' + t + '/reply', r); },
+    schedAnswer: function (t, a) { return req('POST', '/v1/docs/' + t + '/schedule-answer', a); },
+    clientSign: function (t, s) { return req('POST', '/v1/docs/' + t + '/sign', s); },
+    sync: function (items) { return req('POST', '/v1/sync', { items: items }); },
+    pushKey: function () { return req('GET', '/v1/push/key'); },
+    pushSub: function (device, sub) { return req('POST', '/v1/push', { device: device, sub: sub }); },
+    hit: function (p, l) { try { fetch(BASE + '/v1/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p, l: l }), keepalive: true }).catch(function () {}); } catch (e) {} }
+  };
+})(typeof self !== 'undefined' ? self : this);

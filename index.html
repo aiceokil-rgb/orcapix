@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OrçaPix — Orçamento e recibo com Pix pelo WhatsApp</title>
+<meta name="description" content="Faça orçamento, ordem de serviço e recibo com QR Code Pix em 1 minuto e envie no WhatsApp. O cliente responde por um link: aceito, achei caro, quero negociar. Grátis e sem cadastro.">
+<link rel="canonical" href="https://orcapix.duriup.com.br/">
+<meta property="og:title" content="OrçaPix — Orçamento com Pix pelo WhatsApp">
+<meta property="og:description" content="Orçamento, recibo e QR Code Pix em 1 minuto. O cliente responde por um link. Grátis, sem cadastro.">
+<meta property="og:image" content="https://orcapix.duriup.com.br/icons/icon-512.png">
+<meta property="og:url" content="https://orcapix.duriup.com.br/">
+<meta name="theme-color" content="#F3F4F1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OrçaPix">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"><p class="empty">OrçaPix…</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:16px">O OrçaPix precisa de JavaScript ligado.</p></noscript>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jspdf.umd.min.js" defer></script>
+<script src="pix.js"></script>
+<script src="calc.js"></script>
+<script src="contract.js"></script>
+<script src="i18n.js"></script>
+<script src="db.js"></script>
+<script src="api.js"></script>
+<script src="pdfdoc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de Privacidade — OrçaPix</title>
+<meta name="description" content="Política de privacidade do OrçaPix (Duriup): orçamentos, ordens de serviço e recibos com QR Code Pix.">
+<link rel="canonical" href="https://orcapix.duriup.com.br/privacidade/">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<style>:root{--bg:#f2f5f4;--card:#fff;--t1:#0b0f0e;--t2:#55605d;--bd:rgba(10,30,25,.1);--green:#0F766E;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f0e;--card:#151c1a;--t1:#f2f5f4;--t2:#aeb8b5;--bd:rgba(255,255,255,.09);--green:#2DD4BF;--on:#06201c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;color:var(--t1)}
+.brand img{width:36px;height:36px;border-radius:10px;background:#fff}
+a{color:var(--green)}
+.langs{display:flex;gap:4px;flex-wrap:wrap}
+.langs button{border:1px solid var(--bd);background:var(--card);color:var(--t1);border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
+.langs button.on{background:var(--green);color:var(--on);border-color:var(--green)}
+section{display:none;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-top:16px;overflow-wrap:anywhere}
+section.on{display:block}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:20px 0 4px}
+p,li,td{color:var(--t2)}
+.upd{font-size:.85rem}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid var(--bd);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--t1)}
+.cta{display:inline-block;background:#0b0f0e;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:14px 24px;margin-top:12px}
+@media (prefers-color-scheme:dark){.cta{background:#f2f5f4;color:#0b0f0e}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" href="../"><img src="../icons/icon-192.png" alt="">OrçaPix</a>
+  <div class="langs"><button data-l="pt">PT</button><button data-l="es">ES</button><button data-l="en">EN</button><button data-l="ko">KO</button><button data-l="zh">中文</button></div>
+</header>
+
+<section lang="pt-BR" data-l="pt">
+<h1>Política de Privacidade — OrçaPix</h1>
+<p class="upd">Última atualização: 27 de novembro de 2026</p>
+<p>O OrçaPix é um aplicativo web gratuito (que também pode ser instalado na tela inicial) para quem trabalha por conta própria. Com ele você faz orçamentos, ordens de serviço e recibos com QR Code Pix. Ele é feito pela equipe Duriup (<a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a>).</p>
+<h2>O que o OrçaPix não é</h2>
+<ul><li>Não é banco. Nunca recebe, guarda nem intermedia dinheiro. O pagamento vai direto do cliente para a chave Pix do profissional.</li><li>Os documentos feitos no app não são nota fiscal.</li><li>Não pedimos cadastro nem login. Não há conta.</li></ul>
+<h2>O que fica só no seu aparelho</h2>
+<p>Estes dados ficam somente no navegador do seu aparelho (IndexedDB):</p>
+<ul><li>Seus dados de profissional: nome do negócio, WhatsApp, chave Pix, cidade, CPF/CNPJ (opcional) e logotipo (opcional).</li><li>Seus clientes: apelido e telefone (opcional).</li><li>Todos os documentos que você criou.</li></ul>
+<p>Se você limpar os dados do navegador, tudo isso é apagado. Por isso o app tem exportar/importar cópia de segurança: um arquivo .json que fica com você.</p>
+<h2>O que vai para o servidor</h2>
+<p>Só quando você ENVIA um orçamento com link de resposta. Aí o servidor (Cloudflare Workers, da empresa Cloudflare) recebe uma cópia de:</p>
+<ul><li>os dados do profissional que aparecem no documento: nome, profissão, cidade, WhatsApp, CPF/CNPJ (opcional), chave Pix e logotipo;</li><li>os itens e os valores;</li><li>somente o APELIDO do cliente.</li></ul>
+<p>O telefone do cliente nunca é enviado ao servidor. O WhatsApp é aberto direto no celular do profissional.</p>
+<p>Pelo link, o cliente pode enviar:</p>
+<ul><li>um botão de resposta (aceito, muito caro etc.);</li><li>um valor desejado (opcional);</li><li>itens que quer tirar;</li><li>um recado curto (até 300 caracteres);</li><li>uma resposta sobre data;</li><li>somente ao assinar o contrato: nome completo, CPF (opcional) e a imagem da assinatura desenhada.</li></ul>
+<p>A imagem da assinatura do profissional também é guardada.</p>
+<h2>Resumo: o quê, onde, por quanto tempo</h2>
+<div class=tw><table><thead><tr><th>Dado</th><th>Onde</th><th>Por quanto tempo</th></tr></thead><tbody>
+<tr><td>Dados do profissional, clientes e documentos</td><td>Só no navegador do aparelho</td><td>Até você apagar ou limpar os dados do navegador</td></tr>
+<tr><td>Cópia do orçamento enviado (dados do documento, itens, valores, apelido do cliente, assinatura do profissional)</td><td>Servidor (Cloudflare)</td><td>Apagada automaticamente 90 dias depois de criar o link</td></tr>
+<tr><td>Respostas do cliente (botão, valor, itens, recado, data; no contrato: nome, CPF opcional e assinatura)</td><td>Servidor (Cloudflare)</td><td>Apagadas automaticamente 90 dias depois de criar o link</td></tr>
+<tr><td>Endereço de notificação do navegador (web push, opcional)</td><td>Servidor (Cloudflare)</td><td>Até 180 dias sem uso, ou até você desligar</td></tr>
+<tr><td>Contador temporário contra abuso (código embaralhado, sem guardar o IP)</td><td>Servidor (Cloudflare)</td><td>Apagado em algumas horas</td></tr>
+<tr><td>Visitas por dia, página e idioma (sem dados pessoais)</td><td>Servidor (Cloudflare)</td><td>Somente contagens</td></tr>
+</tbody></table></div>
+<h2>Notificações (opcional)</h2>
+<p>Se o profissional ligar as notificações (web push), o servidor guarda o endereço de inscrição do navegador para enviar o aviso "nova resposta". O aviso não leva o conteúdo da resposta. Guardamos por até 180 dias sem atividade.</p>
+<h2>Estatísticas, fontes e anúncios</h2>
+<ul><li>Contamos as visitas por dia, página e idioma. Só isso. Sem cookies, sem IP, sem dados pessoais.</li><li>As fontes de letra vêm do Google Fonts. Ao carregá-las, o Google pode receber o seu IP.</li><li>A faixa no rodapé mostra outros apps da Duriup (anúncios próprios), carregados de sortemax.duriup.com.br. Não usamos redes de anúncios nem rastreamento.</li><li>Endereços IP não são guardados.</li></ul>
+<h2>Base legal e seus direitos (LGPD)</h2>
+<p>Tratamos os dados com base na Lei 13.709/2018 (LGPD): para executar o serviço que você pediu e por legítimo interesse (por exemplo, evitar abuso).</p>
+<p>Você pode pedir acesso, correção e exclusão. Como seus dados estão no seu aparelho, você mesmo pode apagá-los. Para as cópias no servidor, escreva para <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a> com o link do orçamento e nós apagamos.</p>
+<h2>Crianças</h2>
+<p>O app não é direcionado a menores de 18 anos.</p>
+<h2>Mudanças</h2>
+<p>Se esta política mudar, a nova versão será publicada nesta página com a nova data.</p>
+<p>Contato: <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a></p>
+<a class="cta" href="../">Abrir o OrçaPix</a>
+</section>
+
+<section lang="es" data-l="es">
+<h1>Política de Privacidad — OrçaPix</h1>
+<p class="upd">Última actualización: 27 de noviembre de 2026</p>
+<p>OrçaPix es una aplicación web gratuita (que también se puede instalar en la pantalla de inicio) para quienes trabajan por cuenta propia. Con ella haces presupuestos (orçamentos), órdenes de servicio y recibos con código QR Pix. La hace el equipo Duriup (<a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a>).</p>
+<h2>Lo que OrçaPix no es</h2>
+<ul><li>No es un banco. Nunca recibe, guarda ni intermedia dinero. El pago va directo del cliente a la clave Pix del profesional.</li><li>Los documentos hechos en la app no son factura fiscal (nota fiscal).</li><li>No pedimos registro ni inicio de sesión. No hay cuenta.</li></ul>
+<h2>Lo que queda solo en tu dispositivo</h2>
+<p>Estos datos quedan solo en el navegador de tu dispositivo (IndexedDB):</p>
+<ul><li>Tus datos de profesional: nombre del negocio, WhatsApp, clave Pix, ciudad, CPF/CNPJ (opcional) y logotipo (opcional).</li><li>Tus clientes: apodo y teléfono (opcional).</li><li>Todos los documentos que creaste.</li></ul>
+<p>Si borras los datos del navegador, todo esto se elimina. Por eso la app tiene exportar/importar copia de seguridad: un archivo .json que queda contigo.</p>
+<h2>Lo que va al servidor</h2>
+<p>Solo cuando ENVÍAS un presupuesto con enlace de respuesta. Entonces el servidor (Cloudflare Workers, de la empresa Cloudflare) recibe una copia de:</p>
+<ul><li>los datos del profesional que aparecen en el documento: nombre, profesión, ciudad, WhatsApp, CPF/CNPJ (opcional), clave Pix y logotipo;</li><li>los ítems y los valores;</li><li>solo el APODO del cliente.</li></ul>
+<p>El teléfono del cliente nunca se envía al servidor. WhatsApp se abre directo en el celular del profesional.</p>
+<p>Por el enlace, el cliente puede enviar:</p>
+<ul><li>un botón de respuesta (acepto, muy caro, etc.);</li><li>un valor deseado (opcional);</li><li>ítems que quiere quitar;</li><li>una nota corta (hasta 300 caracteres);</li><li>una respuesta sobre la fecha;</li><li>solo al firmar el contrato: nombre completo, CPF (opcional) y la imagen de la firma dibujada.</li></ul>
+<p>La imagen de la firma del profesional también se guarda.</p>
+<h2>Resumen: qué, dónde, por cuánto tiempo</h2>
+<div class=tw><table><thead><tr><th>Dato</th><th>Dónde</th><th>Por cuánto tiempo</th></tr></thead><tbody>
+<tr><td>Datos del profesional, clientes y documentos</td><td>Solo en el navegador del dispositivo</td><td>Hasta que los borres o limpies los datos del navegador</td></tr>
+<tr><td>Copia del presupuesto enviado (datos del documento, ítems, valores, apodo del cliente, firma del profesional)</td><td>Servidor (Cloudflare)</td><td>Se borra automáticamente 90 días después de crear el enlace</td></tr>
+<tr><td>Respuestas del cliente (botón, valor, ítems, nota, fecha; en el contrato: nombre, CPF opcional y firma)</td><td>Servidor (Cloudflare)</td><td>Se borran automáticamente 90 días después de crear el enlace</td></tr>
+<tr><td>Dirección de notificación del navegador (web push, opcional)</td><td>Servidor (Cloudflare)</td><td>Hasta 180 días sin uso, o hasta que lo desactives</td></tr>
+<tr><td>Contador temporal contra abuso (código cifrado, sin guardar la IP)</td><td>Servidor (Cloudflare)</td><td>Se borra en pocas horas</td></tr>
+<tr><td>Visitas por día, página e idioma (sin datos personales)</td><td>Servidor (Cloudflare)</td><td>Solo conteos</td></tr>
+</tbody></table></div>
+<h2>Notificaciones (opcional)</h2>
+<p>Si el profesional activa las notificaciones (web push), el servidor guarda la dirección de suscripción del navegador para enviar el aviso "nueva respuesta". El aviso no lleva el contenido de la respuesta. Se guarda hasta 180 días sin actividad.</p>
+<h2>Estadísticas, fuentes y anuncios</h2>
+<ul><li>Contamos las visitas por día, página e idioma. Solo eso. Sin cookies, sin IP, sin datos personales.</li><li>Las fuentes de letra vienen de Google Fonts. Al cargarlas, Google puede recibir tu IP.</li><li>La franja inferior muestra otras apps de Duriup (anuncios propios), cargadas desde sortemax.duriup.com.br. No usamos redes de anuncios ni rastreo.</li><li>No se guardan direcciones IP.</li></ul>
+<h2>Base legal y tus derechos (LGPD)</h2>
+<p>Tratamos los datos con base en la Ley 13.709/2018 (LGPD de Brasil): para ejecutar el servicio que pediste y por interés legítimo (por ejemplo, evitar abusos).</p>
+<p>Puedes pedir acceso, corrección y eliminación. Como tus datos están en tu dispositivo, puedes borrarlos tú mismo. Para las copias en el servidor, escribe a <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a> con el enlace del presupuesto y las borramos.</p>
+<h2>Niños</h2>
+<p>La app no está dirigida a menores de 18 años.</p>
+<h2>Cambios</h2>
+<p>Si esta política cambia, la nueva versión se publicará en esta página con la nueva fecha.</p>
+<p>Contacto: <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a></p>
+<a class="cta" href="../">Abrir OrçaPix</a>
+</section>
+
+<section lang="en" data-l="en">
+<h1>Privacy Policy — OrçaPix</h1>
+<p class="upd">Last updated: November 27, 2026</p>
+<p>OrçaPix is a free web app (it can also be installed on your home screen) for self-employed workers. You use it to make quotes (orçamentos), work orders and receipts with a Pix QR code. It is made by the Duriup team (<a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a>).</p>
+<h2>What OrçaPix is not</h2>
+<ul><li>It is not a bank. It never receives, holds or intermediates money. Payment goes directly from the client to the professional's Pix key.</li><li>Documents made in the app are not a tax invoice (nota fiscal).</li><li>We do not ask for sign-up or login. There is no account.</li></ul>
+<h2>What stays only on your device</h2>
+<p>This data stays only in your device's browser (IndexedDB):</p>
+<ul><li>Your professional data: business name, WhatsApp, Pix key, city, CPF/CNPJ (optional) and logo (optional).</li><li>Your clients: nickname and phone number (optional).</li><li>All the documents you created.</li></ul>
+<p>If you clear your browser data, all of this is deleted. That is why the app has a backup export/import: a .json file that you keep.</p>
+<h2>What goes to the server</h2>
+<p>Only when you SEND a quote with a response link. Then the server (Cloudflare Workers, provided by Cloudflare) receives a copy of:</p>
+<ul><li>the professional's data shown on the document: name, profession, city, WhatsApp, CPF/CNPJ (optional), Pix key and logo;</li><li>the items and the values;</li><li>only the client's NICKNAME.</li></ul>
+<p>The client's phone number is never sent to the server. WhatsApp opens directly on the professional's phone.</p>
+<p>Through the link, the client can send:</p>
+<ul><li>a reply button (accepted, too expensive, etc.);</li><li>a desired amount (optional);</li><li>items to remove;</li><li>a short note (up to 300 characters);</li><li>an answer about the date;</li><li>only when signing the contract: full name, CPF (optional) and the drawn signature image.</li></ul>
+<p>The professional's signature image is also stored.</p>
+<h2>Summary: what, where, how long</h2>
+<div class=tw><table><thead><tr><th>Data</th><th>Where</th><th>How long</th></tr></thead><tbody>
+<tr><td>Professional data, clients and documents</td><td>Only in the device's browser</td><td>Until you delete them or clear the browser data</td></tr>
+<tr><td>Copy of the sent quote (document data, items, values, client nickname, professional's signature)</td><td>Server (Cloudflare)</td><td>Deleted automatically 90 days after the link is created</td></tr>
+<tr><td>Client replies (button, amount, items, note, date; for contracts: name, optional CPF and signature)</td><td>Server (Cloudflare)</td><td>Deleted automatically 90 days after the link is created</td></tr>
+<tr><td>Browser notification address (web push, optional)</td><td>Server (Cloudflare)</td><td>Up to 180 days without use, or until you turn it off</td></tr>
+<tr><td>Temporary anti-abuse counter (scrambled code, IP not stored)</td><td>Server (Cloudflare)</td><td>Deleted within hours</td></tr>
+<tr><td>Visits per day, page and language (no personal data)</td><td>Server (Cloudflare)</td><td>Counts only</td></tr>
+</tbody></table></div>
+<h2>Notifications (optional)</h2>
+<p>If the professional turns on notifications (web push), the server stores the browser's subscription address to send a "new reply" signal. The signal does not carry the content of the reply. It is stored for up to 180 days of inactivity.</p>
+<h2>Statistics, fonts and ads</h2>
+<ul><li>We count visits per day, page and language. Only that. No cookies, no IP, no personal data.</li><li>Fonts are loaded from Google Fonts. When loading them, Google may receive your IP address.</li><li>The banner at the bottom shows other Duriup apps (our own ads), loaded from sortemax.duriup.com.br. We use no ad networks and no tracking.</li><li>IP addresses are not stored.</li></ul>
+<h2>Legal basis and your rights (LGPD)</h2>
+<p>We process data under Brazil's Law 13.709/2018 (LGPD): to run the service you asked for and for legitimate interest (for example, preventing abuse).</p>
+<p>You can ask for access, correction and deletion. Since your data is on your device, you can delete it yourself. For copies on the server, write to <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a> with the quote link and we will delete them.</p>
+<h2>Children</h2>
+<p>The app is not directed to people under 18.</p>
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be published on this page with the new date.</p>
+<p>Contact: <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a></p>
+<a class="cta" href="../">Open OrçaPix</a>
+</section>
+
+<section lang="ko" data-l="ko">
+<h1>개인정보처리방침 — OrçaPix</h1>
+<p class="upd">최종 수정일: 2026년 11월 27일</p>
+<p>OrçaPix 는 개인사업자·프리랜서를 위한 무료 웹 앱입니다(홈 화면에 설치할 수도 있습니다). 견적서(orçamento), 작업 지시서, 영수증을 Pix QR 코드와 함께 만들 수 있습니다. Duriup 팀(<a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a>)이 만듭니다.</p>
+<h2>OrçaPix 가 아닌 것</h2>
+<ul><li>은행이 아닙니다. 돈을 받거나 보관하거나 중개하지 않습니다. 결제는 고객에게서 전문가의 Pix 키로 바로 갑니다.</li><li>앱에서 만든 문서는 세금계산서(nota fiscal)가 아닙니다.</li><li>회원가입이나 로그인을 요구하지 않습니다. 계정이 없습니다.</li></ul>
+<h2>기기에만 남는 것</h2>
+<p>아래 데이터는 기기의 브라우저(IndexedDB)에만 저장됩니다.</p>
+<ul><li>전문가 정보: 사업체 이름, WhatsApp, Pix 키, 도시, CPF/CNPJ(선택), 로고(선택).</li><li>고객: 별명과 전화번호(선택).</li><li>만든 모든 문서.</li></ul>
+<p>브라우저 데이터를 지우면 이 모두가 삭제됩니다. 그래서 앱에 백업 내보내기/가져오기 기능이 있습니다. .json 파일은 이용자가 직접 보관합니다.</p>
+<h2>서버로 가는 것</h2>
+<p>응답 링크가 있는 견적서를 보낼 때만 해당합니다. 이때 서버(Cloudflare 가 제공하는 Cloudflare Workers)가 다음의 사본을 받습니다.</p>
+<ul><li>문서에 표시되는 전문가 정보: 이름, 직업, 도시, WhatsApp, CPF/CNPJ(선택), Pix 키, 로고</li><li>항목과 금액</li><li>고객의 별명만</li></ul>
+<p>고객의 전화번호는 서버로 보내지 않습니다. WhatsApp 은 전문가의 휴대폰에서 바로 열립니다.</p>
+<p>고객은 링크를 통해 다음을 보낼 수 있습니다.</p>
+<ul><li>응답 버튼(수락, 너무 비쌈 등)</li><li>원하는 금액(선택)</li><li>빼고 싶은 항목</li><li>짧은 메모(최대 300자)</li><li>날짜에 대한 답</li><li>계약서에 서명할 때만: 전체 이름, CPF(선택), 손으로 그린 서명 이미지</li></ul>
+<p>전문가의 서명 이미지도 저장됩니다.</p>
+<h2>요약: 무엇을, 어디에, 얼마나</h2>
+<div class=tw><table><thead><tr><th>데이터</th><th>위치</th><th>보관 기간</th></tr></thead><tbody>
+<tr><td>전문가 정보, 고객, 문서</td><td>기기의 브라우저에만</td><td>직접 지우거나 브라우저 데이터를 지울 때까지</td></tr>
+<tr><td>보낸 견적서 사본(문서 정보, 항목, 금액, 고객 별명, 전문가 서명)</td><td>서버(Cloudflare)</td><td>링크를 만든 날부터 90일 뒤 자동 삭제</td></tr>
+<tr><td>고객의 응답(버튼, 금액, 항목, 메모, 날짜. 계약서는 이름, 선택 CPF, 서명)</td><td>서버(Cloudflare)</td><td>링크를 만든 날부터 90일 뒤 자동 삭제</td></tr>
+<tr><td>브라우저 알림 주소(웹 푸시, 선택)</td><td>서버(Cloudflare)</td><td>180일 동안 쓰지 않을 때까지, 또는 끌 때까지</td></tr>
+<tr><td>남용 방지용 임시 카운터(되돌릴 수 없는 코드, IP 는 저장 안 함)</td><td>서버(Cloudflare)</td><td>몇 시간 안에 삭제</td></tr>
+<tr><td>일별·페이지별·언어별 방문 수(개인정보 없음)</td><td>서버(Cloudflare)</td><td>숫자만 보관</td></tr>
+</tbody></table></div>
+<h2>알림(선택)</h2>
+<p>전문가가 알림(웹 푸시)을 켜면, 서버가 "새 응답" 신호를 보내기 위해 브라우저의 구독 주소를 저장합니다. 신호에는 응답 내용이 들어 있지 않습니다. 180일 동안 활동이 없을 때까지 보관합니다.</p>
+<h2>통계, 글꼴, 광고</h2>
+<ul><li>일별·페이지별·언어별 방문 수만 셉니다. 쿠키, IP, 개인정보는 쓰지 않습니다.</li><li>글꼴은 Google Fonts 에서 불러옵니다. 불러올 때 Google 이 IP 주소를 받을 수 있습니다.</li><li>하단 배너는 sortemax.duriup.com.br 에서 불러온 Duriup 의 다른 앱(자체 광고)을 보여 줍니다. 광고 네트워크와 추적은 쓰지 않습니다.</li><li>IP 주소는 저장하지 않습니다.</li></ul>
+<h2>법적 근거와 이용자의 권리(LGPD)</h2>
+<p>브라질 법률 13.709/2018(LGPD)에 따라, 이용자가 요청한 서비스의 이행과 정당한 이익(예: 남용 방지)을 근거로 처리합니다.</p>
+<p>열람, 정정, 삭제를 요청할 수 있습니다. 데이터가 기기에 있으므로 직접 지울 수 있습니다. 서버에 있는 사본은 견적서 링크와 함께 <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a> 로 메일을 보내 주시면 삭제합니다.</p>
+<h2>아동</h2>
+<p>이 앱은 18세 미만을 대상으로 하지 않습니다.</p>
+<h2>변경</h2>
+<p>이 방침이 바뀌면 새 버전을 새 날짜와 함께 이 페이지에 게시합니다.</p>
+<p>연락처: <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a></p>
+<a class="cta" href="../">OrçaPix 열기</a>
+</section>
+
+<section lang="zh-Hans" data-l="zh">
+<h1>隐私政策 — OrçaPix</h1>
+<p class="upd">最后更新：2026年11月27日</p>
+<p>OrçaPix 是一款面向个体经营者的免费网页应用（也可以安装到主屏幕）。您可以用它制作报价单（orçamento）、工单和收据，并附带 Pix 二维码。由 Duriup 团队（<a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a>）开发。</p>
+<h2>OrçaPix 不是什么</h2>
+<ul><li>它不是银行。它从不接收、保管或代收资金。付款由客户直接转到专业人士的 Pix 密钥。</li><li>在应用中制作的文件不是发票（nota fiscal）。</li><li>我们不要求注册或登录。没有账户。</li></ul>
+<h2>只保存在您设备上的信息</h2>
+<p>以下数据只保存在您设备的浏览器中（IndexedDB）：</p>
+<ul><li>您的专业人士信息：商户名称、WhatsApp、Pix 密钥、城市、CPF/CNPJ（可选）和徽标（可选）。</li><li>您的客户：昵称和电话号码（可选）。</li><li>您创建的所有文件。</li></ul>
+<p>如果您清除浏览器数据，这些内容都会被删除。因此应用提供备份导出/导入：一个由您自己保管的 .json 文件。</p>
+<h2>会发送到服务器的信息</h2>
+<p>仅在您发送带有回复链接的报价单时。此时服务器（Cloudflare 提供的 Cloudflare Workers）会收到以下内容的副本：</p>
+<ul><li>文件上显示的专业人士信息：名称、职业、城市、WhatsApp、CPF/CNPJ（可选）、Pix 密钥和徽标；</li><li>项目和金额；</li><li>仅客户的昵称。</li></ul>
+<p>客户的电话号码从不发送到服务器。WhatsApp 直接在专业人士的手机上打开。</p>
+<p>客户可以通过链接发送：</p>
+<ul><li>回复按钮（接受、太贵等）；</li><li>期望金额（可选）；</li><li>想要删除的项目；</li><li>简短留言（最多 300 个字符）；</li><li>关于日期的回复；</li><li>仅在签署合同时：全名、CPF（可选）和手绘的签名图像。</li></ul>
+<p>专业人士的签名图像也会被保存。</p>
+<h2>摘要：什么、在哪里、多久</h2>
+<div class=tw><table><thead><tr><th>数据</th><th>位置</th><th>保存期限</th></tr></thead><tbody>
+<tr><td>专业人士信息、客户和文件</td><td>仅在设备的浏览器中</td><td>直到您删除或清除浏览器数据</td></tr>
+<tr><td>已发送报价单的副本（文件信息、项目、金额、客户昵称、专业人士签名）</td><td>服务器（Cloudflare）</td><td>自创建链接起 90 天后自动删除</td></tr>
+<tr><td>客户的回复（按钮、金额、项目、留言、日期；合同：姓名、可选 CPF 和签名）</td><td>服务器（Cloudflare）</td><td>自创建链接起 90 天后自动删除</td></tr>
+<tr><td>浏览器通知地址（网页推送，可选）</td><td>服务器（Cloudflare）</td><td>连续 180 天未使用，或直到您关闭</td></tr>
+<tr><td>防滥用临时计数器（不可还原的编码，不保存 IP）</td><td>服务器（Cloudflare）</td><td>数小时内删除</td></tr>
+<tr><td>按日、页面和语言统计的访问量（不含个人数据）</td><td>服务器（Cloudflare）</td><td>仅保留数字</td></tr>
+</tbody></table></div>
+<h2>通知（可选）</h2>
+<p>如果专业人士开启通知（网页推送），服务器会保存浏览器的订阅地址，以发送"有新回复"的信号。该信号不包含回复内容。最长保存至连续 180 天无活动。</p>
+<h2>统计、字体和广告</h2>
+<ul><li>我们只统计按日、页面和语言的访问量。仅此而已。不使用 Cookie，不记录 IP，不收集个人数据。</li><li>字体从 Google Fonts 加载。加载时 Google 可能会获得您的 IP 地址。</li><li>底部横幅显示 Duriup 的其他应用（自家广告），从 sortemax.duriup.com.br 加载。我们不使用广告网络，也不做跟踪。</li><li>不保存 IP 地址。</li></ul>
+<h2>法律依据和您的权利（LGPD）</h2>
+<p>我们依据巴西第 13.709/2018 号法律（LGPD）处理数据：为履行您所要求的服务，以及基于正当利益（例如防止滥用）。</p>
+<p>您可以要求访问、更正和删除。由于您的数据在您的设备上，您可以自行删除。对于服务器上的副本，请发送邮件至 <a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a> 并附上报价单链接，我们会予以删除。</p>
+<h2>儿童</h2>
+<p>本应用不面向 18 岁以下人群。</p>
+<h2>变更</h2>
+<p>如本政策发生变更，新版本将连同新日期发布在本页面。</p>
+<p>联系方式：<a href="mailto:contato@duriup.com.br">contato@duriup.com.br</a></p>
+<a class="cta" href="../">打开 OrçaPix</a>
+</section>
+</main>
+<script>
+(function(){var L=['pt','es','en','ko','zh'];var q=new URLSearchParams(location.search).get('lang');
+var n=(navigator.language||'pt').toLowerCase();var d=q&&L.indexOf(q)>=0?q:n.indexOf('ko')==0?'ko':n.indexOf('zh')==0?'zh':n.indexOf('es')==0?'es':n.indexOf('en')==0?'en':'pt';
+function set(l){document.querySelectorAll('section').forEach(function(s){s.classList.toggle('on',s.dataset.l==l)});
+document.querySelectorAll('.langs button').forEach(function(b){b.classList.toggle('on',b.dataset.l==l)});document.documentElement.lang=document.querySelector('section[data-l='+l+']').lang}
+document.querySelectorAll('.langs button').forEach(function(b){b.onclick=function(){set(b.dataset.l)}});set(d)})();
+</script>
+</body></html>

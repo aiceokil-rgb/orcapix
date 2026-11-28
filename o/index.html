@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orçamento — OrçaPix</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Veja o orçamento e responda com um toque. Sem cadastro.">
+<meta property="og:title" content="Seu orçamento chegou">
+<meta property="og:description" content="Veja os itens e responda com um toque: aceito, achei caro, quero negociar… Sem cadastro.">
+<meta property="og:image" content="https://orcapix.duriup.com.br/icons/icon-512.png">
+<meta name="theme-color" content="#F3F4F1">
+<link rel="icon" href="../icons/favicon-48.png" sizes="48x48">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app.css">
+<style>
+.o-url{margin:10px 16px 0;padding:6px 12px;border-radius:999px;background:var(--card);font-size:12px;color:var(--muted);text-align:center}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 16px 0;padding:0;list-style:none;font-size:11.5px;color:var(--muted);text-align:center}
+.steps li{display:flex;flex-direction:column;gap:5px;align-items:center}.steps li span{height:4px;width:100%;border-radius:4px;background:var(--line)}
+.steps li.on{color:var(--ink);font-weight:600}.steps li.on span,.steps li.done span{background:var(--teal)}
+.q-biz{display:flex;align-items:center;gap:10px}.q-biz div{flex:1;display:flex;flex-direction:column;min-width:0}.q-biz b{font-size:15px}.q-biz span{font-size:12.5px;color:var(--muted)}
+.fair-b{font-size:11.5px;font-weight:600;color:var(--teal);background:var(--teal-soft);padding:4px 8px;border-radius:999px;white-space:nowrap}
+.q-sum{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.q-sum .huge{font-size:34px}
+.q-lines>div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.q-lines .chg{background:var(--orange-soft);border-radius:8px;padding:5px 6px}.q-lines .gone{text-decoration:line-through;color:var(--muted)}
+.q-lines small{font-size:11px;font-weight:600;color:var(--orange)}
+.ans{display:flex;flex-direction:column;gap:8px}.ans h1{margin:0;font-size:20px}.ans p{margin:0;color:var(--muted);font-size:14px}
+.btn.full{width:100%}
+.ans-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ans-grid button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;padding:6px 8px}
+.ans-grid button:last-child:nth-child(odd){grid-column:1/-1}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}.kv:first-of-type{border-top:0}.kv span:first-child{color:var(--muted)}.kv b{font-variant-numeric:tabular-nums}
+.ok-b{font-size:12px;font-weight:600;color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent);padding:3px 8px;border-radius:999px}
+.o-foot{text-align:center;font-size:12.5px;color:var(--muted);padding:16px 16px calc(24px + env(safe-area-inset-bottom))}.o-foot a{color:var(--teal);font-weight:600}
+.pix-q{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.pix-q img{width:220px;height:220px;image-rendering:pixelated;border-radius:12px;border:1px solid var(--line);background:#fff}
+.pix-q textarea{font:12px/1.4 ui-monospace,Consolas,monospace;min-height:80px;word-break:break-all}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;border-top:1px solid var(--line)}
+.chk input{width:20px;height:20px}
+</style>
+</head>
+<body>
+<div id="app"><p class="empty">Carregando orçamento…</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../vendor/qrcode.js"></script>
+<script src="../pix.js"></script>
+<script src="../calc.js"></script>
+<script src="../contract.js"></script>
+<script src="../api.js"></script>
+<script src="../pdfdoc.js"></script>
+<script src="o.js"></script>
+</body>
+</html>
