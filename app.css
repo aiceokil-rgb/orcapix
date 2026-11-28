@@ -280,3 +280,4 @@ label.chip-s.other input{border:0!important;background:transparent!important}
 .line{flex-wrap:wrap;row-gap:4px;padding:8px 0;border-bottom:1px solid var(--line,#E6E8E6)}.line:last-of-type{border-bottom:0}
 .line .ln-t{flex:1 0 100%}.line .ln-a{flex:1;width:auto}
 .line .ln-t{min-height:44px;justify-content:center}
+.draft-bar .dr-ic{display:flex}
