@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.1';
+  var VERSION = '1.0.2';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var FEEDBACK_WA = '';                  // número de WhatsApp para sugestões (decisão pendente) — vazio = e-mail
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
@@ -169,32 +169,51 @@
   }
 
   // Novo / editar
+  // [M2.1-4] O documento em edição (E) é salvo a cada mudança: kv 'editbuf' (cópia de trabalho) + rascunho em Documentos.
+  // Antes ficava só na memória: qualquer recarga da página (puxar para atualizar, Android fechar a aba ao abrir o WhatsApp) apagava tudo.
   var E = null; // documento em edição
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
   function newDoc(kind) {
-    return { id: rid(12), num: nextNum(), kind: kind || 'orc', prof: S.set.prof, client: { nick: '', phone: '' }, lines: [], discountType: 'amount', discount: 0, extra: 0, validDays: S.set.validDays || 7, depositPct: 0, notes: S.set.notes || '', createdAt: Date.now(), history: [] };
+    return { id: rid(12), num: nextNum(), isNew: true, draft: true, kind: kind || 'orc', prof: S.set.prof, client: { nick: '', phone: '' }, lines: [], discountType: 'amount', discount: 0, extra: 0, validDays: S.set.validDays || 7, depositPct: 0, notes: S.set.notes || '', createdAt: Date.now(), history: [] };
+  }
+  function persistE() {
+    if (!E) return;
+    setv('editbuf', copy(E));
+    if (E.isNew && (E.client.nick || E.lines.length)) {
+      if (!E.numTaken) { E.numTaken = true; setv('nextNum', Math.max(S.set.nextNum || 1, parseInt(E.num, 10) + 1)); }
+      saveDoc(copy(E));
+    }
   }
   function vEdit(id) {
-    if (!E || (id && E.id !== id) || (!id && E.saved)) {
+    if (!E || (id && E.id !== id)) {
       var src = id && getDoc(id);
-      E = src ? JSON.parse(JSON.stringify(src)) : newDoc();
+      E = src ? copy(src) : newDoc();
     }
+    persistE();
     var d = E, tt = totals(d), p = profOf(d.prof) || profOf('outro');
     var used = {}; d.lines.forEach(function (l) { used[l.id] = 1; });
+    // [M2.1-5] "Meus itens": itens que eu criei + recentes, antes dos itens padrão da profissão
+    var mine = ((S.set.custom || {})[d.prof] || []).map(function (i) { return i.id; }).reverse();
     var recent = (S.set.recent || {})[d.prof] || [];
-    var chips = recent.concat(p.items.map(function (i) { return i.id; })).filter(function (x, i, a) { return a.indexOf(x) === i && !used[x]; });
-    var items = chips.map(function (id) { return findItem(d.prof, id); }).filter(function (i) { return i && !i.material; }).slice(0, 6);
-    var isEdit = !!getDoc(d.id), sentV = d.server ? d.server.v : 0;
+    var myIds = mine.concat(recent).filter(function (x, i, a) { return a.indexOf(x) === i && !used[x]; });
+    var myItems = myIds.map(function (x) { return findItem(d.prof, x); }).filter(function (i) { return i && !i.material; }).slice(0, 8);
+    var defItems = p.items.filter(function (i) { return !i.material && !used[i.id] && myIds.indexOf(i.id) < 0; }).slice(0, 6);
+    var chip = function (i) { var pr = (S.set.prices || {})[i.id]; return '<button type="button" class="chip-add" data-add="' + i.id + '">+ ' + esc(nm(i) || i.name) + (pr ? ' <small>' + money(pr) + '</small>' : '') + '</button>'; };
+    var isEdit = !!getDoc(d.id) && !d.isNew, sentV = d.server ? d.server.v : 0;
     app.innerHTML =
-      '<header class="bar"><a class="ib" href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1></header>' +
+      '<header class="bar"><a class="ib" href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
+      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + '</header>' +
       '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>' +
       '<main class="scroll pad-b">' +
+      (d.isNew && (d.client.nick || d.lines.length) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
       '<section class="card client" data-act="client">' + (d.client.nick
-        ? '<span class="av">' + esc(initials(d.client.nick)) + '</span><div><b>' + esc(d.client.nick) + '</b><span>' + esc(d.client.phone || t('no_phone')) + '</span></div><button type="button" class="pill gray">' + esc(t('change')) + '</button>'
+        ? '<span class="av">' + esc(initials(d.client.nick)) + '</span><div><b>' + esc(d.client.nick) + '</b><span>' + esc(Inp.phoneText(d.client.phone) || t('no_phone')) + '</span></div><button type="button" class="pill gray">' + esc(t('change')) + '</button>'
         : '<span class="av">+</span><div><b>' + esc(t('pick_client')) + '</b><span>' + esc(t('pick_client_sub')) + '</span></div>') + '</section>' +
       '<section class="card"><div class="row-b"><h2>' + esc(t('items')) + '</h2><button type="button" class="link sm" data-act="prof">' + esc(nm(p)) + ' ▾</button></div>' +
       d.lines.filter(function (l) { return !l.material; }).map(lineRow).join('') +
-      '<div class="add"><span class="mut sm">' + esc(t('tap_to_add')) + '</span><div class="chips">' +
-      items.map(function (i) { return '<button type="button" class="chip-add" data-add="' + i.id + '">+ ' + esc(nm(i)) + '</button>'; }).join('') +
+      '<div class="add">' +
+      (myItems.length ? '<span class="mut sm">' + esc(t('my_items')) + '</span><div class="chips">' + myItems.map(chip).join('') + '</div>' : '') +
+      '<span class="mut sm">' + esc(myItems.length ? t('items_of', { p: nm(p) }) : t('tap_to_add')) + '</span><div class="chips">' + defItems.map(chip).join('') +
       '<button type="button" class="chip-o" data-act="allitems">' + esc(t('see_all')) + '</button><button type="button" class="chip-o" data-act="custom">' + esc(t('other_item')) + '</button></div></div></section>' +
       '<section class="card rows">' +
       '<div class="r" data-act="discount"><span>' + esc(t('discount')) + '</span><b class="' + (d.discount ? '' : 'teal') + '">' + (d.discount ? '- ' + brl(tt.discount) + (d.discountType === 'percent' ? ' (' + String(d.discount).replace('.', ',') + '%)' : '') : esc(t('add'))) + '</b></div>' +
@@ -206,6 +225,7 @@
         return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
       }).join('') + '</span></div>' : '') +
       '<div class="r" data-act="notes"><span>' + esc(t('notes')) + '</span><b class="' + (d.notes ? 'trunc' : 'teal') + '">' + esc(d.notes || t('add')) + '</b></div>' +
+      '<div class="r" data-act="addPix"><span>' + esc(t('pix_key')) + '</span><b class="' + (biz().pix ? 'trunc' : 'teal') + '">' + esc(biz().pix ? t('kt_' + biz().pix.type) + ' · ' + Pix.display(biz().pix) : t('add_pix')) + '</b></div>' +
       '</section>' +
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
@@ -214,7 +234,7 @@
   function lineRow(l) {
     var i = E.lines.indexOf(l);
     return '<div class="line" data-i="' + i + '"><div class="ln-t" data-act="price"><span>' + esc(l.name) + '</span><span class="' + (l.price ? 'mut' : 'warn') + '">' + (l.price ? brl(l.price) + (l.unit !== 'un' ? ' / ' + esc(unitName(l.unit)) : '') : esc(t('set_price'))) + '</span></div>' +
-      '<div class="step"><button type="button" data-q="-1" aria-label="' + esc(t('less')) + '">−</button><span data-act="qty">' + String(l.qty).replace('.', ',') + '</span><button type="button" data-q="1" aria-label="' + esc(t('more_q')) + '">+</button></div>' +
+      '<div class="step"><button type="button" data-q="-1" aria-label="' + esc(t('less')) + '">−</button><span class="qn">' + String(l.qty).replace('.', ',') + '</span><button type="button" data-q="1" aria-label="' + esc(t('more_q')) + '">+</button></div>' +
       '<span class="ln-a">' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>';
   }
   function unitName(u) { var x = S.cat.units[u]; return x ? (x[lang] || x.pt) : u; }
@@ -238,15 +258,15 @@
   function vDoc(id) {
     var d = getDoc(id); if (!d) return go('#/docs');
     var p = payload(d), tt = Calc.docTotals(p), st = status(d);
-    var plan = PdfDoc.pixPlan(p, tt), pl = plan && bizReady() ? PdfDoc.pixPayload(p, plan.amount) : null;
+    var plan = PdfDoc.pixPlan(p, tt), pl = plan && biz().pix ? PdfDoc.pixPayload(p, plan.amount) : null;
     var b = p.biz, dirty = d.server && d.dirty;
     app.innerHTML =
       '<header class="bar"><a class="ib" href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1><button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
       (d.sentAt ? '<a class="strip" href="#/r/' + d.id + '"><i style="background:' + STATUS_COLOR[st] + '"></i>' + esc(t('s_' + st)) + (dirty ? ' · ' + esc(t('changed_not_sent')) : '') + '<span>' + esc(t('see_history')) + ' ›</span></a>' : '') +
       '<main class="scroll pad-b"><article class="paper">' +
-      '<div class="p-top"><div class="p-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || t('your_business')) + '</b><span>' + esc([b.docid ? 'CPF/CNPJ ' + b.docid : '', b.wa].filter(Boolean).join(' · ')) + '</span></div></div>' +
+      '<div class="p-top"><div class="p-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || t('your_business')) + '</b><span>' + esc([b.docid ? 'CPF/CNPJ ' + b.docid : '', Inp.phoneText(b.wa)].filter(Boolean).join(' · ')) + '</span></div></div>' +
       '<div class="p-kind"><b>' + esc(PdfDoc.KIND[d.kind]) + '</b><span>nº ' + esc(d.num) + ' · ' + ddmm(d.createdAt) + '/' + new Date(d.createdAt).getFullYear() + '</span>' + (d.kind === 'orc' && d.validDays ? '<span>Válido até ' + ddmm(d.createdAt + d.validDays * 86400000) + '</span>' : '') + '</div></div>' +
-      '<div class="p-cli"><span>Cliente</span><b>' + esc(d.client.nick) + '</b>' + (d.client.phone ? '<span>' + esc(d.client.phone) + '</span>' : '') + '</div>' +
+      '<div class="p-cli"><span>Cliente</span><b>' + esc(d.client.nick) + '</b>' + (d.client.phone ? '<span>' + esc(Inp.phoneText(d.client.phone)) + '</span>' : '') + '</div>' +
       '<table class="p-tab"><thead><tr><th>Descrição</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr></thead><tbody>' +
       d.lines.map(function (l) { return '<tr><td>' + esc(l.name) + (l.material ? ' <small>(material)</small>' : '') + '</td><td>' + String(l.qty).replace('.', ',') + '</td><td>' + money(l.price) + '</td><td>' + money(Calc.lineAmount(l.qty, l.price)) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
@@ -254,7 +274,7 @@
       '<div class="p-tot"><b>TOTAL</b><b>' + brl(tt.total) + '</b></div>' +
       (d.kind === 'rec' ? '<p class="p-rec">Recebi de ' + esc(d.client.nick) + ' a importância de <b>' + brl(tt.total) + '</b>. <span class="paid">PAGO</span></p>' : '') +
       (pl ? '<div class="p-pix"><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 300) + '"><div><b>Pague com Pix</b><span>' + esc(plan.label) + ': <b>' + brl(plan.amount) + '</b></span><span>Chave: ' + esc(Pix.display(b.pix)) + '</span><span class="cc">' + esc(pl.slice(0, 44)) + '…' + esc(pl.slice(-8)) + '</span></div></div>' :
-        (plan && !bizReady() ? '<div class="p-pix empty"><span>' + esc(t('pix_after_setup')) + '</span></div>' : '')) +
+        (plan && !biz().pix ? '<div class="p-pix empty"><span>' + esc(t('pix_after_setup')) + '</span><button type="button" class="btn sm" data-act="addPix">+ ' + esc(t('add_pix')) + '</button></div>' : '')) +
       (tt.fair && d.kind === 'orc' ? '<span class="p-fair">✓ Orçamento justo OrçaPix · sinal até 10%</span>' : '') +
       '<div class="p-notes">' + (d.notes ? '<span>' + esc(d.notes) + '</span>' : '') + '<span>Este documento não é nota fiscal.</span></div>' +
       (d.kind === 'os' ? '<div class="p-sign"><span>Assinatura do cliente</span></div>' : '') +
@@ -284,7 +304,7 @@
   }
   function docItem(d) {
     var st = status(d), tt = totals(d), p = profOf(d.prof);
-    return '<a class="doc" href="' + (d.sentAt ? '#/r/' : '#/doc/') + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <i class="dot"></i>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
+    return '<a class="doc" href="' + (d.sentAt ? '#/r/' : d.isNew ? '#/editar/' : '#/doc/') + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <i class="dot"></i>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
       '<div class="r"><b>' + brl(tt.total) + '</b><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span></div></a>';
   }
 
@@ -344,14 +364,37 @@
     if (s && !a) h += '<p class="mut">' + esc(t('date_sent_wait', { d: Contract.fmtDate(s.start) })) + '</p>';
     if (a && !a.ok) h += '<p>' + esc(t('client_proposed', { d: a.alt ? Contract.fmtDate(a.alt) : '—' })) + (a.note ? ' — “' + esc(a.note) + '”' : '') + '</p>' + (a.alt ? '<button type="button" class="btn sm" data-act="acceptAlt">' + esc(t('accept_this_date')) + '</button>' : '');
     var s0 = (a && a.alt) || (s && s.start) || (today + 'T08:00');
-    h += '<div class="form"><label>' + esc(t('start_day')) + '<input type="date" id="sd" value="' + esc(s0.split('T')[0]) + '" min="' + new Date().toISOString().slice(0, 10) + '"></label>' +
-      '<label>' + esc(t('start_time')) + '<input type="time" id="st" value="' + esc(s0.split('T')[1] || '08:00') + '" step="900"></label></div>' +
+    h += dayChips('sd', s0.split('T')[0]) + timeChips('st', s0.split('T')[1] || '08:00') +
       '<span class="mut sm">' + esc(t('duration')) + '</span><div class="chips" id="dur">' + [1, 2, 3, 5, 7, 15, 30].map(function (n) { return '<button type="button" class="chip-s' + ((s ? s.days : 1) === n ? ' on' : '') + '" data-days="' + n + '">' + esc(t('n_days', { n: n })) + '</button>'; }).join('') + '</div>' +
       '<span class="mut sm">' + esc(t('pay_rest')) + '</span><div class="chips" id="pay">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((s ? s.pay : 'pix') === k ? ' on' : '') + '" data-pay="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>' +
       '<label class="full">' + esc(t('sched_note')) + '<input id="sn" maxlength="300" value="' + esc((s && s.note) || '') + '"></label>' +
       '<button type="button" class="btn" data-act="sendSchedule">' + esc(s ? t('send_new_date') : t('send_date')) + '</button></section>';
     return h;
   }
+  // [M2.1] dia e hora por chips (próximos 8 dias + "Outra data" no calendário)
+  function isoDay(ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dayChips(id, cur) {
+    var loc = lang === 'zh' ? 'zh-CN' : lang === 'pt' ? 'pt-BR' : lang, days = [], found = false;
+    for (var i = 1; i <= 8; i++) {
+      var ms = Date.now() + i * 86400000, v = isoDay(ms), wd = new Date(ms).toLocaleDateString(loc, { weekday: 'short' }).replace('.', '');
+      if (v === cur) found = true;
+      days.push('<button type="button" class="chip-s' + (v === cur ? ' on' : '') + '" data-pv="' + id + '" data-v="' + v + '">' + esc(i === 1 ? t('tomorrow') : wd) + ' ' + ddmm(ms) + '</button>');
+    }
+    return '<span class="mut sm">' + esc(t('start_day')) + '</span><div class="chips" data-group="' + id + '">' + days.join('') +
+      '<label class="chip-s other' + (found ? '' : ' on') + '">' + esc(t('other_date')) + '<input type="date" id="' + id + '" value="' + esc(cur) + '" min="' + isoDay(Date.now()) + '"></label></div>';
+  }
+  function timeChips(id, cur) {
+    var ts = ['07:00', '08:00', '09:00', '10:00', '13:00', '14:00', '15:00'], found = ts.indexOf(cur) >= 0;
+    return '<span class="mut sm">' + esc(t('start_time')) + '</span><div class="chips" data-group="' + id + '">' + ts.map(function (x) { return '<button type="button" class="chip-s' + (x === cur ? ' on' : '') + '" data-pv="' + id + '" data-v="' + x + '">' + x + '</button>'; }).join('') +
+      '<label class="chip-s other' + (found ? '' : ' on') + '">' + esc(t('other_time')) + '<input type="time" id="' + id + '" value="' + esc(cur) + '" step="900"></label></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pv]'); if (!b) return;
+    var g = b.parentNode; $$('.chip-s', g).forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.getElementById(b.dataset.pv).value = b.dataset.v;
+  });
+  document.addEventListener('change', function (e) { if (e.target.closest && e.target.closest('label.other')) { var g = e.target.closest('.chips'); $$('.chip-s', g).forEach(function (x) { x.classList.toggle('on', x === e.target.closest('label')); }); } });
+
   function contractBlock(d) {
     var r = d.remote || {}, sg = r.signs || {}, tt = totals(d);
     var h = '<section class="card"><div class="row-b"><h2>' + esc(t('contract')) + '</h2><button type="button" class="link" data-act="readContract">' + esc(t('read_contract')) + '</button></div>' +
@@ -371,7 +414,8 @@
   function vClients() {
     var by = {};
     S.docs.forEach(function (d) {
-      var k = (d.client.phone || '').replace(/\D/g, '') || d.client.nick.toLowerCase();
+      if (!d.client.nick) return;
+      var k = Inp.phoneE164(d.client.phone || '') || d.client.nick.toLowerCase();
       if (!k) return;
       var c = by[k] = by[k] || { nick: d.client.nick, phone: d.client.phone, n: 0, total: 0, paid: 0, last: 0 };
       c.n++; var tt = totals(d); c.total += tt.total; if (d.paidAll) c.paid += tt.total; c.last = Math.max(c.last, d.updatedAt || 0);
@@ -419,32 +463,55 @@
   function closeSheet() { $$('.sheet-w').forEach(function (x) { x.remove(); }); }
   function sheetHead(title) { return '<div class="sh-h"><b>' + esc(title) + '</b><button type="button" class="x" data-close>×</button></div>'; }
 
+  // [M2.1-9] botão principal de cada folha: grande, largura toda, preso embaixo
+  function sheetFoot(main, extra) { return '<div class="sh-f">' + (extra || '') + '<button type="button" class="btn big-b" id="ok">' + esc(main) + '</button></div>'; }
+
   function clientSheet() {
     var seen = {}, recent = S.docs.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; }).map(function (d) { return d.client; }).filter(function (c) { var k = c.nick + '|' + c.phone; if (!c.nick || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 8);
+    var canPick = 'contacts' in navigator && 'ContactsManager' in window;
     sheet(sheetHead(t('client')) +
-      '<label>' + esc(t('client_nick')) + '<input id="cn" maxlength="40" value="' + esc(E.client.nick) + '" placeholder="' + esc(t('client_nick_ph')) + '"></label>' +
-      '<label>' + esc(t('client_phone')) + '<input id="cp" inputmode="tel" maxlength="20" value="' + esc(E.client.phone || '') + '" placeholder="(11) 98765-4321"></label>' +
-      '<p class="mut sm">' + esc(t('client_privacy')) + '</p>' +
       (recent.length ? '<span class="mut sm">' + esc(t('recent_clients')) + '</span><div class="chips">' + recent.map(function (c, i) { return '<button type="button" class="chip-s" data-rc="' + i + '">' + esc(c.nick) + '</button>'; }).join('') + '</div>' : '') +
-      '<button type="button" class="btn" id="ok">' + esc(t('ok')) + '</button>', function (el) {
+      (canPick ? '<button type="button" class="btn ghost" id="pick">' + esc(t('pick_contact')) + '</button>' : '') +
+      '<label>' + esc(t('client_nick')) + '<input id="cn" maxlength="40" value="' + esc(E.client.nick) + '" placeholder="' + esc(t('client_nick_ph')) + '"' + (recent.length ? ' data-nofocus="1"' : '') + '></label>' +
+      '<label>' + esc(t('client_phone')) + '<input id="cp" value="' + esc(Inp.phoneText(E.client.phone || '')) + '" placeholder="(11) 98765-4321"></label><div class="hint" id="ph"></div>' +
+      '<p class="mut sm">' + esc(t('client_privacy')) + '</p>' + sheetFoot(t('ok')), function (el) {
+      Inp.phoneMask($('#cp', el), function (v) { phoneHint($('#ph', el), v); });
       el.addEventListener('click', function (e) {
-        var rc = e.target.closest('[data-rc]'); if (rc) { var c = recent[+rc.dataset.rc]; $('#cn').value = c.nick; $('#cp').value = c.phone || ''; }
-        if (e.target.id === 'ok') { var n = $('#cn').value.trim(); if (!n) return $('#cn').focus(); E.client = { nick: n, phone: $('#cp').value.trim() }; closeSheet(); vEdit(E.id); }
+        var rc = e.target.closest('[data-rc]'); if (rc) { var c = recent[+rc.dataset.rc]; $('#cn').value = c.nick; $('#cp').value = Inp.phoneText(c.phone || ''); }
+        if (e.target.id === 'pick') navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (r) {
+          if (!r || !r[0]) return; var c = r[0];
+          if (c.name && c.name[0]) $('#cn').value = c.name[0].split(' ').slice(0, 2).join(' ');
+          if (c.tel && c.tel[0]) { $('#cp').value = Inp.phoneText(c.tel[0]); phoneHint($('#ph', el), $('#cp').value); }
+        }).catch(function () {});
+        if (e.target.id === 'ok') {
+          var n = $('#cn').value.trim(); if (!n) return $('#cn').focus();
+          var ph = $('#cp').value; if (ph && Inp.phoneProblem(ph)) { phoneHint($('#ph', el), ph); return $('#cp').focus(); }
+          E.client = { nick: n, phone: Inp.phoneE164(ph) }; closeSheet(); vEdit(E.id);
+        }
       });
     });
   }
+  function phoneHint(h, v) {
+    var p = Inp.phoneProblem(v); h.className = 'hint' + (p ? ' bad' : '');
+    h.textContent = p === 'ddd' ? t('bad_ddd') : p === 'short' ? (Inp.digits(v).length >= 10 ? '' : t('phone_short')) : p === 'bad' ? t('bad_phone') : '';
+    if (p === 'short' && Inp.digits(v).length < 10) h.className = 'hint';
+  }
   function priceSheet(i) {
     var l = E.lines[i]; if (!l) return;
+    var step = ['un', 'vis', 'pessoa', 'cento'].indexOf(l.unit) >= 0 ? 1 : 0.5;
     sheet(sheetHead(l.name) +
-      '<label>' + esc(t('unit_price')) + ' (R$)<input id="pv" inputmode="decimal" value="' + (l.price ? money(l.price) : '') + '" placeholder="0,00"></label>' +
-      '<label>' + esc(t('quantity')) + ' (' + esc(unitName(l.unit)) + ')<input id="qv" inputmode="decimal" value="' + String(l.qty).replace('.', ',') + '"></label>' +
-      '<p class="mut sm">' + esc(t('price_memory')) + '</p>' +
-      '<div class="row"><button type="button" class="pill gray" id="rm">' + esc(t('remove')) + '</button><button type="button" class="btn grow" id="ok">' + esc(t('ok')) + '</button></div>', function (el) {
+      '<label>' + esc(t('unit_price')) + ' (R$)<input id="pv" value="' + (l.price ? money(l.price) : '') + '" placeholder="0,00" class="money"></label>' +
+      '<span class="mut sm">' + esc(t('quantity')) + ' (' + esc(unitName(l.unit)) + ')</span>' +
+      '<div class="qrow"><button type="button" class="qb" data-qs="-1">−</button><input id="qv" inputmode="decimal" value="' + String(l.qty).replace('.', ',') + '"><button type="button" class="qb" data-qs="1">+</button></div>' +
+      '<p class="mut sm">' + esc(t('price_memory')) + '</p>' + sheetFoot(t('ok'), '<button type="button" class="pill gray" id="rm">' + esc(t('remove')) + '</button>'), function (el) {
+      var cents = Inp.moneyMask($('#pv', el));
       el.addEventListener('click', function (e) {
+        var qs = e.target.closest('[data-qs]');
+        if (qs) { var q = parseFloat(String($('#qv').value).replace(',', '.')) || 0; q = Math.max(step, Math.round((q + step * +qs.dataset.qs) * 1000) / 1000); $('#qv').value = String(q).replace('.', ','); }
         if (e.target.id === 'rm') { E.lines.splice(i, 1); closeSheet(); vEdit(E.id); }
         if (e.target.id === 'ok') {
-          var pc = Pix.parseMoney($('#pv').value) || 0, q = parseFloat(String($('#qv').value).replace(',', '.'));
-          l.price = pc; if (q > 0) l.qty = Math.round(q * 1000) / 1000;
+          var pc = cents(), q2 = parseFloat(String($('#qv').value).replace(',', '.'));
+          l.price = pc; if (q2 > 0) l.qty = Math.round(q2 * 1000) / 1000;
           if (pc) { var pr = S.set.prices || {}; pr[l.id] = pc; setv('prices', pr); }
           closeSheet(); vEdit(E.id);
         }
@@ -453,17 +520,17 @@
     });
   }
   function allItemsSheet(materialsOnly) {
-    var p = profOf(E.prof);
-    var list = p.items.concat((S.set.custom || {})[E.prof] || []).filter(function (i) { return materialsOnly ? i.material : true; });
+    var p = profOf(E.prof), custom = ((S.set.custom || {})[E.prof] || []).slice().reverse();
+    var list = custom.concat(p.items).filter(function (i) { return materialsOnly ? i.material : true; });
     function rows(q) {
-      q = (q || '').toLowerCase();
-      return list.filter(function (i) { return !q || (nm(i) + ' ' + (i.names ? i.names.pt : i.name)).toLowerCase().indexOf(q) >= 0; }).map(function (i) {
-        var inDoc = E.lines.some(function (l) { return l.id === i.id; });
-        return '<button type="button" class="li" data-pick="' + i.id + '"><span>' + esc(nm(i) || i.name) + (lang !== 'pt' && i.names ? '<small>' + esc(i.names.pt) + '</small>' : '') + '</span><span class="mut sm">' + (inDoc ? '✓ ' : '') + ((S.set.prices || {})[i.id] ? brl(S.set.prices[i.id]) : '') + '</span></button>';
+      q = Inp.fold(q || '');
+      return list.filter(function (i) { return !q || Inp.fold(nm(i) + ' ' + (i.names ? i.names.pt : i.name)).indexOf(q) >= 0; }).map(function (i) {
+        var inDoc = E.lines.some(function (l) { return l.id === i.id; }), mine = custom.indexOf(i) >= 0;
+        return '<button type="button" class="li" data-pick="' + i.id + '"><span>' + (mine ? '★ ' : '') + esc(nm(i) || i.name) + (lang !== 'pt' && i.names && i.names.pt !== nm(i) ? '<small>' + esc(i.names.pt) + '</small>' : '') + '</span><span class="mut sm">' + (inDoc ? '✓ ' : '') + ((S.set.prices || {})[i.id] ? brl(S.set.prices[i.id]) : '') + '</span></button>';
       }).join('');
     }
     sheet(sheetHead(materialsOnly ? t('materials_before') : t('all_items')) + '<label class="search">' + ICON.search + '<input id="iq" placeholder="' + esc(t('search')) + '" data-nofocus="1"></label><div class="list" id="il">' + rows('') + '</div>' +
-      '<button type="button" class="btn ghost" data-act2="custom">' + esc(materialsOnly ? t('other_material') : t('other_item')) + '</button>', function (el) {
+      '<div class="sh-f"><button type="button" class="btn ghost big-b" data-act2="custom">' + esc(materialsOnly ? t('other_material') : t('other_item')) + '</button></div>', function (el) {
       $('#iq', el).addEventListener('input', function () { $('#il', el).innerHTML = rows(this.value); });
       el.addEventListener('click', function (e) {
         var pk = e.target.closest('[data-pick]'); if (pk) { addLine(findItem(E.prof, pk.dataset.pick)); closeSheet(); vEdit(E.id); }
@@ -474,34 +541,34 @@
   function customSheet(material) {
     sheet(sheetHead(material ? t('other_material') : t('other_item')) +
       '<label>' + esc(t('item_name')) + '<input id="in" maxlength="120" placeholder="' + esc(t('item_name_ph')) + '"></label>' +
+      '<label>' + esc(t('unit_price')) + ' (R$)<input id="ip" placeholder="0,00"></label>' +
       '<span class="mut sm">' + esc(t('unit')) + '</span><div class="chips" id="un">' + ['un', 'm2', 'm', 'h', 'dia', 'vis', 'kg'].map(function (u, i) { return '<button type="button" class="chip-s' + (i === 0 ? ' on' : '') + '" data-u="' + u + '">' + esc(unitName(u)) + '</button>'; }).join('') + '</div>' +
-      '<label class="check"><input type="checkbox" id="mt"' + (material ? ' checked' : '') + '> ' + esc(t('is_material')) + '</label>' +
-      '<button type="button" class="btn" id="ok">' + esc(t('add')) + '</button>', function (el) {
-      var unit = 'un';
+      '<label class="check"><input type="checkbox" id="mt"' + (material ? ' checked' : '') + '> ' + esc(t('is_material')) + '</label>' + sheetFoot(t('add')), function (el) {
+      var unit = 'un', cents = Inp.moneyMask($('#ip', el));
       el.addEventListener('click', function (e) {
         var u = e.target.closest('[data-u]'); if (u) { unit = u.dataset.u; $$('#un button', el).forEach(function (b) { b.classList.toggle('on', b === u); }); }
         if (e.target.id === 'ok') {
           var n = $('#in').value.trim(); if (!n) return $('#in').focus();
           var it = { id: 'c_' + rid(8), name: n, names: { pt: n }, unit: unit, material: $('#mt').checked };
-          var c = S.set.custom || {}; c[E.prof] = (c[E.prof] || []).concat([it]); setv('custom', c); // na próxima vez já está na lista
+          var c = S.set.custom || {}; c[E.prof] = (c[E.prof] || []).concat([it]); setv('custom', c); // "Meus itens" na próxima vez
+          if (cents()) { var pr = S.set.prices || {}; pr[it.id] = cents(); setv('prices', pr); }
           addLine(it); closeSheet(); vEdit(E.id);
         }
       });
     });
   }
   function discountSheet() {
-    var type = E.discountType || 'amount';
-    sheet(sheetHead(t('discount')) + '<div class="seg in-sheet">' + ['amount', 'percent'].map(function (k) { return '<button type="button" data-dt="' + k + '" aria-pressed="' + (type === k) + '">' + (k === 'amount' ? 'R$' : '%') + '</button>'; }).join('') + '</div>' +
-      '<label><input id="dv" inputmode="decimal" value="' + (E.discount ? (type === 'amount' ? money(E.discount) : String(E.discount).replace('.', ',')) : '') + '" placeholder="0"></label>' +
-      '<div class="row"><button type="button" class="pill gray" id="rm">' + esc(t('remove')) + '</button><button type="button" class="btn grow" id="ok">' + esc(t('ok')) + '</button></div>', function (el) {
+    var tt = totals(Object.assign({}, E, { discount: 0 }));
+    sheet(sheetHead(t('discount')) + '<span class="mut sm">' + esc(t('discount_pick')) + '</span><div class="chips">' + [5, 10, 15, 20].map(function (p) {
+      return '<button type="button" class="chip-s' + (E.discountType === 'percent' && E.discount === p ? ' on' : '') + '" data-dp="' + p + '">' + p + '% · ' + brl(Math.round(tt.subtotal * p / 100)) + '</button>';
+    }).join('') + '</div>' +
+      '<label>' + esc(t('discount_value')) + '<input id="dv" value="' + (E.discount && E.discountType === 'amount' ? money(E.discount) : '') + '" placeholder="0,00"></label>' +
+      sheetFoot(t('ok'), E.discount ? '<button type="button" class="pill gray" id="rm">' + esc(t('remove')) + '</button>' : ''), function (el) {
+      var cents = Inp.moneyMask($('#dv', el));
       el.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-dt]'); if (b) { type = b.dataset.dt; $$('[data-dt]', el).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }
+        var b = e.target.closest('[data-dp]'); if (b) { E.discountType = 'percent'; E.discount = +b.dataset.dp; closeSheet(); return vEdit(E.id); }
         if (e.target.id === 'rm') { E.discount = 0; closeSheet(); vEdit(E.id); }
-        if (e.target.id === 'ok') {
-          var v = $('#dv').value; E.discountType = type;
-          E.discount = type === 'amount' ? (Pix.parseMoney(v) || 0) : Math.min(100, parseFloat(String(v).replace(',', '.')) || 0);
-          closeSheet(); vEdit(E.id);
-        }
+        if (e.target.id === 'ok') { if (cents()) { E.discountType = 'amount'; E.discount = cents(); } closeSheet(); vEdit(E.id); }
       });
     });
   }
@@ -510,10 +577,15 @@
       el.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) { closeSheet(); cb(b.dataset.v); } });
     });
   }
+  var NOTE_CHIPS = ['Material incluso.', 'Material por conta do cliente.', 'Garantia de 90 dias.', 'Prazo de execução: 1 dia.', 'Pagamento por Pix.', 'Visita técnica descontada se aprovar.'];
   function notesSheet() {
-    sheet(sheetHead(t('notes')) + '<label><textarea id="nt" maxlength="1500" rows="5" placeholder="' + esc(t('notes_ph')) + '">' + esc(E.notes || '') + '</textarea></label>' +
-      '<label class="check"><input type="checkbox" id="nd"> ' + esc(t('notes_default')) + '</label><button type="button" class="btn" id="ok">' + esc(t('ok')) + '</button>', function (el) {
-      el.addEventListener('click', function (e) { if (e.target.id === 'ok') { E.notes = $('#nt').value.trim(); if ($('#nd').checked) setv('notes', E.notes); closeSheet(); vEdit(E.id); } });
+    sheet(sheetHead(t('notes')) + '<span class="mut sm">' + esc(t('notes_tap')) + '</span><div class="chips">' + NOTE_CHIPS.map(function (n, i) { return '<button type="button" class="chip-s" data-nc="' + i + '">+ ' + esc(n) + '</button>'; }).join('') + '</div>' +
+      '<label><textarea id="nt" maxlength="1500" rows="4" placeholder="' + esc(t('notes_ph')) + '" data-nofocus="1">' + esc(E.notes || '') + '</textarea></label>' +
+      '<label class="check"><input type="checkbox" id="nd"> ' + esc(t('notes_default')) + '</label>' + sheetFoot(t('ok')), function (el) {
+      el.addEventListener('click', function (e) {
+        var nc = e.target.closest('[data-nc]'); if (nc) { var v = $('#nt').value.trim(); $('#nt').value = (v ? v + '\n' : '') + NOTE_CHIPS[+nc.dataset.nc]; nc.disabled = true; }
+        if (e.target.id === 'ok') { E.notes = $('#nt').value.trim(); if ($('#nd').checked) setv('notes', E.notes); closeSheet(); vEdit(E.id); }
+      });
     });
   }
   function langSheet() {
@@ -523,43 +595,110 @@
     choiceSheet(t('m_prof'), S.cat.professions.map(function (p) { return [p.id, nm(p)]; }), S.set.prof, cb);
   }
 
-  /** dados do negócio — só na primeira vez que for enviar (SPEC §2) */
-  function bizSheet(after) {
-    var b = biz(), logo = b.logo || null;
-    sheet(sheetHead(t('your_data')) + '<p class="mut sm">' + esc(t('your_data_sub')) + '</p>' +
-      '<div class="logo-row"><span class="p-logo lg" id="lg">' + (logo ? '<img src="' + esc(logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</span><div><button type="button" class="pill gray" id="lgb">' + esc(logo ? t('change_logo') : t('add_logo')) + '</button>' + (logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
-      '<label>' + esc(t('biz_name')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' +
-      '<label>' + esc(t('biz_wa')) + '<input id="bw" inputmode="tel" maxlength="20" value="' + esc(b.wa || '') + '" placeholder="(11) 91234-5678"></label>' +
-      '<label>' + esc(t('pix_key')) + '<input id="bk" maxlength="80" autocomplete="off" value="' + esc(b.pix ? Pix.display(b.pix) : '') + '" placeholder="' + esc(t('pix_key_ph')) + '"></label><div class="hint" id="kh"></div><div class="chips" id="ka"></div>' +
-      '<label>' + esc(t('city')) + '<input id="bc" maxlength="40" value="' + esc(b.city || '') + '" placeholder="São Paulo"></label>' +
-      '<label>' + esc(t('docid')) + '<input id="bd" maxlength="20" inputmode="numeric" value="' + esc(b.docid || '') + '"></label>' +
-      '<p class="warn-box">' + esc(t('check_pix')) + '</p>' +
-      '<button type="button" class="btn" id="ok">' + esc(t('save')) + '</button>', function (el) {
-      var chosen = b.pix ? b.pix.type : null;
-      function keyCheck() {
-        var d = Pix.detect($('#bk').value), h = $('#kh'), a = $('#ka'); a.innerHTML = ''; h.className = 'hint';
-        if (!$('#bk').value.trim()) { h.textContent = ''; return null; }
-        if (!d.key) { h.className = 'hint bad'; h.textContent = t('bad_key'); return null; }
-        var all = [d.key].concat(d.alternatives), k = all.find(function (x) { return x.type === chosen; }) || d.key;
-        if (d.alternatives.length) { h.textContent = t('ask_alt'); a.innerHTML = all.map(function (x) { return '<button type="button" class="chip-s' + (x.type === k.type ? ' on' : '') + '" data-kt="' + x.type + '">' + esc(t('kt_' + x.type)) + '</button>'; }).join(''); }
+  // [M2.1-7] chave Pix: primeiro o tipo (chips), depois o campo certo para o tipo
+  var KT = ['CPF', 'CNPJ', 'PHONE', 'EMAIL', 'EVP'];
+  function pixSheet(cur, wa, done) {
+    var type = cur ? cur.type : 'CPF';
+    function field() {
+      var v = cur && cur.type === type ? Pix.display(cur) : '';
+      if (type === 'PHONE') v = cur && cur.type === 'PHONE' ? Inp.phoneText(cur.value) : '';
+      return '<label>' + esc(t('kt_' + type)) + '<input id="kv" value="' + esc(v) + '" placeholder="' + esc({ CPF: '000.000.000-00', CNPJ: '00.000.000/0000-00', PHONE: '(11) 91234-5678', EMAIL: 'nome@gmail.com', EVP: '123e4567-e89b-12d3-a456-426614174000' }[type]) + '"></label>' +
+        '<div class="hint" id="kh"></div><div class="chips" id="ks"></div>' +
+        (type === 'PHONE' && wa ? '<button type="button" class="btn ghost" id="usewa">' + esc(t('use_my_wa')) + '</button>' : '') +
+        (type === 'EVP' ? '<button type="button" class="btn ghost" id="paste">' + esc(t('paste')) + '</button>' : '');
+    }
+    sheet(sheetHead(t('pix_key')) + '<div class="chips kt">' + KT.map(function (k) { return '<button type="button" class="chip-s' + (k === type ? ' on' : '') + '" data-ktype="' + k + '">' + esc(t('kt_' + k)) + '</button>'; }).join('') + '</div>' +
+      '<div id="kf">' + field() + '</div><p class="warn-box">' + esc(t('check_pix')) + '</p>' + sheetFoot(t('save')), function (el) {
+      function bind() {
+        var inp = $('#kv', el);
+        if (type === 'CPF') Inp.maskWith(inp, Inp.cpfText);
+        if (type === 'CNPJ') Inp.maskWith(inp, Inp.cnpjText, 'text');
+        if (type === 'PHONE') Inp.phoneMask(inp);
+        if (type === 'EMAIL') { inp.type = 'email'; inp.setAttribute('inputmode', 'email'); inp.setAttribute('autocapitalize', 'off'); }
+        if (type === 'EVP') { inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocomplete', 'off'); }
+        inp.addEventListener('input', check); check();
+      }
+      function parse() { var v = $('#kv', el).value; return (type === 'CPF' ? Pix.cpf(v) : type === 'CNPJ' ? Pix.cnpj(v) : type === 'PHONE' ? Pix.phone(v) : type === 'EMAIL' ? Pix.email(v) : Pix.evp(v)); }
+      function check() {
+        var v = $('#kv', el).value.trim(), h = $('#kh', el), k = parse();
+        $('#ks', el).innerHTML = type === 'EMAIL' ? Inp.emailSuggest(v).map(function (s) { return '<button type="button" class="chip-s" data-sug="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') : '';
+        var full = { CPF: 11, CNPJ: 14, PHONE: 10 }[type], len = Inp.digits(v).length + (type === 'CNPJ' ? (v.match(/[A-Z]/gi) || []).length : 0);
+        if (!v || (!k && full && len < full) || (!k && type === 'EMAIL' && !/@[^.]+\.\w{2,}$/.test(v)) || (!k && type === 'EVP' && v.length < 36)) { h.className = 'hint'; h.textContent = ''; }
+        else if (!k) { h.className = 'hint bad'; h.textContent = type === 'PHONE' && Inp.phoneProblem(v) === 'ddd' ? t('bad_ddd') : t('bad_key'); }
         else { h.className = 'hint ok'; h.textContent = t('valid_key', { t: t('kt_' + k.type) + ' · ' + Pix.display(k) }); }
         return k;
       }
-      keyCheck();
-      $('#bk').addEventListener('input', function () { chosen = null; keyCheck(); });
-      $('#lgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { logo = url; $('#lg').innerHTML = '<img src="' + url + '" alt="">'; }); });
+      bind();
       el.addEventListener('click', function (e) {
-        var kt = e.target.closest('[data-kt]'); if (kt) { chosen = kt.dataset.kt; keyCheck(); }
-        if (e.target.id === 'lgb') $('#lgf').click();
-        if (e.target.id === 'lgx') { logo = null; $('#lg').textContent = initials($('#bn').value || 'O'); }
+        var b = e.target.closest('[data-ktype]');
+        if (b) { type = b.dataset.ktype; $$('[data-ktype]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#kf', el).innerHTML = field(); bind(); $('#kv', el).focus(); return; }
+        var sg = e.target.closest('[data-sug]'); if (sg) { $('#kv', el).value = sg.dataset.sug; check(); return; }
+        if (e.target.id === 'usewa') { $('#kv', el).value = Inp.phoneText(wa); check(); return; }
+        if (e.target.id === 'paste') { (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(function (x) { $('#kv', el).value = x.trim(); check(); }, function () { $('#kv', el).focus(); toast(t('paste_manual')); }); return; }
+        if (e.target.id === 'ok') { var k = check(); if (!k) { $('#kv', el).focus(); return toast(t('need_pix')); } done(k); }
+      });
+    });
+  }
+
+  // [M2.1-8] cidade: UF (pelo DDD do WhatsApp) → cidades por população, busca sem acento
+  function citySheet(uf, cur, done) {
+    sheet(sheetHead(t('city')) + '<span class="mut sm">' + esc(t('state')) + '</span><select id="uf" class="sel">' + Inp.UFS.map(function (u) { return '<option' + (u === uf ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select>' +
+      '<label class="search">' + ICON.search + '<input id="cq" placeholder="' + esc(t('city_search')) + '" data-nofocus="1" autocomplete="off"></label><div class="list" id="cl"><p class="empty">…</p></div>', function (el) {
+      function show() {
+        var q = $('#cq', el).value, list = Inp.searchCities($('#uf', el).value, q, q ? 40 : 14);
+        $('#cl', el).innerHTML = (q ? '' : '<span class="mut sm">' + esc(t('big_cities')) + '</span>') + list.map(function (c) { return '<button type="button" class="li" data-city="' + esc(c) + '"><span>' + esc(c) + '</span><span>' + (c === cur ? '✓' : '') + '</span></button>'; }).join('') || '<p class="empty">' + esc(t('no_match')) + '</p>';
+      }
+      Inp.loadCities('').then(show, function () { $('#cl', el).innerHTML = '<p class="empty">' + esc(t('net_error')) + '</p>'; });
+      $('#cq', el).addEventListener('input', show); $('#uf', el).addEventListener('change', show);
+      el.addEventListener('click', function (e) { var c = e.target.closest('[data-city]'); if (c) done(c.dataset.city, $('#uf', el).value); });
+    });
+  }
+
+  /** dados do negócio — só na primeira vez que for enviar (SPEC §2). Pix e cidade abrem as próprias folhas e voltam aqui. */
+  var B = null;
+  function bizSheet(after, keep) {
+    if (!keep || !B) B = copy(biz());
+    var b = B;
+    sheet(sheetHead(t('your_data')) + '<p class="mut sm">' + esc(t('your_data_sub')) + '</p>' +
+      '<div class="logo-row"><span class="p-logo lg" id="lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</span><div><button type="button" class="pill gray" id="lgb">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button>' + (b.logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
+      '<label>' + esc(t('biz_name')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '" data-nofocus="1"></label>' +
+      '<label>' + esc(t('biz_wa')) + '<input id="bw" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="wh"></div>' +
+      '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
+      '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
+      '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label>' +
+      sheetFoot(t('save')), function (el) {
+      Inp.phoneMask($('#bw', el), function (v) { phoneHint($('#wh', el), v); });
+      Inp.maskWith($('#bd', el), Inp.docText);
+      function keep2() { b.name = $('#bn', el).value.trim(); b.wa = Inp.phoneE164($('#bw', el).value) || $('#bw', el).value; b.docid = $('#bd', el).value.trim(); }
+      $('#lgf', el).addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { b.logo = url; $('#lg', el).innerHTML = '<img src="' + url + '" alt="">'; }); });
+      el.addEventListener('click', function (e) {
+        if (e.target.id === 'lgb') $('#lgf', el).click();
+        if (e.target.id === 'lgx') { b.logo = null; $('#lg', el).textContent = initials($('#bn', el).value || 'O'); }
+        if (e.target.closest('#bk')) { keep2(); return pixSheet(b.pix, b.wa, function (k) { b.pix = k; bizSheet(after, true); }); }
+        if (e.target.closest('#bc')) { keep2(); return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { b.city = c; b.uf = uf; bizSheet(after, true); }); }
         if (e.target.id === 'ok') {
-          var k = keyCheck(), n = $('#bn').value.trim(), c = $('#bc').value.trim();
-          if (!n) return $('#bn').focus();
-          if (!k) { $('#bk').focus(); return toast(t('need_pix')); }
-          if (!c) return $('#bc').focus();
-          setv('biz', { name: n, wa: $('#bw').value.trim(), pix: k, city: c, docid: $('#bd').value.trim(), logo: logo }).then(function () { closeSheet(); if (after) after(); else route(); });
+          keep2();
+          if (!b.name) return $('#bn', el).focus();
+          if (!b.pix) return toast(t('need_pix'));
+          if (!b.city) return toast(t('pick_city'));
+          setv('biz', b).then(function () { B = null; closeSheet(); afterBiz(); if (after) after(); else route(); });
         }
       });
+    });
+  }
+  /** [M2.1-1·2] só a chave Pix, direto do documento */
+  function addPixFlow(d) {
+    var b = biz();
+    pixSheet(b.pix, b.wa, function (k) {
+      setv('biz', Object.assign({}, b, { pix: k })).then(function () { closeSheet(); afterBiz(); toast(t('pix_saved')); route(); });
+    });
+  }
+  /** documentos já enviados recebem os dados novos do negócio no link (mesma versão — itens e valores não mudam) */
+  function afterBiz() {
+    var b = payload({ kind: 'orc', client: { nick: '' }, lines: [] }).biz;
+    S.docs.filter(function (d) { return d.server && !d.gone && !d.canceled && d.kind !== 'rec'; }).forEach(function (d) {
+      if (d.remote && d.remote.doc && JSON.stringify(d.remote.doc.biz) === JSON.stringify(b)) return;
+      Api.updateBiz(d.server.t, d.server.k, b).catch(function () {});
     });
   }
   /** logo: quadrado central 256px, fundo branco (JPEG pequeno, cabe no servidor) */
@@ -704,13 +843,14 @@
   // ---------- rotas ----------
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
   function route() {
+    if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
     closeSheet();
     var h = location.hash || '#/', m;
     window.scrollTo(0, 0);
     if (!S.set.prof && h !== '#/mais' && h.indexOf('#/mais') !== 0) return vOnboard();
     if (h === '#/' || h === '') vHome();
     else if (h.indexOf('#/novo') === 0) {
-      if (!E || E.saved || getDoc(E.id)) E = null;
+      if (!E || !E.isNew) E = null; // continua o rascunho novo, se houver
       vEdit();
       var q = new URLSearchParams(h.split('?')[1] || '');
       if (q.get('c') && !E.client.nick) { E.client = { nick: q.get('c'), phone: q.get('p') || '' }; vEdit(); }
@@ -731,11 +871,11 @@
     var el = e.target.closest('[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay]');
     if (!el) return;
     var d, a = el.dataset.act;
-    if (el.dataset.prof) { setv('prof', el.dataset.prof).then(function () { E = null; go('#/novo'); }); return; }
+    if (el.dataset.prof) { setv('prof', el.dataset.prof).then(function () { if (E && E.isNew) E.prof = el.dataset.prof; go('#/novo'); }); return; }
     if (el.dataset.kind) { E.kind = el.dataset.kind; return vEdit(E.id); }
     if (el.dataset.add) { addLine(findItem(E.prof, el.dataset.add)); return vEdit(E.id); }
     if (el.dataset.q) {
-      var li = E.lines[+el.closest('.line').dataset.i], step = li.unit === 'un' || li.unit === 'vis' || li.unit === 'pessoa' || li.unit === 'cento' ? 1 : 1;
+      var li = E.lines[+el.closest('.line').dataset.i], step = 1;
       li.qty = Math.round((li.qty + step * +el.dataset.q) * 1000) / 1000;
       if (li.qty <= 0) E.lines.splice(E.lines.indexOf(li), 1);
       return vEdit(E.id);
@@ -760,10 +900,18 @@
       case 'valid': return choiceSheet(t('validity'), [3, 5, 7, 10, 15, 30].map(function (n) { return [n, t('n_days', { n: n })]; }), E.validDays, function (v) { E.validDays = +v; setv('validDays', +v); vEdit(E.id); });
       case 'notes': return notesSheet();
       case 'toPdf':
-        var old = getDoc(E.id);
-        if (old && old.server && JSON.stringify(payload(old)) !== JSON.stringify(payload(E))) E.dirty = true;
-        E.saved = true; return saveDoc(E).then(function () { go('#/doc/' + E.id); });
-      case 'edit': d = getDoc(location.hash.split('/')[2]); E = JSON.parse(JSON.stringify(d)); E.saved = false; return go('#/editar/' + d.id);
+        var old = getDoc(E.id), fin = copy(E);
+        if (old && old.server && JSON.stringify(payload(old)) !== JSON.stringify(payload(E))) fin.dirty = true;
+        delete fin.isNew; delete fin.draft; delete fin.numTaken;
+        if (!E.numTaken && E.isNew) setv('nextNum', Math.max(S.set.nextNum || 1, parseInt(E.num, 10) + 1));
+        E = null; setv('editbuf', null);
+        return saveDoc(fin).then(function () { go('#/doc/' + fin.id); });
+      case 'discard':
+        if (!confirm(t('discard_confirm'))) return;
+        d = E; E = null; setv('editbuf', null);
+        return DB.del('docs', d.id).then(function () { S.docs = S.docs.filter(function (x) { return x.id !== d.id; }); go('#/'); });
+      case 'addPix': return addPixFlow();
+      case 'edit': d = getDoc(location.hash.split('/')[2]); E = copy(d); return go('#/editar/' + d.id);
       case 'send': return send(getDoc(location.hash.split('/')[2]));
       case 'sharePdf': return sharePdf(getDoc(location.hash.split('/')[2]));
       case 'docmenu': return docMenu(getDoc(location.hash.split('/')[2]));
@@ -794,11 +942,11 @@
       if (v === 'hist') return go('#/r/' + d.id);
       if (v === 'dup' || v === 'os' || v === 'rec') {
         var n = JSON.parse(JSON.stringify(d)); n.id = rid(12); n.num = nextNum(); n.createdAt = Date.now(); n.history = [];
-        ['server', 'remote', 'sentAt', 'dirty', 'unread', 'viewedV', 'lastEventAt', 'paidAll', 'paidDeposit', 'canceled', 'gone', 'saved'].forEach(function (k) { delete n[k]; });
+        ['server', 'remote', 'sentAt', 'dirty', 'unread', 'viewedV', 'lastEventAt', 'paidAll', 'paidDeposit', 'canceled', 'gone', 'saved', 'numTaken'].forEach(function (k) { delete n[k]; });
+        n.isNew = true; n.draft = true;
         if (v !== 'dup') { n.kind = v; n.from = d.id; n.depositPct = 0; if (v === 'rec' && d.paidDeposit && !d.paidAll) n.notes = (n.notes ? n.notes + '\n' : '') + 'Sinal já recebido: ' + brl(totals(d).deposit) + '.'; }
         else n.client = { nick: '', phone: '' };
-        setv('nextNum', (S.set.nextNum || 1) + 1);
-        E = n; E.saved = false; return go('#/editar/' + n.id);
+        E = n; return go('#/editar/' + n.id);
       }
       if (v === 'cancel') {
         if (!confirm(t('cancel_confirm'))) return;
@@ -900,6 +1048,7 @@
   }
   Promise.all([load(), fetch('data/catalog.json').then(function (r) { return r.json(); })]).then(function (x) {
     S.cat = x[1];
+    if (S.set.editbuf && S.set.editbuf.id) E = S.set.editbuf; // [M2.1-4] volta ao que estava escrevendo
     var nav0 = (navigator.language || 'pt').slice(0, 2).toLowerCase();
     lang = S.set.lang || (I18N[nav0] ? nav0 : 'pt');
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
@@ -910,7 +1059,14 @@
   }).catch(function (e) { app.innerHTML = '<p class="empty">Erro ao abrir: ' + esc(e.message) + '</p>'; });
   window.addEventListener('hashchange', route);
   if ('serviceWorker' in navigator) {
+    var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(function () {});
+    // nova versão instalada → uma linha "Nova versão — toque para atualizar"
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || $('#upd')) return;
+      var b = document.createElement('button'); b.id = 'upd'; b.type = 'button'; b.className = 'upd'; b.textContent = t('new_version');
+      b.onclick = function () { location.reload(); }; document.body.appendChild(b);
+    });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'sync') sync(false); });
   }
   window.__orcapix = { S: S, sync: sync, route: route }; // para testes

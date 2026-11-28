@@ -25,7 +25,7 @@
         'Orçamento nº ' + (doc.num || '—') + ' · versão ' + (o.version || 1) + ' · gerado pelo OrçaPix (orcapix.duriup.com.br).'
       ] },
       { h: '1. Partes', p: [
-        'CONTRATADO: ' + (biz.name || '') + (biz.docid ? ', CPF/CNPJ ' + biz.docid : '') + (biz.city ? ', ' + biz.city : '') + (biz.wa ? ', WhatsApp ' + biz.wa : '') + '.',
+        'CONTRATADO: ' + (biz.name || '') + (biz.docid ? ', CPF/CNPJ ' + biz.docid : '') + (biz.city ? ', ' + biz.city : '') + (biz.wa ? ', WhatsApp ' + (root.Inp ? root.Inp.phoneText(biz.wa) : biz.wa) : '') + '.',
         'CONTRATANTE: ' + cli + (o.clientCpf ? ', CPF ' + o.clientCpf : '') + '.'
       ] },
       { h: '2. Serviço', p: ['O CONTRATADO fará os serviços e fornecerá os itens abaixo, conforme o orçamento aprovado pelo CONTRATANTE:'].concat(items) },

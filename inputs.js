@@ -1,0 +1,111 @@
+/* OrçaPix — campos sem digitar à toa (M2.1, KIL 1128): máscaras de dinheiro/telefone/CPF/CNPJ, e-mail com domínio pronto,
+ * DDD → UF, lista de cidades IBGE (data/cidades.json, sem API externa). Usado pelo app e pela página do cliente. */
+(function (root) {
+  'use strict';
+  var DDD_UF = {
+    11: 'SP', 12: 'SP', 13: 'SP', 14: 'SP', 15: 'SP', 16: 'SP', 17: 'SP', 18: 'SP', 19: 'SP', 21: 'RJ', 22: 'RJ', 24: 'RJ', 27: 'ES', 28: 'ES',
+    31: 'MG', 32: 'MG', 33: 'MG', 34: 'MG', 35: 'MG', 37: 'MG', 38: 'MG', 41: 'PR', 42: 'PR', 43: 'PR', 44: 'PR', 45: 'PR', 46: 'PR',
+    47: 'SC', 48: 'SC', 49: 'SC', 51: 'RS', 53: 'RS', 54: 'RS', 55: 'RS', 61: 'DF', 62: 'GO', 64: 'GO', 63: 'TO', 65: 'MT', 66: 'MT', 67: 'MS',
+    68: 'AC', 69: 'RO', 71: 'BA', 73: 'BA', 74: 'BA', 75: 'BA', 77: 'BA', 79: 'SE', 81: 'PE', 87: 'PE', 82: 'AL', 83: 'PB', 84: 'RN',
+    85: 'CE', 88: 'CE', 86: 'PI', 89: 'PI', 91: 'PA', 93: 'PA', 94: 'PA', 92: 'AM', 97: 'AM', 95: 'RR', 96: 'AP', 98: 'MA', 99: 'MA'
+  };
+  var UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
+  var DOMAINS = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com.br', 'icloud.com', 'live.com', 'bol.com.br', 'uol.com.br'];
+
+  function digits(s) { return String(s || '').replace(/\D/g, ''); }
+  function fold(s) { return String(s || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase(); }
+
+  /** centavos → "1.234,56" (sem R$) */
+  function moneyText(c) { return Pix.brl(c || 0).replace('R$ ', ''); }
+  /** campo de dinheiro: os números entram pelos centavos (1·2·0·0·0 → 120,00) */
+  function moneyMask(el, onChange) {
+    el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'off');
+    function fix() {
+      var d = digits(el.value).replace(/^0+/, '').slice(0, 11);
+      var c = d ? parseInt(d, 10) : 0;
+      el.value = d ? moneyText(c) : '';
+      el.dataset.cents = c;
+      try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+      if (onChange) onChange(c);
+    }
+    el.addEventListener('input', fix);
+    if (el.value) { el.value = moneyText(Pix.parseMoney(el.value) || 0); el.dataset.cents = Pix.parseMoney(el.value) || 0; }
+    return function () { return +el.dataset.cents || 0; };
+  }
+
+  /** telefone BR: "(11) 91234-5678" — 10 ou 11 dígitos */
+  function phoneText(s) {
+    var d = digits(s);
+    if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
+    d = d.slice(0, 11);
+    if (!d) return '';
+    if (d.length <= 2) return '(' + d;
+    var a = '(' + d.slice(0, 2) + ') ', r = d.slice(2);
+    if (d.length <= 6) return a + r;
+    if (d.length <= 10) return a + r.slice(0, 4) + '-' + r.slice(4);
+    return a + r.slice(0, 5) + '-' + r.slice(5);
+  }
+  /** "+5511912345678" (para wa.me) ou '' */
+  function phoneE164(s) { var k = Pix.phone(digits(s).length > 11 ? '+' + digits(s) : digits(s)); return k ? k.value : ''; }
+  /** aviso de DDD inexistente / número incompleto ('' = ok ou vazio) */
+  function phoneProblem(s) {
+    var d = digits(s); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
+    if (!d) return '';
+    if (d.length >= 2 && !DDD_UF[+d.slice(0, 2)]) return 'ddd';
+    if (d.length < 10) return 'short';
+    if (!Pix.phone(d)) return 'bad';
+    return '';
+  }
+  function phoneMask(el, onChange) {
+    el.setAttribute('inputmode', 'tel'); el.setAttribute('autocomplete', 'tel'); el.setAttribute('maxlength', '16');
+    function fix() { el.value = phoneText(el.value); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} if (onChange) onChange(el.value); }
+    el.addEventListener('input', fix); if (el.value) el.value = phoneText(el.value);
+  }
+  function ufOfPhone(s) { var d = digits(s); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2); return DDD_UF[+d.slice(0, 2)] || ''; }
+
+  function cpfText(s) { var d = digits(s).slice(0, 11); return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); }
+  function cnpjText(s) {
+    var d = String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 14);
+    return d.replace(/^(\w{2})(\w)/, '$1.$2').replace(/^(\w{2})\.(\w{3})(\w)/, '$1.$2.$3').replace(/^(\w{2})\.(\w{3})\.(\w{3})(\w)/, '$1.$2.$3/$4').replace(/\/(\w{4})(\d{1,2})$/, '/$1-$2');
+  }
+  /** CPF ou CNPJ conforme a quantidade de dígitos */
+  function docText(s) { var d = String(s || '').replace(/[^0-9A-Za-z]/g, ''); return d.length <= 11 && /^\d*$/.test(d) ? cpfText(d) : cnpjText(d); }
+  function maskWith(el, fn, mode) {
+    el.setAttribute('inputmode', mode || 'numeric'); el.setAttribute('autocomplete', 'off');
+    el.addEventListener('input', function () { el.value = fn(el.value); });
+    if (el.value) el.value = fn(el.value);
+  }
+
+  /** sugestões de domínio enquanto digita o e-mail (como o SorteMax) */
+  function emailSuggest(v) {
+    v = String(v || '').trim().toLowerCase();
+    if (!v || v.indexOf(' ') >= 0) return [];
+    var at = v.indexOf('@'), user = at < 0 ? v : v.slice(0, at), dom = at < 0 ? '' : v.slice(at + 1);
+    if (!user) return [];
+    return DOMAINS.filter(function (d) { return d.indexOf(dom) === 0 && d !== dom; }).slice(0, 4).map(function (d) { return user + '@' + d; });
+  }
+
+  // cidades IBGE (carrega uma vez)
+  var cities = null;
+  function loadCities(base) {
+    if (cities) return Promise.resolve(cities);
+    return fetch((base || '') + 'data/cidades.json').then(function (r) { return r.json(); }).then(function (j) {
+      cities = {}; Object.keys(j.uf).forEach(function (uf) { cities[uf] = j.uf[uf].split('|'); });
+      return cities;
+    });
+  }
+  /** busca sem acento; começo de palavra primeiro */
+  function searchCities(uf, q, max) {
+    var list = (cities && cities[uf]) || [], f = fold(q).trim();
+    if (!f) return list.slice(0, max || 12);
+    var a = [], b = [];
+    list.forEach(function (c) { var x = fold(c); if (x.indexOf(f) === 0) a.push(c); else if (x.indexOf(' ' + f) >= 0 || x.indexOf(f) > 0) b.push(c); });
+    return a.concat(b).slice(0, max || 30);
+  }
+
+  var api = { DDD_UF: DDD_UF, UFS: UFS, digits: digits, fold: fold, moneyText: moneyText, moneyMask: moneyMask, phoneText: phoneText, phoneE164: phoneE164, phoneProblem: phoneProblem,
+    phoneMask: phoneMask, ufOfPhone: ufOfPhone, cpfText: cpfText, cnpjText: cnpjText, docText: docText, maskWith: maskWith, emailSuggest: emailSuggest,
+    loadCities: loadCities, searchCities: searchCities };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Inp = api;
+})(this);

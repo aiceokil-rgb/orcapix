@@ -23,6 +23,7 @@
     create: function (doc, device) { return req('POST', '/v1/docs', { doc: doc, device: device }); },
     update: function (t, k, doc) { return req('PUT', '/v1/docs/' + t, { doc: doc }, k); },
     get: function (t, k, noView) { return req('GET', '/v1/docs/' + t + (noView ? '?view=0' : ''), undefined, k); },
+    updateBiz: function (t, k, biz) { return req('POST', '/v1/docs/' + t + '/biz', { biz: biz }, k); },
     cancel: function (t, k) { return req('POST', '/v1/docs/' + t + '/cancel', {}, k); },
     schedule: function (t, k, s) { return req('POST', '/v1/docs/' + t + '/schedule', s, k); },
     ownerSign: function (t, k, sig) { return req('POST', '/v1/docs/' + t + '/sign', { sig: sig }, k); },

@@ -266,3 +266,24 @@ backup_ok: '备份已保存。', restore_confirm: '用备份中的 {n} 份替换
 share_text: 'OrçaPix：用 WhatsApp 发送带 Pix 的报价单和收据，免费且无需注册。'
 }
 };
+/* M2.1 (1128) — campos de escolher em vez de digitar */
+Object.assign(I18N.pt, { discard: 'Descartar', discard_confirm: 'Descartar este rascunho?', draft_saved: 'Rascunho salvo automaticamente', my_items: 'Meus itens', items_of: 'Itens de {p}', add_pix: 'Adicionar chave Pix', pix_saved: 'Chave Pix salva. O QR Code já aparece.',
+  pix_after_setup: 'Sem chave Pix ainda — o QR Code aparece quando você adicionar.', pick_contact: 'Escolher dos contatos', bad_ddd: 'Esse DDD não existe. Confira o código da cidade.', phone_short: 'Digite DDD + número', bad_phone: 'Número de celular inválido.',
+  discount_pick: 'Toque em uma porcentagem', discount_value: 'Ou um valor (R$)', notes_tap: 'Toque para adicionar', use_my_wa: 'Usar meu WhatsApp', paste: 'Colar', paste_manual: 'Segure no campo e toque em Colar.',
+  state: 'Estado', city_search: 'Digite 2 ou 3 letras da cidade', big_cities: 'Maiores cidades', pick_city: 'Escolher cidade', new_version: 'Nova versão — toque para atualizar', tomorrow: 'Amanhã', other_date: 'Outra data', other_time: 'Outra hora' });
+Object.assign(I18N.en, { discard: 'Discard', discard_confirm: 'Discard this draft?', draft_saved: 'Draft saved automatically', my_items: 'My items', items_of: '{p} items', add_pix: 'Add Pix key', pix_saved: 'Pix key saved. The QR code now shows.',
+  pix_after_setup: 'No Pix key yet — the QR code shows once you add one.', pick_contact: 'Pick from contacts', bad_ddd: 'This area code (DDD) does not exist.', phone_short: 'Type area code + number', bad_phone: 'Invalid mobile number.',
+  discount_pick: 'Tap a percentage', discount_value: 'Or an amount (R$)', notes_tap: 'Tap to add', use_my_wa: 'Use my WhatsApp', paste: 'Paste', paste_manual: 'Long-press the field and tap Paste.',
+  state: 'State', city_search: 'Type 2–3 letters of the city', big_cities: 'Largest cities', pick_city: 'Choose city', new_version: 'New version — tap to update', tomorrow: 'Tomorrow', other_date: 'Other date', other_time: 'Other time' });
+Object.assign(I18N.es, { discard: 'Descartar', discard_confirm: '¿Descartar este borrador?', draft_saved: 'Borrador guardado automáticamente', my_items: 'Mis ítems', items_of: 'Ítems de {p}', add_pix: 'Agregar clave Pix', pix_saved: 'Clave Pix guardada. El QR ya aparece.',
+  pix_after_setup: 'Aún sin clave Pix — el QR aparece cuando la agregues.', pick_contact: 'Elegir de contactos', bad_ddd: 'Ese código de área (DDD) no existe.', phone_short: 'Escribe DDD + número', bad_phone: 'Número de celular inválido.',
+  discount_pick: 'Toca un porcentaje', discount_value: 'O un monto (R$)', notes_tap: 'Toca para agregar', use_my_wa: 'Usar mi WhatsApp', paste: 'Pegar', paste_manual: 'Mantén pulsado el campo y toca Pegar.',
+  state: 'Estado', city_search: 'Escribe 2 o 3 letras de la ciudad', big_cities: 'Ciudades más grandes', pick_city: 'Elegir ciudad', new_version: 'Nueva versión — toca para actualizar', tomorrow: 'Mañana', other_date: 'Otra fecha', other_time: 'Otra hora' });
+Object.assign(I18N.ko, { discard: '버리기', discard_confirm: '이 임시 저장을 버릴까요?', draft_saved: '자동으로 임시 저장됨', my_items: '내 품목', items_of: '{p} 품목', add_pix: 'Pix 키 넣기', pix_saved: 'Pix 키를 저장했어요. QR 이 바로 나와요.',
+  pix_after_setup: '아직 Pix 키가 없어요 — 넣으면 QR 이 나와요.', pick_contact: '연락처에서 고르기', bad_ddd: '없는 지역번호(DDD)예요.', phone_short: 'DDD + 번호를 넣어 주세요', bad_phone: '휴대폰 번호가 올바르지 않아요.',
+  discount_pick: '할인율을 누르세요', discount_value: '또는 금액 (R$)', notes_tap: '눌러서 추가', use_my_wa: '내 WhatsApp 번호 쓰기', paste: '붙여넣기', paste_manual: '칸을 길게 눌러 붙여넣기 하세요.',
+  state: '주', city_search: '도시 이름 2~3글자', big_cities: '큰 도시', pick_city: '도시 고르기', new_version: '새 버전 — 눌러서 업데이트', tomorrow: '내일', other_date: '다른 날', other_time: '다른 시간' });
+Object.assign(I18N.zh, { discard: '放弃', discard_confirm: '放弃这个草稿?', draft_saved: '已自动保存草稿', my_items: '我的项目', items_of: '{p}项目', add_pix: '添加 Pix 密钥', pix_saved: 'Pix 密钥已保存,二维码已显示。',
+  pix_after_setup: '还没有 Pix 密钥 — 添加后显示二维码。', pick_contact: '从通讯录选择', bad_ddd: '这个区号(DDD)不存在。', phone_short: '输入区号 + 号码', bad_phone: '手机号码无效。',
+  discount_pick: '点选折扣比例', discount_value: '或金额 (R$)', notes_tap: '点击添加', use_my_wa: '使用我的 WhatsApp', paste: '粘贴', paste_manual: '长按输入框,点“粘贴”。',
+  state: '州', city_search: '输入城市名 2–3 个字母', big_cities: '大城市', pick_city: '选择城市', new_version: '新版本 — 点击更新', tomorrow: '明天', other_date: '其他日期', other_time: '其他时间' });

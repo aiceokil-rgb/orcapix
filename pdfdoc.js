@@ -51,7 +51,8 @@
     pdf.setTextColor.apply(pdf, INK); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13);
     pdf.text(clean(b.name), 35, y + 6);
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor.apply(pdf, MUTED);
-    var sub = [b.docid ? 'CPF/CNPJ ' + b.docid : '', b.wa || '', b.city || ''].filter(Boolean).join(' · ');
+    var wa = b.wa && root.Inp ? Inp.phoneText(b.wa) : b.wa;
+    var sub = [b.docid ? 'CPF/CNPJ ' + b.docid : '', wa || '', b.city || ''].filter(Boolean).join(' · ');
     pdf.text(clean(sub), 35, y + 11);
     if (b.prof) pdf.text(clean(b.prof), 35, y + 15.5);
     pdf.setTextColor.apply(pdf, TEAL); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(14);
@@ -76,7 +77,7 @@
       pdf.setFontSize(9); pdf.setTextColor.apply(pdf, MUTED); pdf.text('Cliente', 15, y);
       pdf.setFontSize(11); pdf.setTextColor.apply(pdf, INK); pdf.setFont('helvetica', 'bold'); pdf.text(clean(nick), 15, y + 5);
       pdf.setFont('helvetica', 'normal');
-      if (opts.clientPhone) { pdf.setFontSize(9); pdf.setTextColor.apply(pdf, MUTED); pdf.text(clean(opts.clientPhone), 15, y + 9.5); y += 4; }
+      if (opts.clientPhone) { pdf.setFontSize(9); pdf.setTextColor.apply(pdf, MUTED); pdf.text(clean(root.Inp ? Inp.phoneText(opts.clientPhone) : opts.clientPhone), 15, y + 9.5); y += 4; }
       y += 11;
     }
     // tabela

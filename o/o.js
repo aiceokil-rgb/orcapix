@@ -7,6 +7,7 @@
   var st = null, form = null, padOk = false, padData = null;
   var R = [['caro', 'Achei caro'], ['negociar', 'Quero negociar'], ['mudar', 'Quero mudar algo'], ['pensando', 'Ainda pensando'], ['comparando', 'Estou comparando com outros']];
   var RL = { aceito: 'Aceito', caro: 'Achei caro', negociar: 'Quero negociar', mudar: 'Quero mudar algo', pensando: 'Ainda pensando', comparando: 'Estou comparando' };
+  var QUICK = ['Se eu fechar hoje, tem desconto?', 'Dá pra parcelar?', 'Posso comprar o material?', 'Preciso para esta semana.'];
   var brl = function (c) { return Pix.brl(c); }, money = function (c) { return Pix.brl(c).replace('R$ ', ''); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ini(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
@@ -52,6 +53,7 @@
     h += '</main><footer class="o-foot">O pagamento vai direto para ' + esc(b.name) + '. A OrçaPix não recebe dinheiro.<br>Feito com OrçaPix · <a href="../?utm_source=cliente">Encontre profissionais</a> · <a href="../?utm_source=cliente_cadastro">Cadastre seu negócio</a></footer>';
     app.innerHTML = h;
     var pad = document.getElementById('pad'); if (pad) initPad(pad);
+    var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, Inp.cpfText);
   }
 
   function answerBlock(lr) {
@@ -59,9 +61,10 @@
     if (form) {
       var money0 = form.type === 'caro' || form.type === 'negociar';
       return '<section class="card ans"><h1>' + esc(RL[form.type]) + '</h1>' +
-        (money0 ? '<label>Quanto você acha justo? (opcional)<input id="want" inputmode="decimal" placeholder="R$ 0,00"></label>' : '') +
+        (money0 ? '<span class="mut sm">Quanto você acha justo? (opcional)</span><div class="chips">' + [5, 10, 15, 20].map(function (p) { var v = Math.round(Calc.docTotals(d).total * (100 - p) / 100); return '<button type="button" class="chip-s" data-want="' + v + '">−' + p + '% · ' + brl(v) + '</button>'; }).join('') + '</div><label>Ou outro valor<input id="want" placeholder="0,00"></label>' : '') +
         (form.type !== 'pensando' && form.type !== 'comparando' ? '<span class="mut sm">Quer tirar algum item? (opcional)</span>' + d.lines.map(function (l) { return '<label class="chk"><input type="checkbox" value="' + esc(l.id) + '"> ' + esc(l.name) + ' · ' + money(Calc.lineAmount(l.qty, l.price)) + '</label>'; }).join('') : '') +
-        '<label>Recado (opcional)<textarea id="note" maxlength="300" rows="3" placeholder="Ex.: Se eu fechar hoje, dá pra tirar a visita?"></textarea></label>' +
+        '<span class="mut sm">Recado (opcional) — toque ou escreva</span><div class="chips">' + QUICK.map(function (q, i) { return '<button type="button" class="chip-s" data-qn="' + i + '">' + esc(q) + '</button>'; }).join('') + '</div>' +
+        '<label><textarea id="note" maxlength="300" rows="2" placeholder="Ex.: Se eu fechar hoje, dá pra tirar a visita?"></textarea></label>' +
         '<div class="row"><button type="button" class="pill gray" data-a="cancelForm">Voltar</button><button type="button" class="btn grow" data-a="sendForm">Enviar resposta</button></div></section>';
     }
     var sent = lr && lr.ver === st.v ? '<p class="ok-b" style="align-self:flex-start">Você respondeu: ' + esc(RL[lr.type]) + '</p>' : '';
@@ -75,8 +78,16 @@
     if (a && !a.ok) return '<section class="card"><h2>Você pediu outra data</h2><p class="mut">' + (a.alt ? Contract.fmtDate(a.alt) + '. ' : '') + 'Aguardando ' + esc(b.name) + ' responder.</p></section>';
     return '<section class="card"><div class="row-b"><h2>Data proposta</h2></div>' + kvs(t) +
       '<button type="button" class="btn" data-a="dateOk">Confirmar data</button>' +
-      (form && form.alt ? '<label>Outra data<input type="date" id="ad" min="' + new Date().toISOString().slice(0, 10) + '"></label><label>Hora<input type="time" id="at" value="08:00" step="900"></label><label>Recado (opcional)<input id="an" maxlength="300"></label><button type="button" class="btn ghost" data-a="dateAlt">Pedir essa data</button>'
+      (form && form.alt ? altChips() + '<label>Recado (opcional)<input id="an" maxlength="300"></label><button type="button" class="btn ghost" data-a="dateAlt">Pedir essa data</button>'
         : '<button type="button" class="pill gray" data-a="showAlt">Prefiro outra data</button>') + '</section>';
+  }
+  function iso(ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function altChips() {
+    var days = [];
+    for (var i = 1; i <= 8; i++) { var ms = Date.now() + i * 86400000; days.push('<button type="button" class="chip-s" data-pv="ad" data-v="' + iso(ms) + '">' + (i === 1 ? 'Amanhã' : new Date(ms).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')) + ' ' + ddmm(ms) + '</button>'); }
+    return '<span class="mut sm">Outra data</span><div class="chips">' + days.join('') + '<label class="chip-s other">Outra<input type="date" id="ad" min="' + iso(Date.now()) + '"></label></div>' +
+      '<span class="mut sm">Hora</span><div class="chips">' + ['07:00', '08:00', '09:00', '13:00', '14:00'].map(function (x) { return '<button type="button" class="chip-s' + (x === '08:00' ? ' on' : '') + '" data-pv="at" data-v="' + x + '">' + x + '</button>'; }).join('') +
+      '<label class="chip-s other">Outra<input type="time" id="at" value="08:00" step="900"></label></div>';
   }
   function kvs(t, ok) {
     var s = st.schedule;
@@ -129,6 +140,9 @@
   function err(e) { toast(e && e.code === 'rate' ? 'Muitas tentativas. Espere um pouco.' : e && e.code === 'canceled' ? 'Orçamento cancelado.' : 'Sem conexão. Tente de novo.'); }
 
   app.addEventListener('click', function (e) {
+    var pv = e.target.closest('[data-pv]'); if (pv) { Array.prototype.forEach.call(pv.parentNode.querySelectorAll('.chip-s'), function (x) { x.classList.toggle('on', x === pv); }); document.getElementById(pv.dataset.pv).value = pv.dataset.v; return; }
+    var wt = e.target.closest('[data-want]'); if (wt) { Array.prototype.forEach.call(wt.parentNode.querySelectorAll('.chip-s'), function (x) { x.classList.toggle('on', x === wt); }); var wi = document.getElementById('want'); wi.value = Inp.moneyText(+wt.dataset.want); wi.dataset.cents = wt.dataset.want; return; }
+    var qn = e.target.closest('[data-qn]'); if (qn) { var nt = document.getElementById('note'); nt.value = (nt.value ? nt.value + ' ' : '') + QUICK[+qn.dataset.qn]; qn.disabled = true; return; }
     var el = e.target.closest('[data-r],[data-a]'); if (!el) return;
     var a = el.dataset.a, r = el.dataset.r, b = st.doc.biz;
     if (r === 'aceito') {
@@ -136,12 +150,13 @@
       Api.reply(T, { type: 'aceito' }).then(load).then(function () { toast('Pronto! ' + b.name + ' foi avisado.'); }, err);
       return;
     }
-    if (r) { form = { type: r }; return render(); }
+    if (r) { form = { type: r }; render(); var w = document.getElementById('want'); if (w) Inp.moneyMask(w); return; }
+
     if (a === 'cancelForm') { form = null; return render(); }
     if (a === 'sendForm') {
       var want = document.getElementById('want'), rm = Array.prototype.map.call(document.querySelectorAll('.chk input:checked'), function (x) { return x.value; });
       el.disabled = true;
-      Api.reply(T, { type: form.type, want: want && want.value ? Pix.parseMoney(want.value) : null, remove: rm, note: document.getElementById('note').value }).then(function () {
+      Api.reply(T, { type: form.type, want: want && +want.dataset.cents ? +want.dataset.cents : null, remove: rm, note: document.getElementById('note').value }).then(function () {
         form = null; return load();
       }).then(function () {
         toast(b.name + ' foi avisado e vai te responder.');
