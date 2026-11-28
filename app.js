@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var FEEDBACK_WA = '';                  // número de WhatsApp para sugestões (decisão pendente) — vazio = e-mail
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';

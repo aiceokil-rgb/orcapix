@@ -17,7 +17,7 @@ h1,h2,b.huge,.huge,.tot{font-family:"Inter Tight",Inter,system-ui,sans-serif}
 /* topo */
 .top{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px}
 .brand{display:flex;align-items:center;gap:10px}
-.brand div{display:flex;flex-direction:column}.brand b{font:600 18px "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}.brand span{font-size:12px;color:var(--muted)}
+.brand div{display:flex;flex-direction:column}.brand b{font:600 18px "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}.brand div span{font-size:12px;color:var(--muted)}
 .logo{width:36px;height:36px;border-radius:12px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font:700 16px "Inter Tight",sans-serif;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:cover}
 .chip-b{height:36px;padding:0 12px;border-radius:999px;border:0;background:var(--card);font-weight:600;font-size:13px}
@@ -47,7 +47,7 @@ h1,h2,b.huge,.huge,.tot{font-family:"Inter Tight",Inter,system-ui,sans-serif}
 .tip{flex-direction:row;align-items:center;position:relative}.tip p{margin:0;font-size:14px;flex:1}.tip-art{display:flex;align-items:center;gap:4px;color:var(--teal);flex:none}
 .x{border:0;background:none;font-size:22px;color:var(--muted);line-height:1;padding:4px 8px}
 /* anúncio e navegação */
-.ad{margin:0 16px 8px;height:56px;border-radius:16px;background:var(--card);display:flex;align-items:center;gap:12px;padding:0 14px;position:sticky;bottom:80px}
+.ad{margin:0 16px 8px;height:56px;border-radius:16px;background:var(--card);display:flex;align-items:center;gap:12px;padding:0 14px;flex:none}
 .ad img,.ad-ic{width:36px;height:36px;border-radius:10px;background:var(--bg);flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font:700 11px Inter,sans-serif;color:var(--muted)}
 .ad-t{flex:1;min-width:0;display:flex;flex-direction:column}.ad-t b{font-size:13px}.ad-t span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ad-l{font-size:11px;color:var(--muted)}
@@ -87,14 +87,14 @@ h1,h2,b.huge,.huge,.tot{font-family:"Inter Tight",Inter,system-ui,sans-serif}
 .dchips button.on{background:var(--dark);color:var(--on-dark);font-weight:600}
 .fair{margin:0;font-size:13px;color:var(--teal);text-align:center}
 .foot{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--card);padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);z-index:5}
-.foot>div{flex:1;display:flex;flex-direction:column}.tot{font-weight:600;font-size:26px;font-variant-numeric:tabular-nums}
+.foot>div{flex:1;display:flex;flex-direction:column;min-width:0}.tot{font-weight:600;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}.foot .btn{white-space:nowrap;padding:0 16px}
 .btn{height:52px;padding:0 20px;border-radius:999px;background:var(--teal);color:#fff;font:600 16px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0}
 .btn.sm{height:40px;font-size:14px}.btn.ghost{background:var(--teal-soft);color:var(--teal)}.btn:disabled{opacity:.4}
 :root[data-theme="dark"] .btn:not(.ghost),:root:not([data-theme="light"]) .btn:not(.ghost){}
 /* papel (PDF) */
 .paper{background:#fff;color:#0B0F0D;border-radius:12px;padding:18px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px;font-size:12px}
 .p-top{display:flex;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px solid #0F766E}
-.p-biz{display:flex;gap:8px;align-items:center;min-width:0}.p-biz div{display:flex;flex-direction:column;min-width:0}.p-biz b{font-size:14px}.p-biz span{font-size:10.5px;color:#5B635E}
+.p-biz{display:flex;gap:8px;align-items:center;min-width:0}.p-biz div{display:flex;flex-direction:column;min-width:0}.p-biz b{font-size:14px}.p-biz div span{font-size:10.5px;color:#5B635E}
 .p-logo{width:34px;height:34px;border-radius:9px;background:#0F766E;color:#fff;display:flex;align-items:center;justify-content:center;font:700 13px Inter,sans-serif;flex:none;overflow:hidden}
 .p-logo img{width:100%;height:100%;object-fit:cover}.p-logo.lg{width:64px;height:64px;border-radius:16px;font-size:22px}
 .p-kind{display:flex;flex-direction:column;align-items:flex-end;text-align:right}.p-kind b{color:#0F766E;font-size:14px}.p-kind span{font-size:10.5px;color:#5B635E}
