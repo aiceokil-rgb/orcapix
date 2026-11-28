@@ -281,3 +281,4 @@ label.chip-s.other input{border:0!important;background:transparent!important}
 .line .ln-t{flex:1 0 100%}.line .ln-a{flex:1;width:auto}
 .line .ln-t{min-height:44px;justify-content:center}
 .draft-bar .dr-ic{display:flex}
+.sheet .li[data-v="del"]{color:#B42318;font-weight:700}
