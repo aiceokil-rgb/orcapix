@@ -333,3 +333,25 @@ zh: {
   };
   Object.keys(A).forEach(function (l) { var T = DOC_T[l]; if (!T) return; T.msg.first = A[l].first; T.signOnline = A[l].signOnline; T.signHint = A[l].signHint; T.page.pdfDl = A[l].pdfDl; });
 })();
+
+/* [M2.7] contrato: CPF ou CNPJ, dados já preenchidos pelo profissional, aviso para lembrar de assinar */
+(function () {
+  var A = {
+    pt: { cnpj: ', CNPJ {x}', addr: ', {x}', remind: 'Olá {n}, falta só a sua assinatura no contrato do orçamento nº {num}. É rapidinho:',
+      page: { pf: 'Pessoa física (CPF)', pj: 'Pessoa jurídica (CNPJ)', cpfLbl: 'CPF (opcional)', cnpjLbl: 'CNPJ (opcional)', companyName: 'Razão social ou nome completo', badCnpj: 'CNPJ inválido (ou deixe em branco).', addrLbl: 'Endereço (opcional)',
+        yourData: 'Seus dados no contrato', dataOk: 'Meus dados estão corretos', fix: 'Corrigir', needOk: 'Confira seus dados e marque "Meus dados estão corretos".', signedWait: '✓ Você assinou. Agora falta a assinatura de {b}.', signedWaitSub: 'Esta página muda sozinha quando {b} assinar — o Pix do sinal aparece aqui.', changed: 'O orçamento mudou depois da sua assinatura — confira e assine de novo.' } },
+    en: { cnpj: ', CNPJ {x}', addr: ', {x}', remind: 'Hello {n}, only your signature is missing on the contract for quote no. {num}. It takes a second:',
+      page: { pf: 'Individual (CPF)', pj: 'Company (CNPJ)', cpfLbl: 'CPF (optional)', cnpjLbl: 'CNPJ (optional)', companyName: 'Company name or full name', badCnpj: 'Invalid CNPJ (or leave it blank).', addrLbl: 'Address (optional)',
+        yourData: 'Your details on the contract', dataOk: 'My details are correct', fix: 'Correct', needOk: 'Check your details and tick "My details are correct".', signedWait: '✓ You signed. Now {b} still has to sign.', signedWaitSub: 'This page updates by itself when {b} signs — the deposit Pix appears here.', changed: 'The quote changed after you signed — please check and sign again.' } },
+    es: { cnpj: ', CNPJ {x}', addr: ', {x}', remind: 'Hola {n}, solo falta su firma en el contrato del presupuesto n.º {num}. Es rápido:',
+      page: { pf: 'Persona física (CPF)', pj: 'Persona jurídica (CNPJ)', cpfLbl: 'CPF (opcional)', cnpjLbl: 'CNPJ (opcional)', companyName: 'Razón social o nombre completo', badCnpj: 'CNPJ inválido (o déjelo en blanco).', addrLbl: 'Dirección (opcional)',
+        yourData: 'Sus datos en el contrato', dataOk: 'Mis datos son correctos', fix: 'Corregir', needOk: 'Revise sus datos y marque "Mis datos son correctos".', signedWait: '✓ Usted firmó. Ahora falta la firma de {b}.', signedWaitSub: 'Esta página cambia sola cuando {b} firme — el Pix del anticipo aparece aquí.', changed: 'El presupuesto cambió después de su firma — revíselo y firme de nuevo.' } },
+    ko: { cnpj: ', CNPJ {x}', addr: ', {x}', remind: '안녕하세요 {n} 님, 견적서 번호 {num} 계약서에 고객님 서명만 남았어요. 금방 끝나요:',
+      page: { pf: '개인 (CPF)', pj: '사업자 (CNPJ)', cpfLbl: 'CPF (선택)', cnpjLbl: 'CNPJ (선택)', companyName: '상호 또는 실명', badCnpj: 'CNPJ 가 맞지 않아요(비워 둬도 돼요).', addrLbl: '주소 (선택)',
+        yourData: '계약서에 들어갈 내 정보', dataOk: '내 정보가 맞아요', fix: '고치기', needOk: '내 정보를 확인하고 "내 정보가 맞아요" 에 표시해 주세요.', signedWait: '✓ 서명했어요. 이제 {b} 의 서명만 남았어요.', signedWaitSub: '{b} 가 서명하면 이 페이지가 저절로 바뀌고 선금 Pix 가 여기에 나와요.', changed: '서명한 뒤 견적이 바뀌었어요 — 확인하고 다시 서명해 주세요.' } },
+    zh: { cnpj: '，CNPJ {x}', addr: '，{x}', remind: '{n} 您好，报价单 {num} 的合同只差您的签名了，很快就好：',
+      page: { pf: '个人 (CPF)', pj: '企业 (CNPJ)', cpfLbl: 'CPF（可选）', cnpjLbl: 'CNPJ（可选）', companyName: '公司名称或全名', badCnpj: 'CNPJ 不正确（也可以留空）。', addrLbl: '地址（可选）',
+        yourData: '合同中的您的信息', dataOk: '我的信息正确', fix: '修改', needOk: '请核对信息并勾选“我的信息正确”。', signedWait: '✓ 您已签名。现在只差 {b} 的签名。', signedWaitSub: '{b} 签名后此页会自动更新，定金 Pix 会显示在这里。', changed: '您签名后报价有变化 — 请核对后重新签名。' } }
+  };
+  Object.keys(A).forEach(function (l) { var T = DOC_T[l]; if (!T) return; T.contract.cnpj = A[l].cnpj; T.contract.addr = A[l].addr; T.msg.remind = A[l].remind; Object.assign(T.page, A[l].page); });
+})();

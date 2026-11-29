@@ -51,3 +51,20 @@ zh: {
   negocio: { title: '我的业务', lines: ['每个字段一修改就自动保存。', '可选一个或多个行业，报价单里一点即可切换。', '优惠券：创建折扣码发给客户。', '换手机前请先备份。'] }
 }
 };
+
+/* [M2.7] ajuda da ordem de serviço e do recibo */
+(function () {
+  var A = {
+    pt: { os: { title: 'Ordem de serviço', lines: ['Serve para fazer, no local, um trabalho que o cliente já aprovou.', 'Escolha o orçamento aprovado: os itens viram a lista do que fazer e a data vem do contrato.', 'Sem orçamento? Use "Sem orçamento (serviço rápido)".', 'No fim, o cliente assina na tela (ou no papel impresso).'] },
+          rec: { title: 'Recibo', lines: ['Serve para provar que você recebeu o dinheiro.', '"Recebi de um orçamento": escolha o orçamento e o que recebeu (sinal, saldo ou total) — o que falta é calculado sozinho.', '"Recibo avulso": venda rápida, sem orçamento.', 'O recibo sai com o carimbo PAGO.'] } },
+    en: { os: { title: 'Work order', lines: ['Use it to do, on site, a job the client already approved.', 'Pick the approved quote: its items become the checklist and the date comes from the contract.', 'No quote? Use "Without a quote (quick job)".', 'At the end the client signs on screen (or on the printed sheet).'] },
+          rec: { title: 'Receipt', lines: ['Use it to prove that you received the money.', '"Received from a quote": pick the quote and what you received (deposit, balance or total) — the rest is calculated.', '"Stand-alone receipt": a quick sale, no quote.', 'The receipt has a PAID stamp.'] } },
+    es: { os: { title: 'Orden de servicio', lines: ['Sirve para hacer en el lugar un trabajo que el cliente ya aprobó.', 'Elija el presupuesto aprobado: los ítems se vuelven la lista y la fecha viene del contrato.', '¿Sin presupuesto? Use "Sin presupuesto (servicio rápido)".', 'Al final el cliente firma en la pantalla (o en la hoja impresa).'] },
+          rec: { title: 'Recibo', lines: ['Sirve para probar que recibió el dinero.', '"Recibí de un presupuesto": elija el presupuesto y lo que recibió (anticipo, saldo o total) — lo que falta se calcula.', '"Recibo suelto": venta rápida, sin presupuesto.', 'El recibo sale con el sello PAGADO.'] } },
+    ko: { os: { title: '작업 지시서', lines: ['고객이 이미 승인한 일을 현장에서 할 때 써요.', '승인된 견적을 고르면 품목이 할 일 목록이 되고, 날짜는 계약 일정에서 와요.', '견적이 없으면 "견적 없이 (간단한 일)".', '끝나면 고객이 화면(또는 뽑은 종이)에 서명해요.'] },
+          rec: { title: '영수증', lines: ['돈을 받았다는 증명이에요.', '"견적에서 받은 돈": 견적과 받은 것(선금·잔금·전액)을 고르면 남은 금액이 계산돼요.', '"따로 영수증": 견적 없는 간단한 판매.', '영수증에는 결제 완료 도장이 찍혀요.'] } },
+    zh: { os: { title: '工作单', lines: ['用于在现场完成客户已批准的工作。', '选择已批准的报价：项目会变成待办清单，日期来自合同。', '没有报价？选“没有报价（快速服务）”。', '完工时客户在屏幕（或打印的纸）上签名。'] },
+          rec: { title: '收据', lines: ['用于证明你已收到款项。', '“来自某份报价的收款”：选择报价和收到的款项（定金、余款或全款），剩余金额自动计算。', '“单独收据”：没有报价的快速销售。', '收据带有“已付款”印章。'] } }
+  };
+  Object.keys(A).forEach(function (l) { if (HELP[l]) { HELP[l].os = A[l].os; HELP[l].rec = A[l].rec; } });
+})();

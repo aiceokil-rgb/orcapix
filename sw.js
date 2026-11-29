@@ -1,6 +1,6 @@
 /* OrçaPix — service worker: funciona sem internet (orçamento offline) e mostra avisos de resposta do cliente.
  * Ao publicar mudança, aumente VERSION para os aparelhos pegarem os arquivos novos. */
-var VERSION = 'orcapix-v1.0.7';
+var VERSION = 'orcapix-v1.0.8';
 var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'i18n-ajuda.js', 'pix.js', 'calc.js', 'inputs.js', 'doc-i18n.js', 'contract.js', 'kit/duriup-kit.js', 'db.js', 'api.js', 'pdfdoc.js',
   'vendor/qrcode.js', 'vendor/jspdf.umd.min.js', 'data/catalog.json', 'data/cidades.json', 'manifest.json', 'icons/icon-192.png', 'icons/favicon-48.png'];
 importScripts('db.js', 'api.js');
@@ -28,7 +28,7 @@ function text(e) {
   if (e.type === 'view') return 'abriu o orçamento';
   if (e.type === 'reply') return R[d.type] || 'respondeu';
   if (e.type === 'sched_ans') return d.ok ? 'confirmou a data' : 'pediu outra data';
-  if (e.type === 'sign') return 'assinou o contrato';
+  if (e.type === 'sign') return 'assinou o contrato — falta a sua assinatura';
   return 'novidade no orçamento';
 }
 self.addEventListener('push', function (ev) {

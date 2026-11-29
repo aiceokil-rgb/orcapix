@@ -30,7 +30,7 @@
       { h: c.title, p: [fill(c.ref, { num: doc.num || '—', v: o.version || 1 })].concat(c.legalNote ? [c.legalNote] : []) },
       { h: c.h1, p: [
         fill(c.contractor, { biz: biz.name || '', doc: biz.docid ? fill(c.docid, { x: biz.docid }) : '', city: biz.city ? ', ' + biz.city : '', wa: wa ? fill(c.wa, { x: wa }) : '' }),
-        fill(c.client, { n: cli, cpf: o.clientCpf ? fill(c.cpf, { x: o.clientCpf }) : '' })
+        fill(c.client, { n: cli, cpf: (o.clientCpf ? fill(String(o.clientCpf).replace(/[^0-9*]/g, '').length === 14 ? (c.cnpj || c.cpf) : c.cpf, { x: o.clientCpf }) : '') + (o.clientAddr ? fill(c.addr || ', {x}', { x: o.clientAddr }) : '') })
       ] },
       { h: c.h2, p: [c.service].concat(items) },
       { h: c.h3, p: [

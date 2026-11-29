@@ -236,7 +236,7 @@
     var L = langOf(doc), t0 = T(L), X = mk(L, t0.kind.ctr + ' ' + (doc.num || '')), pdf = X.pdf, W = X.W, H = X.H, y = 15;
     var tt = Calc.docTotals(doc);
     var cs = (state.signs && state.signs.client) || {}, os = (state.signs && state.signs.owner) || {};
-    var parts = Contract.build({ doc: doc, totals: tt, schedule: state.schedule, brl: Pix.brl, clientName: cs.name, clientCpf: cs.cpf, version: state.v, lang: L });
+    var parts = Contract.build({ doc: doc, totals: tt, schedule: state.schedule, brl: Pix.brl, clientName: cs.name, clientCpf: cs.cpf, clientAddr: cs.addr, version: state.v, lang: L });
     y = header(X, doc, y, t0.kind.ctr);
     parts.forEach(function (sec, i) {
       if (y > H - 30) { pdf.addPage(); y = 20; }

@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.7';
+  var VERSION = '1.0.8';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -138,7 +138,7 @@
       }).join('') : '<p class="empty">' + esc(S.docs.length ? t('att_empty') : t('att_first')) + '</p>') + '</section>' +
       installTip() +
       '</main>' +
-      '<a class="fab" href="#/novo">' + ICON.plus + esc(t('new_quote')) + '</a>' +
+      (profsOf().length > 1 ? '<button type="button" class="fab" data-act="newq">' + ICON.plus + esc(t('new_quote')) + '</button>' : '<a class="fab" href="#/novo">' + ICON.plus + esc(t('new_quote')) + '</a>') +
       adSlot() + nav('home');
   }
   function attention() {
@@ -148,6 +148,7 @@
       if (st === 'canceled' || st === 'paid') return;
       if (d.unread && r.lastReply) out.push({ color: '#1D4ED8', title: title, sub: t('att_replied', { r: t('r_' + r.lastReply.type) }) + ' · ' + ago(r.lastReply.at), href: '#/r/' + d.id, btn: t('see_reply'), wa: true, cls: 'teal' });
       else if (st === 'deposit') out.push({ color: '#B45309', title: title, sub: t('att_deposit', { p: d.depositPct || 0 }), href: '#/r/' + d.id, btn: t('charge_pix'), cls: 'orange' });
+      else if (st === 'sign' && !(r.signs && r.signs.owner) && r.signs && r.signs.client) out.unshift({ color: '#0E6B3E', title: title, sub: t('att_client_signed'), href: '#/r/' + d.id, btn: t('sign_contract'), cls: 'teal' });
       else if (st === 'sign' && !(r.signs && r.signs.owner)) out.push({ color: '#0E6B3E', title: title, sub: r.signs && r.signs.client ? t('att_client_signed') : t('att_wait_sign'), href: '#/r/' + d.id, btn: t('see'), cls: '' });
       else if (st === 'scheduling' && r.schedAns && !r.schedAns.ok) out.push({ color: '#B45309', title: title, sub: t('att_other_date'), href: '#/r/' + d.id, btn: t('see'), cls: 'orange' });
       else if (st === 'accepted') out.push({ color: '#0E6B3E', title: title, sub: t('att_accepted'), href: '#/r/' + d.id, btn: t('set_date'), cls: 'teal' });
@@ -211,14 +212,16 @@
     var isEdit = !!getDoc(d.id) && !d.isNew, sentV = d.server ? d.server.v : 0;
     app.innerHTML =
       '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
-      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn('novo') + '</header>' +
+      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.kind === 'orc' ? 'novo' : d.kind) + '</header>' +
       (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>' +
       '<main class="scroll pad-b">' +
+      (d.kind !== 'orc' ? '<p class="kind-why">' + esc(t(d.kind === 'os' ? 'os_why' : 'rec_why')) + '</p>' : '') +
       (d.isNew && (d.client.nick || d.lines.length) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
       '<section class="card client" data-act="client">' + (d.client.nick
         ? '<span class="av">' + esc(initials(d.client.nick)) + '</span><div><b>' + esc(d.client.nick) + '</b><span>' + esc(Inp.phoneText(d.client.phone) || t('no_phone')) + '</span></div><button type="button" class="pill gray">' + esc(t('change')) + '</button>'
         : '<span class="av">+</span><div><b>' + esc(t('pick_client')) + '</b><span>' + esc(t('pick_client_sub')) + '</span></div>') + '</section>' +
+      (d.kind === 'orc' && d.isNew && !d.lines.length && d.client.nick && lastFor(d) ? '<button type="button" class="link sm repeat" data-act="repeatLast">↻ ' + esc(t('repeat_last')) + '</button>' : '') +
       '<section class="card"><div class="row-b"><h2>' + esc(t('items')) + '</h2><button type="button" class="link sm" data-act="prof">' + esc(nm(p)) + ' ▾</button></div>' +
       d.lines.filter(function (l) { return !l.material; }).map(lineRow).join('') +
       (d.lines.length && !S.set.itemHintDone ? '<p class="item-hint">' + esc(t('item_hint')) + '</p>' : '') +
@@ -363,9 +366,14 @@
       quick.push('<button type="button" class="pill gray" data-act="edit">' + esc(t('q_edit')) + '</button>');
       h += '<section class="card"><span class="mut sm">' + esc(t('quick_answer')) + '</span><div class="chips">' + quick.join('') + '</div></section>';
     }
+    if (!r.canceled && ['accepted', 'scheduling', 'sign', 'deposit', 'working'].indexOf(st) >= 0) h = h.replace('<main class="scroll pad-b">', '<main class="scroll pad-b">' + stepsBar(d));
     if (!r.canceled && (st === 'accepted' || st === 'scheduling')) h += scheduleBlock(d);
     if (!r.canceled && (st === 'sign' || st === 'deposit' || st === 'working')) h += contractBlock(d);
     if (st === 'paid' && d.kind !== 'rec') h += '<section class="card"><b>' + esc(t('s_paid')) + '</b> · ' + brl(tt.total) + '</section>';
+    if (!r.canceled && ['accepted', 'scheduling', 'sign', 'deposit', 'working'].indexOf(st) >= 0) { // [M2.7-7] o próximo passo em cima; o histórico vai para baixo
+      var hs = h.indexOf('<section class="card hist">'), he = h.indexOf('</section>', hs) + 10;
+      if (hs >= 0) { var hx = h.slice(hs, he); h = h.slice(0, hs) + h.slice(he) + hx; }
+    }
     h += '</main><footer class="foot">' + (d.client.phone ? '<a class="ib big" href="' + waLink(d.client.phone, '') + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICON.wa + '</a>' : '') +
       (d.server && d.dirty ? '<button type="button" class="btn grow" data-act="send">' + esc(t('send_version_v', { v: (d.server.v || 1) + 1, t: brl(tt.total) })) + '</button>'
         : '<button type="button" class="btn grow ghost" data-act="refresh">' + esc(t('refresh')) + '</button>') + '</footer>';
@@ -426,20 +434,6 @@
   });
   document.addEventListener('change', function (e) { if (e.target.closest && e.target.closest('label.other')) { var g = e.target.closest('.chips'); $$('.chip-s', g).forEach(function (x) { x.classList.toggle('on', x === e.target.closest('label')); }); } });
 
-  function contractBlock(d) {
-    var r = d.remote || {}, sg = r.signs || {}, tt = totals(d);
-    var h = '<section class="card"><div class="row-b"><h2>' + esc(t('contract')) + '</h2><button type="button" class="link" data-act="readContract">' + esc(t('read_contract')) + '</button></div>' +
-      '<p class="mut">' + esc(t('date_agreed', { d: Contract.fmtDate(r.schedule.start), n: r.schedule.days })) + '</p>' +
-      '<div class="signs"><div class="' + (sg.client ? 'ok' : '') + '">' + (sg.client ? '✓ ' + esc(t('client_signed', { n: sg.client.name })) : esc(t('client_not_signed'))) + '</div>' +
-      '<div class="' + (sg.owner ? 'ok' : '') + '">' + (sg.owner ? '✓ ' + esc(t('you_signed')) : esc(t('you_not_signed'))) + '</div></div>';
-    if (!sg.owner) h += '<span class="mut sm">' + esc(t('sign_here')) + '</span><canvas class="pad" id="pad" width="600" height="200"></canvas><div class="row"><button type="button" class="pill gray" data-act="clearPad">' + esc(t('clear')) + '</button><button type="button" class="btn grow" data-act="ownerSign">' + esc(t('sign_contract')) + '</button></div>';
-    if (r.contractDone) {
-      h += '<button type="button" class="btn ghost" data-act="contractPdf">' + esc(t('download_contract')) + '</button>';
-      if (!d.paidDeposit && tt.deposit > 0) h += '<div class="pay-box"><b>' + esc(t('deposit_now', { v: brl(tt.deposit) })) + '</b><div class="row"><button type="button" class="btn grow" data-act="chargeDeposit">' + ICON.wa + esc(t('charge_pix')) + '</button><button type="button" class="pill gray" data-act="depositPaid">' + esc(t('mark_received')) + '</button></div></div>';
-      h += '<div class="row"><button type="button" class="btn ghost grow" data-act="chargeRest">' + esc(t('charge_rest', { v: brl(d.paidDeposit ? tt.balance : tt.total) })) + '</button><button type="button" class="pill gray" data-act="allPaid">' + esc(t('mark_paid')) + '</button></div>';
-    }
-    return h + '</section>';
-  }
 
   // Clientes
   function vClients() {
@@ -477,10 +471,10 @@
       (canPick ? '<button type="button" class="btn ghost" id="pick">' + esc(t('pick_contact')) + '</button>' : '') +
       '<label>' + esc(t('client_nick')) + '<input id="cn" maxlength="40" value="' + esc(E.client.nick) + '" placeholder="' + esc(t('client_nick_ph')) + '"' + (recent.length ? ' data-nofocus="1"' : '') + '></label>' +
       '<label>' + esc(t('client_phone')) + '<input id="cp" value="' + esc(Inp.phoneText(E.client.phone || '')) + '" placeholder="(11) 98765-4321"></label><div class="hint" id="ph"></div>' +
-      '<p class="mut sm">' + esc(t('client_privacy')) + '</p>' + sheetFoot(t('ok')), function (el) {
-      Inp.phoneMask($('#cp', el), function (v) { phoneHint($('#ph', el), v); });
+      '<p class="mut sm">' + esc(t('client_privacy')) + '</p>' + cdataHtml(clientRec(E.client)) + sheetFoot(t('ok')), function (el) {
+      Inp.phoneMask($('#cp', el), function (v) { phoneHint($('#ph', el), v); }); cdataBind(el);
       el.addEventListener('click', function (e) {
-        var rc = e.target.closest('[data-rc]'); if (rc) { var c = recent[+rc.dataset.rc]; $('#cn').value = c.nick; $('#cp').value = Inp.phoneText(c.phone || ''); }
+        var rc = e.target.closest('[data-rc]'); if (rc) { var c = recent[+rc.dataset.rc], cr = clientRec(c) || {}; $('#cn').value = c.nick; $('#cp').value = Inp.phoneText(c.phone || ''); $('#crn').value = cr.realName || ''; $('#cdoc').value = cr.docId ? Inp.docText(cr.docId) : ''; $('#cad').value = cr.addr || ''; if (cr.realName || cr.docId || cr.addr) $('.cdata', el).open = true; }
         if (e.target.id === 'pick') navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (r) {
           if (!r || !r[0]) return; var c = r[0];
           if (c.name && c.name[0]) $('#cn').value = c.name[0].split(' ').slice(0, 2).join(' ');
@@ -489,7 +483,10 @@
         if (e.target.id === 'ok') {
           var n = $('#cn').value.trim(); if (!n) return $('#cn').focus();
           var ph = $('#cp').value; if (ph && Inp.phoneProblem(ph)) { phoneHint($('#ph', el), ph); return $('#cp').focus(); }
-          E.client = { nick: n, phone: Inp.phoneE164(ph) }; closeSheet(); vEdit(E.id);
+          var cd = cdataRead(el); if (!cd) return;
+          E.client = { nick: n, phone: Inp.phoneE164(ph) };
+          if (cd.realName || cd.docId || cd.addr) upsertClient(Object.assign({ nick: n, phone: E.client.phone }, cd));
+          closeSheet(); vEdit(E.id);
         }
       });
     });
@@ -893,6 +890,7 @@
       '<section class="card"><h2>' + esc(t('my_profs')) + '</h2><p class="mut sm">' + esc(t('my_profs_sub')) + '</p>' +
       profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
       '<button type="button" class="btn ghost" data-act="addProf">+ ' + esc(t('add')) + '</button></section>' +
+      sigCard() +
       '<section class="card"><div class="row-b"><h2>' + esc(t('coupons')) + '</h2><button type="button" class="pill teal" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button></div>' +
       (cps.length ? cps.map(function (c) { return '<div class="cp-row"><div class="cp-main" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div><div class="row"><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button><a class="pill teal" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t('cp_share', { c: c.code, v: couponText(c), b: biz().name || 'OrçaPix' })) + '">' + ICON.wa + 'WhatsApp</a></div></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
       '<section class="card rows">' +
@@ -1062,14 +1060,16 @@
     var c = cur ? copy(cur) : { nick: '', phone: '', city: '', uf: '' };
     sheet(sheetHead(t('new_client')) + '<label>' + esc(t('client_nick')) + '<input id="nc" maxlength="40" value="' + esc(c.nick) + '" placeholder="' + esc(t('client_nick_ph')) + '"></label>' +
       '<label>' + esc(t('client_phone')) + '<input id="np" value="' + esc(Inp.phoneText(c.phone || '')) + '" placeholder="(11) 98765-4321"></label><div class="hint" id="nph"></div>' +
-      '<div class="pick-row" id="ncity"><span>' + esc(t('city')) + '</span><b class="' + (c.city ? '' : 'teal') + '">' + esc(c.city ? c.city + ' — ' + c.uf : t('pick_city')) + ' ›</b></div>' + sheetFoot(t('save')), function (el) {
-      Inp.phoneMask($('#np', el), function (v) { phoneHint($('#nph', el), v); });
+      '<div class="pick-row" id="ncity"><span>' + esc(t('city')) + '</span><b class="' + (c.city ? '' : 'teal') + '">' + esc(c.city ? c.city + ' — ' + c.uf : t('pick_city')) + ' ›</b></div>' + cdataHtml(c) + sheetFoot(t('save')), function (el) {
+      Inp.phoneMask($('#np', el), function (v) { phoneHint($('#nph', el), v); }); cdataBind(el);
       el.addEventListener('click', function (e) {
         c.nick = $('#nc', el).value.trim(); c.phone = Inp.phoneE164($('#np', el).value) || '';
+        c.realName = $('#crn', el).value.trim(); c.addr = $('#cad', el).value.trim(); c.docId = ($('#cdoc', el).value || '').replace(/\D/g, '');
         if (e.target.closest('#ncity')) return citySheet(c.uf || Inp.ufOfPhone(c.phone) || biz().uf || 'SP', c.city, function (ci, uf) { c.city = ci; c.uf = uf; newClientSheet(c); });
         if (e.target.id === 'ok') {
           if (!c.nick) return $('#nc', el).focus();
           if ($('#np', el).value && !c.phone) { phoneHint($('#nph', el), $('#np', el).value); return $('#np', el).focus(); }
+          if (!cdataRead(el)) return;
           saveClients([c]).then(function () { closeSheet(); toast(t('client_saved')); route(); });
         }
       });
@@ -1306,23 +1306,11 @@
   }
 
   // [M2.3-5] Ordem de serviço e Recibo
-  function kindSheet(k) {
-    var appr = S.docs.filter(function (d) { return d.kind === 'orc' && ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'].indexOf(status(d)) >= 0; });
-    var quotes = S.docs.filter(function (d) { return d.kind === 'orc' && !d.isNew; }).slice(0, 8);
-    var list = appr.length ? appr : quotes;
-    sheet(sheetHead(t('k_' + k)) + '<p>' + esc(t(k === 'os' ? 'os_what' : 'rec_about')) + '</p>' +
-      (appr.length ? '<span class="mut sm">' + esc(t('from_approved')) + '</span>' : '<p class="warn-box">' + esc(t('approve_first')) + '</p>') +
-      '<div class="list">' + list.map(function (d) { return '<button type="button" class="li" data-from="' + d.id + '"><span>' + esc(d.client.nick) + '<small>' + esc(t('k_orc')) + ' nº ' + esc(d.num) + ' · ' + esc(t('s_' + status(d))) + '</small></span><span>' + brl(totals(d).total) + '</span></button>'; }).join('') + '</div>' +
-      sheetFoot(t(k === 'os' ? 'os_blank' : 'rec_blank')), function (el) {
-      el.addEventListener('click', function (e) {
-        var f = e.target.closest('[data-from]');
-        if (f) { closeSheet(); return startFrom(getDoc(f.dataset.from), k); }
-        if (e.target.id === 'ok') { closeSheet(); E.kind = k; initKind(E); vEdit(E.id); }
-      });
-    });
-  }
   function initKind(d, src) {
-    if (d.kind === 'os' && !d.os) d.os = { date: isoDay(Date.now()), address: '', checks: {}, photos: [] };
+    if (d.kind === 'os' && !d.os) {
+      var sch = src && src.remote && src.remote.schedule, cr = src ? clientRec(src.client) : null;
+      d.os = { date: sch && sch.start ? sch.start.slice(0, 10) : isoDay(Date.now()), address: (cr && cr.addr) || '', checks: {}, photos: [] };
+    }
     if (d.kind === 'rec' && !d.rec) {
       var tt = src ? totals(src) : null, paidBefore = src && src.paidDeposit ? tt.deposit : 0;
       d.rec = { what: src ? (paidBefore ? 'restante' : (tt.deposit ? 'sinal' : 'total')) : 'total', method: 'pix', date: isoDay(Date.now()), amount: null, ref: src ? src.num : '', refTotal: src ? tt.total : null, paidBefore: paidBefore };
@@ -1443,7 +1431,7 @@
   }
   window.addEventListener('hashchange', function (e) {
     var oldH = '#' + (e.oldURL.split('#')[1] || '/'), h = curHash();
-    if (!navProg && sheetOpen()) { closeAnySheet(); history.pushState(null, '', oldH); return; } // voltar com folha aberta
+    if (!navProg && sheetOpen()) { closeAnySheet(); if (oldH !== '#/?p') history.pushState(null, '', oldH); return; } // voltar com folha aberta
     scrollMem[oldH] = window.scrollY;
     var back = !navProg;
     if (back) { if (navStack.length > 1 && navStack[navStack.length - 2] === h) navStack.pop(); else navStack = navStack.slice(0, -1).concat([h]); }
@@ -1579,6 +1567,171 @@
     choiceSheet(d.client.nick + ' · nº ' + d.num, opts, '', function (v) { docAction(d, v); });
   }
 
+  // ======================= M2.7 (1129) =======================
+  var APPROVED = ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'];
+  var PROF_ICON = { eletricista: '⚡', encanador: '🚰', pintor: '🎨', pedreiro: '🧱', ar_condicionado: '❄️', eletrodomesticos: '🔌', celular: '📱', jardinagem: '🌿', limpeza: '🧽', mudanca: '🚚', cabeleireiro: '💇', manicure: '💅', cilios: '👁️', bolos_doces: '🎂', marmitas: '🍱', fotografia: '📷', eventos: '🎉', aulas: '📚', design: '🖌️' };
+  function profIcon(id) { return PROF_ICON[id] || '🧰'; }
+
+  // [M2.7-9] 2+ profissões: "+ Novo orçamento" abre a escolha ali mesmo (sem trocar de tela). Voltar/tocar fora fecha.
+  function profPop() {
+    closeAnySheet();
+    var w = document.createElement('div'); w.className = 'sheet-w pop-w';
+    w.innerHTML = '<div class="pop" role="dialog" aria-label="' + esc(t('which_prof_q')) + '"><b class="pop-t">' + esc(t('which_prof_q')) + '</b><div class="pop-chips">' +
+      profsOf().map(function (x) { return '<button type="button" class="pop-chip" data-np="' + esc(x) + '"><span class="pi">' + profIcon(x) + '</span><span>' + esc(nm(profOf(x))) + '</span></button>'; }).join('') + '</div></div>';
+    history.pushState(null, '', '#/?p'); // um passo no histórico: o "voltar" do celular só fecha a escolha
+    w.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-np]');
+      if (c) { w.remove(); history.replaceState(null, '', '#/'); return go('#/novo?prof=' + c.dataset.np); }
+      if (e.target === w) { w.remove(); history.back(); }
+    });
+    document.body.appendChild(w);
+  }
+
+  // [M2.7-1] último orçamento deste cliente (só quando ele pede)
+  function lastFor(d) {
+    var k = clientKey(d.client);
+    return S.docs.filter(function (x) { return x.id !== d.id && x.kind === 'orc' && !x.isNew && x.lines.length && x.client && clientKey(x.client) === k; })
+      .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })[0] || null;
+  }
+  // [M2.7-6] dados do cliente para o contrato (só no aparelho até fechar o contrato)
+  function clientRec(c) {
+    var k = clientKey(c || {});
+    return S.clients.find(function (x) { return clientKey(x) === k; }) || null;
+  }
+  function upsertClient(c) {
+    var rec = clientRec(c);
+    if (rec) Object.keys(c).forEach(function (f) { if (c[f] != null && c[f] !== '') rec[f] = c[f]; });
+    else { rec = Object.assign({ id: rid(10), createdAt: Date.now() }, c); S.clients.push(rec); }
+    return DB.put('clients', rec);
+  }
+  function docOk(v) { var d = String(v || '').replace(/\D/g, ''); return !d || (d.length === 11 && Pix.cpf(d)) || (d.length === 14 && Pix.cnpj(d)); }
+  function cdataHtml(c) {
+    c = c || {};
+    var open = c.realName || c.docId || c.addr;
+    return '<details class="cdata"' + (open ? ' open' : '') + '><summary>' + esc(t('cdata')) + '</summary><p class="mut sm">' + esc(t('cdata_sub')) + '</p>' +
+      '<label>' + esc(t('real_name')) + '<input id="crn" maxlength="80" autocomplete="off" value="' + esc(c.realName || '') + '"></label>' +
+      '<label>' + esc(t('doc_cpf_cnpj')) + '<input id="cdoc" inputmode="numeric" maxlength="18" value="' + esc(c.docId ? Inp.docText(c.docId) : '') + '"></label><div class="hint" id="cdh"></div>' +
+      '<label>' + esc(t('address')) + '<input id="cad" maxlength="160" value="' + esc(c.addr || '') + '"></label></details>';
+  }
+  function cdataRead(el) {
+    var doc = ($('#cdoc', el).value || '').replace(/\D/g, '');
+    if (!docOk(doc)) { $('#cdh', el).textContent = t('bad_doc'); $('#cdh', el).classList.add('bad'); $('#cdoc', el).focus(); return null; }
+    return { realName: $('#crn', el).value.trim(), docId: doc, addr: $('#cad', el).value.trim() };
+  }
+  function cdataBind(el) { var i = $('#cdoc', el); if (i) Inp.maskWith(i, Inp.docText); }
+
+  // [M2.7-3] Ordem de serviço / Recibo: primeiro o propósito, nunca os dados do último orçamento sozinhos
+  function approvedQuotes() {
+    return S.docs.filter(function (d) { return d.kind === 'orc' && !d.isNew && !d.canceled && APPROVED.indexOf(status(d)) >= 0; })
+      .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+  }
+  function quoteRow(d) {
+    var sig = d.remote && d.remote.contractDone;
+    return '<button type="button" class="li" data-from="' + d.id + '"><span>' + esc(d.client.nick) + '<small>' + esc(t('k_orc')) + ' nº ' + esc(d.num) + ' · ' + ddmm(d.createdAt) + (sig ? ' · ✓ ' + esc(t('signed_mark')) : '') + '</small></span><span>' + brl(totals(d).total) + '</span></button>';
+  }
+  function startBlank(k) {
+    var n = newDoc(k); n.profChosen = true; initKind(n); E = n;
+    go('#/editar/' + n.id);
+  }
+  function kindSheet(k) {
+    var appr = approvedQuotes();
+    if (k === 'os') {
+      sheet(sheetHead(t('os_pick_title')) + '<p class="mut sm">' + esc(t('os_why')) + '</p>' +
+        (appr.length ? '<div class="list">' + appr.map(quoteRow).join('') + '</div>'
+          : '<p class="warn-box">' + esc(t('os_none')) + '</p><button type="button" class="btn ghost" id="mkq">' + esc(t('create_quote')) + '</button>') +
+        '<div class="sh-f"><button type="button" class="btn ghost big-b" id="quick">' + esc(t('os_quick')) + '</button></div>', function (el) {
+        el.addEventListener('click', function (e) {
+          var f = e.target.closest('[data-from]'); if (f) { closeSheet(); return startFrom(getDoc(f.dataset.from), 'os'); }
+          if (e.target.closest('#quick')) { closeSheet(); return startBlank('os'); }
+          if (e.target.closest('#mkq')) { closeSheet(); if (!E || E.kind !== 'orc') go('#/novo'); }
+        });
+      });
+      return;
+    }
+    sheet(sheetHead(t('k_rec')) + '<p class="mut sm">' + esc(t('rec_why')) + '</p>' +
+      '<button type="button" class="big-choice" id="rfrom"><b>' + esc(t('rec_from')) + '</b><small>' + esc(t('rec_from_sub')) + '</small></button>' +
+      '<button type="button" class="big-choice" id="rloose"><b>' + esc(t('rec_loose')) + '</b><small>' + esc(t('rec_loose_sub')) + '</small></button>', function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.target.closest('#rloose')) { closeSheet(); return startBlank('rec'); }
+        if (e.target.closest('#rfrom')) return recPickSheet();
+      });
+    });
+  }
+  function recPickSheet() {
+    var list = S.docs.filter(function (d) { return d.kind === 'orc' && !d.isNew && !d.canceled && (d.sentAt || APPROVED.indexOf(status(d)) >= 0) && status(d) !== 'paid'; })
+      .sort(function (a, b) { return (APPROVED.indexOf(status(b)) >= 0) - (APPROVED.indexOf(status(a)) >= 0) || (b.updatedAt || 0) - (a.updatedAt || 0); });
+    sheet(sheetHead(t('rec_pick')) + (list.length ? '<div class="list">' + list.map(quoteRow).join('') + '</div>' : '<p class="warn-box">' + esc(t('rec_none')) + '</p>'), function (el) {
+      el.addEventListener('click', function (e) { var f = e.target.closest('[data-from]'); if (f) { closeSheet(); startFrom(getDoc(f.dataset.from), 'rec'); } });
+    });
+  }
+
+  // [M2.7-7·8] contrato do lado do profissional: 4 passos, assinatura salva, próximo passo sempre à vista
+  var drawSig = false;
+  function stepsBar(d) {
+    var r = d.remote || {}, st = status(d);
+    var done = [true, !!(r.schedAns && r.schedAns.ok), !!r.contractDone, !!d.paidDeposit || (r.contractDone && !totals(d).deposit)];
+    var cur = done.indexOf(false);
+    return '<ol class="steps">' + ['step_quote', 'step_date', 'step_contract', 'step_deposit'].map(function (k, i) {
+      return '<li class="' + (done[i] ? 'done' : i === cur ? 'on' : '') + '"><span></span>' + (done[i] ? '✓ ' : '') + esc(t(k)) + '</li>';
+    }).join('') + '</ol>';
+  }
+  function contractBlock(d) {
+    var r = d.remote || {}, sg = r.signs || {}, tt = totals(d), both = !!r.contractDone, my = S.set.ownerSig;
+    var h = '<section class="card"><div class="row-b"><h2>' + esc(t('contract')) + '</h2><button type="button" class="link" data-act="readContract">' + esc(t('read_contract')) + '</button></div>' +
+      '<p class="mut">' + esc(t('date_agreed', { d: Contract.fmtDate(r.schedule.start), n: r.schedule.days })) + '</p>';
+    if (both) {
+      h += '<p class="ok-big">✓ ' + esc(t('both_signed')) + '</p>';
+      if (!d.paidDeposit && tt.deposit > 0) h += '<button type="button" class="btn wa big-b" data-act="chargeDeposit">' + ICON.wa + esc(t('send_deposit', { v: brl(tt.deposit) })) + '</button><button type="button" class="pill gray" data-act="depositPaid">' + esc(t('mark_received')) + '</button>';
+      h += '<button type="button" class="btn ghost big-b" data-act="contractPdf">' + esc(t('see_contract_pdf')) + '</button>';
+      h += '<div class="row"><button type="button" class="btn ghost grow" data-act="chargeRest">' + esc(t('charge_rest', { v: brl(d.paidDeposit ? tt.balance : tt.total) })) + '</button><button type="button" class="pill gray" data-act="allPaid">' + esc(t('mark_paid')) + '</button></div>';
+      return h + '</section>';
+    }
+    h += '<div class="signs"><div class="' + (sg.client ? 'ok' : '') + '">' + (sg.client ? '✓ ' + esc(t('client_signed', { n: sg.client.name })) : esc(t('client_not_signed'))) + '</div>' +
+      '<div class="' + (sg.owner ? 'ok' : '') + '">' + (sg.owner ? '✓ ' + esc(t('you_signed')) : esc(t('you_not_signed'))) + '</div></div>';
+    if (sg.owner) {
+      h += '<p class="wait-line">' + esc(t('wait_client_sign')) + '</p><button type="button" class="btn wa big-b" data-act="remindSign">' + ICON.wa + esc(t('remind_wa')) + '</button>';
+    } else if (my && !drawSig) {
+      h += '<div class="sig-prev"><img src="' + esc(my) + '" alt="' + esc(t('my_sig')) + '"></div><button type="button" class="btn big-b" data-act="signSaved">' + esc(t('sign_saved_btn')) + '</button>' +
+        '<button type="button" class="pill gray" data-act="signDraw">' + esc(t('sign_other')) + '</button>';
+    } else {
+      h += '<span class="mut sm">' + esc(t('sign_here')) + '</span><canvas class="pad" id="pad" width="600" height="200"></canvas>' +
+        '<label class="check big"><input type="checkbox" id="savesig" checked> ' + esc(t('save_sig_next')) + '</label>' +
+        '<div class="row"><button type="button" class="pill gray" data-act="clearPad">' + esc(t('clear')) + '</button><button type="button" class="btn grow" data-act="ownerSign">' + esc(t('sign_contract')) + '</button></div>';
+    }
+    return h + '</section>';
+  }
+  function ownerSign(d, saved) {
+    var sig = saved ? S.set.ownerSig : padData($('#pad'));
+    if (!sig) return toast(t('sign_first'));
+    if (!saved && $('#savesig') && $('#savesig').checked) setv('ownerSig', sig);
+    var btn = $('[data-act=ownerSign],[data-act=signSaved]'); if (btn) btn.disabled = true;
+    Api.ownerSign(d.server.t, d.server.k, sig).then(function (res) {
+      if (res && res.state) d.remote = res.state;
+      addHist(d, 'sign', { role: 'owner' }, d.server.v);
+      drawSig = false;
+      return saveDoc(d).then(function () { toast(t('signed_ok')); route(); sync(true); });
+    }, function (e) { if (btn) btn.disabled = false; toast(e.code === 'no_schedule' ? t('need_date_first') : t('net_error')); });
+  }
+  function remindSign(d) {
+    window.open(waLink(d.client.phone, msgT(d, 'remind', { n: d.client.nick, num: d.num }) + '\n' + Api.link(d.server.t)), '_blank');
+  }
+  function sigSheet() {
+    sheet(sheetHead(t('my_sig')) + '<p class="mut sm">' + esc(t('my_sig_sub')) + '</p><canvas class="pad" id="spad" width="600" height="200"></canvas>' +
+      sheetFoot(t('save'), '<button type="button" class="pill gray" id="sclr">' + esc(t('clear')) + '</button>'), function (el) {
+      initPad($('#spad', el));
+      el.addEventListener('click', function (e) {
+        if (e.target.id === 'sclr') { var c = $('#spad', el); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.empty = '1'; }
+        if (e.target.id === 'ok') { var s = padData($('#spad', el)); if (!s) return toast(t('sign_first')); setv('ownerSig', s).then(function () { closeSheet(); toast(t('sig_saved')); route(); }); }
+      });
+    });
+  }
+  function sigCard() {
+    var my = S.set.ownerSig;
+    return '<section class="card"><h2>' + esc(t('my_sig')) + '</h2><p class="mut sm">' + esc(t('my_sig_sub')) + '</p>' +
+      (my ? '<div class="sig-prev"><img src="' + esc(my) + '" alt=""></div>' : '') +
+      '<button type="button" class="btn ghost" data-act="sigDraw">' + esc(my ? t('my_sig_redraw') : t('my_sig_draw')) + '</button></section>';
+  }
+
   // ---------- rotas ----------
   function go(h) { closeAnySheet(); if (location.hash === h) route(); else { navProg = true; location.hash = h; } }
   function route(scrollY) {
@@ -1588,11 +1741,15 @@
     if (!S.set.prof && h.indexOf('#/mais') !== 0 && h.indexOf('#/negocio') !== 0) return vOnboard();
     if (h === '#/' || h === '') vHome();
     else if (h.indexOf('#/novo') === 0) {
-      if (!E || !E.isNew) E = null; // continua o rascunho novo, se houver
-      vEdit();
+      // [M2.7-1·2] sempre vazio e com número novo; continuar um rascunho só pela faixa "Continuar orçamento" do Início
       var q = new URLSearchParams(h.split('?')[1] || '');
-      if (q.get('c') && !E.client.nick) { E.client = { nick: q.get('c'), phone: q.get('p') || '' }; vEdit(); }
-      if (q.get('kind')) { E.kind = q.get('kind'); vEdit(); }
+      E = newDoc(q.get('kind') || 'orc');
+      if (q.get('prof') && profOf(q.get('prof'))) { E.prof = q.get('prof'); E.profChosen = true; setv('prof', E.prof); }
+      if (q.get('c')) E.client = { nick: q.get('c'), phone: q.get('p') || '' }; // só nome e telefone; itens vazios
+      if (E.kind !== 'orc') initKind(E);
+      history.replaceState(null, '', '#/editar/' + E.id); if (navStack.length) navStack[navStack.length - 1] = '#/editar/' + E.id;
+      vEdit(E.id);
+      h = '#/editar/' + E.id;
     }
     else if ((m = h.match(/^#\/editar\/(\w+)/))) vEdit(m[1]);
     else if ((m = h.match(/^#\/d\/(\w+)/))) vDetail(m[1]);
@@ -1641,6 +1798,12 @@
     if (el.dataset.quick) return quickAct(el.dataset.quick);
     switch (a) {
       case 'lang': return langSheet();
+      case 'newq': return profPop();
+      case 'repeatLast': var lf = lastFor(E); if (lf) { E.lines = copy(lf.lines); E.prof = lf.prof || E.prof; E.profChosen = true; toast(t('repeated')); } return vEdit(E.id);
+      case 'signSaved': return ownerSign(getDoc(location.hash.split('/')[2]), true);
+      case 'signDraw': drawSig = true; return route();
+      case 'remindSign': return remindSign(getDoc(location.hash.split('/')[2]));
+      case 'sigDraw': return sigSheet();
       case 'iosdone': setv('iosTipDone', true); return route();
       case 'client': return clientSheet();
       case 'prof': return profSheet(function (v) { E.prof = v; setv('prof', v); vEdit(E.id); });
@@ -1737,6 +1900,7 @@
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return toast(t('pick_date'));
     var dur = $('#dur .on'), pay = $('#pay .on');
     var s = { start: start, days: alt ? (d.remote.schedule ? d.remote.schedule.days : 1) : (dur ? +dur.dataset.days : 1), pay: alt ? (d.remote.schedule ? d.remote.schedule.pay : 'pix') : (pay ? pay.dataset.pay : 'pix'), note: alt ? '' : ($('#sn').value || '') };
+    var cr = clientRec(d.client); if (cr && (cr.realName || cr.docId || cr.addr)) s.prefill = { name: cr.realName || '', doc: cr.docId || '', addr: cr.addr || '' };
     Api.schedule(d.server.t, d.server.k, s).then(function () {
       window.open(waLink(d.client.phone, msgT(d, 'date', { n: d.client.nick, d: Contract.fmtDate(start, docLang(d)) }) + '\n' + Api.link(d.server.t)), '_blank');
       return sync(true);
@@ -1745,10 +1909,6 @@
   function readContract(d) {
     var r = d.remote, parts = Contract.build({ doc: r.doc, totals: Calc.docTotals(r.doc), schedule: r.schedule, brl: brl, clientName: r.signs && r.signs.client && r.signs.client.name, version: r.v });
     sheet(sheetHead(t('contract')) + '<div class="contract">' + parts.map(function (s) { return '<h3>' + esc(s.h) + '</h3>' + s.p.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }).join('') + '</div>');
-  }
-  function ownerSign(d) {
-    var sig = padData($('#pad')); if (!sig) return toast(t('sign_first'));
-    Api.ownerSign(d.server.t, d.server.k, sig).then(function () { return sync(true); }).then(function () { toast(t('signed_ok')); route(); }, function (e) { toast(e.code === 'no_schedule' ? t('need_date_first') : t('net_error')); });
   }
   function charge(d, what) {
     var p = payload(d), tt = Calc.docTotals(p), amount = what === 'deposit' ? tt.deposit : (d.paidDeposit ? tt.balance : tt.total);

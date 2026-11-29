@@ -61,6 +61,7 @@ th{color:var(--t1)}
 <tr><td>Dados do profissional, clientes e documentos</td><td>Só no navegador do aparelho</td><td>Até você apagar ou limpar os dados do navegador</td></tr>
 <tr><td>Cópia do orçamento enviado (dados do documento, itens, valores, apelido do cliente, assinatura do profissional)</td><td>Servidor (Cloudflare)</td><td>Apagada automaticamente 90 dias depois de criar o link</td></tr>
 <tr><td>Respostas do cliente (botão, valor, itens, recado, data; no contrato: nome, CPF opcional e assinatura)</td><td>Servidor (Cloudflare)</td><td>Apagadas automaticamente 90 dias depois de criar o link</td></tr>
+<tr><td>Dados do cliente para o contrato que o profissional digitou (nome completo, CPF ou CNPJ, endereço — opcionais). Ficam só no aparelho do profissional e só vão ao servidor quando ele envia a data do serviço, para preencher o contrato</td><td>Servidor (Cloudflare)</td><td>Usados só no contrato; apagados automaticamente 90 dias depois de criado o link</td></tr>
 <tr><td>Endereço de notificação do navegador (web push, opcional)</td><td>Servidor (Cloudflare)</td><td>Até 180 dias sem uso, ou até você desligar</td></tr>
 <tr><td>Contador temporário contra abuso (código embaralhado, sem guardar o IP)</td><td>Servidor (Cloudflare)</td><td>Apagado em algumas horas</td></tr>
 <tr><td>Visitas por dia, página e idioma (sem dados pessoais)</td><td>Servidor (Cloudflare)</td><td>Somente contagens</td></tr>
@@ -102,6 +103,7 @@ th{color:var(--t1)}
 <tr><td>Datos del profesional, clientes y documentos</td><td>Solo en el navegador del dispositivo</td><td>Hasta que los borres o limpies los datos del navegador</td></tr>
 <tr><td>Copia del presupuesto enviado (datos del documento, ítems, valores, apodo del cliente, firma del profesional)</td><td>Servidor (Cloudflare)</td><td>Se borra automáticamente 90 días después de crear el enlace</td></tr>
 <tr><td>Respuestas del cliente (botón, valor, ítems, nota, fecha; en el contrato: nombre, CPF opcional y firma)</td><td>Servidor (Cloudflare)</td><td>Se borran automáticamente 90 días después de crear el enlace</td></tr>
+<tr><td>Datos del cliente para el contrato que escribió el profesional (nombre completo, CPF o CNPJ, dirección — opcionales). Quedan solo en el teléfono del profesional y van al servidor solo cuando envía la fecha del servicio, para completar el contrato</td><td>Servidor (Cloudflare)</td><td>Se usan solo en el contrato; se borran automáticamente 90 días después de crear el enlace</td></tr>
 <tr><td>Dirección de notificación del navegador (web push, opcional)</td><td>Servidor (Cloudflare)</td><td>Hasta 180 días sin uso, o hasta que lo desactives</td></tr>
 <tr><td>Contador temporal contra abuso (código cifrado, sin guardar la IP)</td><td>Servidor (Cloudflare)</td><td>Se borra en pocas horas</td></tr>
 <tr><td>Visitas por día, página e idioma (sin datos personales)</td><td>Servidor (Cloudflare)</td><td>Solo conteos</td></tr>
@@ -143,6 +145,7 @@ th{color:var(--t1)}
 <tr><td>Professional data, clients and documents</td><td>Only in the device's browser</td><td>Until you delete them or clear the browser data</td></tr>
 <tr><td>Copy of the sent quote (document data, items, values, client nickname, professional's signature)</td><td>Server (Cloudflare)</td><td>Deleted automatically 90 days after the link is created</td></tr>
 <tr><td>Client replies (button, amount, items, note, date; for contracts: name, optional CPF and signature)</td><td>Server (Cloudflare)</td><td>Deleted automatically 90 days after the link is created</td></tr>
+<tr><td>Client details for the contract typed by the professional (full name, CPF or CNPJ, address — optional). They stay only on the professional's phone and go to the server only when the service date is sent, to fill in the contract</td><td>Server (Cloudflare)</td><td>Used only for the contract; deleted automatically 90 days after the link is created</td></tr>
 <tr><td>Browser notification address (web push, optional)</td><td>Server (Cloudflare)</td><td>Up to 180 days without use, or until you turn it off</td></tr>
 <tr><td>Temporary anti-abuse counter (scrambled code, IP not stored)</td><td>Server (Cloudflare)</td><td>Deleted within hours</td></tr>
 <tr><td>Visits per day, page and language (no personal data)</td><td>Server (Cloudflare)</td><td>Counts only</td></tr>
@@ -184,6 +187,7 @@ th{color:var(--t1)}
 <tr><td>전문가 정보, 고객, 문서</td><td>기기의 브라우저에만</td><td>직접 지우거나 브라우저 데이터를 지울 때까지</td></tr>
 <tr><td>보낸 견적서 사본(문서 정보, 항목, 금액, 고객 별명, 전문가 서명)</td><td>서버(Cloudflare)</td><td>링크를 만든 날부터 90일 뒤 자동 삭제</td></tr>
 <tr><td>고객의 응답(버튼, 금액, 항목, 메모, 날짜. 계약서는 이름, 선택 CPF, 서명)</td><td>서버(Cloudflare)</td><td>링크를 만든 날부터 90일 뒤 자동 삭제</td></tr>
+<tr><td>전문가가 넣은 계약용 고객 정보(실명, CPF 또는 CNPJ, 주소 — 선택). 전문가 휴대폰에만 있다가 작업 날짜를 보낼 때만 계약서를 채우려고 서버로 감</td><td>서버(Cloudflare)</td><td>계약서에만 씀. 링크를 만든 날부터 90일 뒤 자동 삭제</td></tr>
 <tr><td>브라우저 알림 주소(웹 푸시, 선택)</td><td>서버(Cloudflare)</td><td>180일 동안 쓰지 않을 때까지, 또는 끌 때까지</td></tr>
 <tr><td>남용 방지용 임시 카운터(되돌릴 수 없는 코드, IP 는 저장 안 함)</td><td>서버(Cloudflare)</td><td>몇 시간 안에 삭제</td></tr>
 <tr><td>일별·페이지별·언어별 방문 수(개인정보 없음)</td><td>서버(Cloudflare)</td><td>숫자만 보관</td></tr>
@@ -225,6 +229,7 @@ th{color:var(--t1)}
 <tr><td>专业人士信息、客户和文件</td><td>仅在设备的浏览器中</td><td>直到您删除或清除浏览器数据</td></tr>
 <tr><td>已发送报价单的副本（文件信息、项目、金额、客户昵称、专业人士签名）</td><td>服务器（Cloudflare）</td><td>自创建链接起 90 天后自动删除</td></tr>
 <tr><td>客户的回复（按钮、金额、项目、留言、日期；合同：姓名、可选 CPF 和签名）</td><td>服务器（Cloudflare）</td><td>自创建链接起 90 天后自动删除</td></tr>
+<tr><td>专业人员填写的合同用客户信息（全名、CPF 或 CNPJ、地址 — 可选）。只保存在专业人员的手机上，只有在发送服务日期时才会发到服务器，用于填写合同</td><td>服务器 (Cloudflare)</td><td>仅用于合同；创建链接 90 天后自动删除</td></tr>
 <tr><td>浏览器通知地址（网页推送，可选）</td><td>服务器（Cloudflare）</td><td>连续 180 天未使用，或直到您关闭</td></tr>
 <tr><td>防滥用临时计数器（不可还原的编码，不保存 IP）</td><td>服务器（Cloudflare）</td><td>数小时内删除</td></tr>
 <tr><td>按日、页面和语言统计的访问量（不含个人数据）</td><td>服务器（Cloudflare）</td><td>仅保留数字</td></tr>

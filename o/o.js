@@ -5,7 +5,7 @@
   'use strict';
   var app = document.getElementById('app');
   var T = new URLSearchParams(location.search).get('t') || '';
-  var st = null, form = null, padOk = false, L = null, MY_KEY = 'orcapix.recebidos';
+  var st = null, form = null, padOk = false, L = null, MY_KEY = 'orcapix.recebidos', keepSig = null;
   var brl = function (c) { return Pix.brl(c); }, money = function (c) { return Pix.brl(c).replace('R$ ', ''); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ini(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
@@ -57,8 +57,8 @@
     }
     h += '</main><footer class="o-foot">' + esc(P('payDirect', { b: b.name })) + '<br>' + esc(P('madeWith')) + ' · <a href="../?utm_source=cliente">' + esc(P('findPros')) + '</a> · <a href="../?utm_source=cliente_cadastro">' + esc(P('register')) + '</a></footer>';
     app.innerHTML = h;
-    var pad = document.getElementById('pad'); if (pad) initPad(pad);
-    var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, Inp.cpfText);
+    var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
+    var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
     var w = document.getElementById('want'); if (w) Inp.moneyMask(w);
   }
 
@@ -108,16 +108,42 @@
       (t.deposit ? '<div class="kv"><span>' + esc(P('depositAfterSign')) + '</span><b>' + brl(t.deposit) + '</b></div>' : '') +
       '<div class="kv"><span>' + esc(P('restEnd')) + '</span><b>' + brl(t.balance) + ' · ' + esc((K.contract.pay || {})[s.pay] || 'Pix') + '</b></div>';
   }
+  /** dados digitados (ou já preenchidos pelo profissional) — guardados no form para não sumirem a cada redesenho */
+  function saveForm() {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value : undefined; };
+    form = form || {};
+    ['nm', 'cpf', 'addr'].forEach(function (k) { var v = g(k); if (v !== undefined) form[k] = v; });
+    var ok = document.getElementById('dok'); if (ok) form.ok = ok.checked;
+    var s = sigData(); if (s) keepSig = s;
+  }
   function signBlock(t) {
-    var sg = st.signs || {}, b = st.doc.biz;
-    var h = '<section class="card">' + kvs(t, true) + '</section><section class="card"><div class="row-b"><h2>' + esc(P('contract')) + '</h2><button type="button" class="link" data-a="read">' + esc(form && form.read ? P('close') : P('readContract')) + '</button></div>';
-    if (form && form.read) h += '<div class="contract">' + Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: (document.getElementById('nm') || {}).value, version: st.v, lang: L }).map(function (s) { return '<h3>' + esc(s.h) + '</h3>' + s.p.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }).join('') + '</div>';
-    if (sg.client) return h + '<p><b>' + esc(P('youSigned')) + '</b> (' + esc(sg.client.name) + ').</p><p class="mut">' + esc(P('waitSign', { b: b.name })) + '</p></section>';
-    h += '<label>' + esc(P('fullName')) + '<input id="nm" maxlength="80" autocomplete="name" value="' + esc((form && form.nm) || '') + '"></label>' +
-      '<label>' + esc(P('cpfOpt')) + '<input id="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" value="' + esc((form && form.cpf) || '') + '"></label>' +
-      '<span class="mut sm">' + esc(P('signHere')) + '</span><canvas class="pad" id="pad" width="600" height="200"></canvas><button type="button" class="pill gray" data-a="clear" style="align-self:flex-start">' + esc(P('clear')) + '</button></section>' +
+    var sg = st.signs || {}, b = st.doc.biz, pf = st.schedule && st.schedule.prefill, f = form || {};
+    var pj = f.pj != null ? f.pj : !!(pf && pf.doc && pf.doc.length === 14);
+    var nm0 = f.nm != null ? f.nm : (pf && pf.name) || '', doc0 = f.cpf != null ? f.cpf : (pf && pf.doc ? Inp.docText(pf.doc) : ''), ad0 = f.addr != null ? f.addr : (pf && pf.addr) || '';
+    var h = '<section class="card">' + kvs(t, true) + '</section><section class="card"><div class="row-b"><h2>' + esc(P('contract')) + '</h2><button type="button" class="link" data-a="read">' + esc(f.read ? P('close') : P('readContract')) + '</button></div>';
+    if (f.read) h += '<div class="contract">' + Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: st.v, lang: L }).map(function (s) { return '<h3>' + esc(s.h) + '</h3>' + s.p.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }).join('') + '</div>';
+    if (sg.client) return h + '<p class="ok-big">' + esc(P('signedWait', { b: b.name })) + '</p><p class="mut">' + esc(P('signedWaitSub', { b: b.name })) + '</p></section>';
+    if (ls('orcapix.signed.' + T)) h += '<p class="warn-box">' + esc(P('changed')) + '</p>';
+    if (pf && !f.fix) {
+      // [M2.7-6] o profissional já preencheu: o cliente só confere e assina
+      h += '<div class="mydata"><b>' + esc(P('yourData')) + '</b>' + (pf.name ? '<span>' + esc(pf.name) + '</span>' : '') + (pf.doc ? '<span>' + esc((pf.doc.length === 14 ? 'CNPJ ' : 'CPF ') + Inp.docText(pf.doc)) + '</span>' : '') + (pf.addr ? '<span>' + esc(pf.addr) + '</span>' : '') +
+        '<label class="chk big"><input type="checkbox" id="dok"' + (f.ok ? ' checked' : '') + '> ' + esc(P('dataOk')) + '</label><p class="err" id="e_ok"></p><button type="button" class="pill gray" data-a="fix">' + esc(P('fix')) + '</button></div>';
+    } else {
+      h += '<label>' + esc(pj ? P('companyName') : P('fullName')) + '<input id="nm" maxlength="80" autocomplete="name" value="' + esc(nm0) + '"></label><p class="err" id="e_nm"></p>' +
+        '<div class="chips" role="group">' + ['pf', 'pj'].map(function (k) { return '<button type="button" class="chip-s' + ((k === 'pj') === pj ? ' on' : '') + '" data-a="doct" data-v="' + k + '">' + esc(P(k)) + '</button>'; }).join('') + '</div>' +
+        '<label>' + esc(pj ? P('cnpjLbl') : P('cpfOpt')) + '<input id="cpf" inputmode="numeric" maxlength="18" placeholder="' + (pj ? '00.000.000/0000-00' : '000.000.000-00') + '" value="' + esc(doc0) + '"></label><p class="err" id="e_cpf"></p>' +
+        '<label>' + esc(P('addrLbl')) + '<input id="addr" maxlength="160" autocomplete="street-address" value="' + esc(ad0) + '"></label>';
+    }
+    h += '<span class="mut sm">' + esc(P('signHere')) + '</span><canvas class="pad" id="pad" width="600" height="200"></canvas><p class="err" id="e_sig"></p><button type="button" class="pill gray" data-a="clear" style="align-self:flex-start">' + esc(P('clear')) + '</button></section>' +
       '<button type="button" class="btn" data-a="sign">' + esc(t.deposit ? P('signPix') : P('sign')) + '</button>';
     return h;
+  }
+  /** erro ao lado do campo (não só um aviso que some) */
+  function fieldErr(id, msg) {
+    Array.prototype.forEach.call(document.querySelectorAll('.err'), function (e) { e.textContent = ''; });
+    Array.prototype.forEach.call(document.querySelectorAll('.bad'), function (e) { e.classList.remove('bad'); });
+    var e = document.getElementById('e_' + id); if (e) { e.textContent = msg; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    var i = document.getElementById(id === 'ok' ? 'dok' : id === 'sig' ? 'pad' : id); if (i) { i.classList.add('bad'); if (id !== 'sig' && i.focus) i.focus({ preventScroll: true }); }
   }
   function payBlock(t) {
     var d = st.doc, b = d.biz;
@@ -210,15 +236,25 @@
       var dd = document.getElementById('ad').value; if (!dd) return toast(P('pickDay'));
       return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { form = null; return load(); }).then(function () { toast(P('willAnswer', { b: b.name })); }, err);
     }
-    if (a === 'read') { form = Object.assign(form || {}, { read: !(form && form.read), nm: (document.getElementById('nm') || {}).value, cpf: (document.getElementById('cpf') || {}).value }); return render(); }
-    if (a === 'clear') { var c = document.getElementById('pad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); padOk = false; return; }
+    // [M2.7-4] antes: "Ler contrato" redesenhava a tela e apagava a assinatura desenhada; erros só num aviso de 2 s no alto
+    // (CNPJ no campo de CPF, nome sem sobrenome) — parecia que a tela "voltava" para nome/CPF. Agora tudo fica e o erro aparece no campo.
+    if (a === 'read') { saveForm(); form.read = !form.read; return render(); }
+    if (a === 'fix') { saveForm(); var pf0 = st.schedule.prefill; form.fix = true; form.nm = pf0.name || ''; form.cpf = pf0.doc ? Inp.docText(pf0.doc) : ''; form.addr = pf0.addr || ''; form.pj = !!(pf0.doc && pf0.doc.length === 14); return render(); }
+    if (a === 'doct') { saveForm(); form.pj = el.dataset.v === 'pj'; form.cpf = ''; return render(); }
+    if (a === 'clear') { var c = document.getElementById('pad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); padOk = false; keepSig = null; return; }
     if (a === 'sign') {
-      var nm = document.getElementById('nm').value.trim(), cpf = document.getElementById('cpf').value.trim(), sig = sigData();
-      if (nm.length < 3 || nm.indexOf(' ') < 0) { document.getElementById('nm').focus(); return toast(P('needName')); }
-      if (cpf && !Pix.cpf(cpf)) { document.getElementById('cpf').focus(); return toast(P('badCpf')); }
-      if (!sig) return toast(P('needSign'));
+      var pf = st.schedule && st.schedule.prefill, useP = pf && !(form && form.fix), sig = sigData();
+      var nm = useP ? (pf.name || '') : document.getElementById('nm').value.trim();
+      var cpf = useP ? (pf.doc || '') : document.getElementById('cpf').value.replace(/\D/g, '');
+      var addr = useP ? (pf.addr || '') : document.getElementById('addr').value.trim();
+      var pj = useP ? cpf.length === 14 : !!(form && form.pj);
+      if (useP && !document.getElementById('dok').checked) return fieldErr('ok', P('needOk'));
+      if (nm.length < 3 || nm.indexOf(' ') < 0) { if (useP) { form = Object.assign(form || {}, { fix: true }); render(); } return fieldErr('nm', P('needName')); }
+      if (cpf && !(pj ? cpf.length === 14 && Pix.cnpj(cpf) : cpf.length === 11 && Pix.cpf(cpf))) { if (useP) { form = Object.assign(form || {}, { fix: true }); render(); } return fieldErr('cpf', pj ? P('badCnpj') : P('badCpf')); }
+      if (!sig) return fieldErr('sig', P('needSign'));
       el.disabled = true;
-      Api.clientSign(T, { name: nm, cpf: cpf || null, sig: sig }).then(function () { form = null; return load(); }).then(function () { toast(P('signed')); }, function (x) { el.disabled = false; err(x); });
+      Api.clientSign(T, { name: nm, cpf: cpf || null, addr: addr || null, sig: sig }).then(function () { form = null; padOk = false; keepSig = null; ls('orcapix.signed.' + T, st.v); return load(); })
+        .then(function () { toast(P('signed')); window.scrollTo(0, 0); }, function (x) { el.disabled = false; err(x); });
       return;
     }
     if (a === 'copy') {
@@ -249,8 +285,11 @@
   }
   load().catch(function () {});
   Api.hit('o', 'pt');
-  setInterval(function () {
-    if (document.visibilityState !== 'visible' || form || document.activeElement.matches('input,textarea,select') || padOk) return;
-    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.doc.biz])) { st = j; render(); } }).catch(function () {});
-  }, 20000);
+  function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns))); }
+  function poll() {
+    if (!st || document.visibilityState !== 'visible' || (form && !waiting()) || document.activeElement.matches('input,textarea,select') || padOk) return;
+    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.doc.biz])) { st = j; form = null; render(); } }).catch(function () {});
+  }
+  (function tick() { setTimeout(function () { poll(); tick(); }, waiting() ? 12000 : 30000); })();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(); });
 })();
