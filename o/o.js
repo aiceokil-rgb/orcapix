@@ -254,7 +254,7 @@
       if (!sig) return fieldErr('sig', P('needSign'));
       el.disabled = true;
       Api.clientSign(T, { name: nm, cpf: cpf || null, addr: addr || null, sig: sig }).then(function () { form = null; padOk = false; keepSig = null; ls('orcapix.signed.' + T, st.v); return load(); })
-        .then(function () { toast(P('signed')); window.scrollTo(0, 0); }, function (x) { el.disabled = false; err(x); });
+        .then(function () { toast(P('signed')); showNext(); }, function (x) { el.disabled = false; err(x); });
       return;
     }
     if (a === 'copy') {
@@ -285,10 +285,12 @@
   }
   load().catch(function () {});
   Api.hit('o', 'pt');
+  /** [M2.7] depois de cada passo, a tela vai sozinha até o que mudou (assinou → aviso; Pix do sinal → QR) */
+  function showNext() { var x = document.querySelector('.pix-q') || document.querySelector('.ok-big'); if (x) x.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns))); }
   function poll() {
     if (!st || document.visibilityState !== 'visible' || (form && !waiting()) || document.activeElement.matches('input,textarea,select') || padOk) return;
-    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.doc.biz])) { st = j; form = null; render(); } }).catch(function () {});
+    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.doc.biz])) { var s0 = stage(); st = j; form = null; render(); if (stage() !== s0) showNext(); } }).catch(function () {});
   }
   (function tick() { setTimeout(function () { poll(); tick(); }, waiting() ? 12000 : 30000); })();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(); });
