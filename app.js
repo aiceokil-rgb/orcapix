@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.8';
+  var VERSION = '1.0.9';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -25,7 +25,38 @@
   function hhmm(ms) { return new Date(ms).toTimeString().slice(0, 5); }
   function rid(n) { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', s = '', b = crypto.getRandomValues(new Uint8Array(n)); for (var i = 0; i < n; i++) s += a[b[i] % a.length]; return s; }
   function initials(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
-  function toast(m) { var e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { e.classList.remove('on'); }, 2200); }
+  // [M2.8-4] um só aviso para tudo: toast('ok'|'err'|'warn'|'info', texto, { go: fn (tocar abre), retry: fn ("Tentar de novo"), ms })
+  // 3 s (erro 6 s), embaixo, não empilha (o mesmo texto só renova o tempo). Com o app escondido (foi ao WhatsApp) espera voltar.
+  var TOAST_IC = {
+    ok: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#12B886"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    err: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#E03131"/><path d="M12 6.5v7M12 17.2v.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F08C00"/><path d="M12 6.5v7M12 17.2v.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    info: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1C7ED6"/><path d="M12 11v6M12 7.3v.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'
+  };
+  function toast(kind, m, opt) {
+    if (!TOAST_IC[kind] || m === undefined || (m && typeof m === 'object')) { opt = m && typeof m === 'object' ? m : opt; m = kind; kind = 'info'; }
+    opt = opt || {};
+    if (document.hidden) { toast.later = [kind, m, opt]; return; }
+    var e = $('#toast'); if (!e) return;
+    clearTimeout(toast.h);
+    if (!(e.classList.contains('on') && e.dataset.m === m)) {
+      e.dataset.m = m; e.className = 't-' + kind + (opt.go || opt.retry ? ' act' : '');
+      e.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+      e.innerHTML = TOAST_IC[kind] + '<span></span>' + (opt.retry ? '<button type="button">' + esc(t('retry')) + '</button>' : opt.go ? '<b class="t-go">›</b>' : '');
+      e.querySelector('span').textContent = m;
+      e.onclick = function (ev) { e.classList.remove('on'); if (opt.retry && ev.target.closest('button')) opt.retry(); else if (opt.go) opt.go(); };
+      void e.offsetWidth; e.classList.add('on');
+    }
+    toast.last = { kind: kind, m: m, at: Date.now() }; (toast.log = toast.log || []).push(toast.last); // (testes)
+    toast.h = setTimeout(function () { e.classList.remove('on'); }, opt.ms || (kind === 'err' ? 6000 : 3000));
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && toast.later) { var l = toast.later; toast.later = null; setTimeout(function () { toast(l[0], l[1], l[2]); }, 300); } });
+  /** falha de rede/servidor → aviso vermelho com o motivo e "Tentar de novo" (nunca falhar calado) */
+  function fail(e, retry) {
+    var c = e && (e.code || e.message);
+    var m = !navigator.onLine ? t('err_offline') : c === 'rate' ? t('err_rate') : (e && e.status >= 500) ? t('err_server') : (e && e.status) ? t('err_refused') : t('err_net');
+    toast('err', m, retry ? { retry: retry } : {});
+  }
   function ago(ms) {
     var m = Math.round((Date.now() - ms) / 60000);
     if (m < 1) return t('ago_now'); if (m < 60) return t('ago_min', { n: m });
@@ -81,7 +112,7 @@
     if (d.canceled || r.canceled) return 'canceled';
     if (d.paidAll || d.kind === 'rec') return 'paid';
     if (d.kind === 'os') return d.os && d.os.doneAt ? 'done' : 'working';
-    if (r.contractDone) return d.paidDeposit ? 'working' : 'deposit';
+    if (r.contractDone || r.noContract) return d.paidDeposit ? 'working' : 'deposit'; // [M2.8-3] "Pular contrato" = direto ao sinal
     if (r.schedAns && r.schedAns.ok) return 'sign';
     if (r.schedule) return 'scheduling';
     if (r.lastReply && r.lastReply.type === 'aceito' && r.lastReply.ver === r.v) return 'accepted';
@@ -96,7 +127,7 @@
   // ---------- telas ----------
   function nav(active) {
     var it = [['home', '#/', ICON.home, t('tab_home')], ['docs', '#/docs', ICON.docs, t('tab_docs')], ['clients', '#/clientes', ICON.users, t('tab_clients')], ['more', '#/mais', ICON.dots, t('tab_more')]];
-    return '<nav class="nav">' + it.map(function (x) { return '<a href="' + x[1] + '"' + (x[0] === active ? ' class="on"' : '') + '>' + x[2] + '<span>' + esc(x[3]) + '</span></a>'; }).join('') + '</nav>';
+    return '<nav class="nav">' + it.map(function (x) { return '<a href="' + x[1] + '"' + (x[0] === active ? ' class="on"' : '') + '>' + x[2] + (x[0] === 'home' ? '<b class="nav-n" hidden></b>' : '') + '<span>' + esc(x[3]) + '</span></a>'; }).join('') + '</nav>';
   }
   function adSlot() {
     var a = S.ads[S.adI % (S.ads.length || 1)];
@@ -108,6 +139,8 @@
   }
 
   // Início
+  // [M2.8-3] recibo sem orçamento/contrato: um toque no Início e em Documentos
+  var ICON_REC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
   function vHome() {
     if (!S.set.prof) return vOnboard();
     var now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
@@ -129,7 +162,7 @@
       '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(b.name || t('tagline')) + '</span></div></div>' +
       '<div class="top-r"><a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
       '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</a></div></header>' +
-      '<main class="scroll">' + draftBar() +
+      '<main class="scroll">' + pushCard() + draftBar() +
       '<section class="card big"><div class="row-b"><span class="mut">' + esc(t('to_receive')) + ' · ' + esc(monthName) + '</span><span class="mut sm">' + esc(t('n_docs', { n: toRecvN })) + '</span></div>' +
       '<span class="huge">' + brl(toRecv) + '</span>' +
       '<div class="stats"><div><span>' + esc(t('st_sent')) + '</span><b>' + sent.length + '</b></div><div><span>' + esc(t('st_approved')) + '</span><b>' + appr.length + (sent.length ? ' <i>' + Math.round(appr.length * 100 / sent.length) + '%</i>' : '') + '</b></div><div><span>' + esc(t('st_received')) + '</span><b>' + brl(recv).replace(',00', '') + '</b></div></div></section>' +
@@ -138,7 +171,8 @@
       }).join('') : '<p class="empty">' + esc(S.docs.length ? t('att_empty') : t('att_first')) + '</p>') + '</section>' +
       installTip() +
       '</main>' +
-      (profsOf().length > 1 ? '<button type="button" class="fab" data-act="newq">' + ICON.plus + esc(t('new_quote')) + '</button>' : '<a class="fab" href="#/novo">' + ICON.plus + esc(t('new_quote')) + '</a>') +
+      '<div class="fabs"><button type="button" class="fab-s" data-act="quickRec">' + ICON_REC + esc(t('quick_rec')) + '</button>' +
+      (profsOf().length > 1 ? '<button type="button" class="fab" data-act="newq">' + ICON.plus + esc(t('new_quote')) + '</button>' : '<a class="fab" href="#/novo">' + ICON.plus + esc(t('new_quote')) + '</a>') + '</div>' +
       adSlot() + nav('home');
   }
   function attention() {
@@ -165,7 +199,8 @@
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     if (!ios || standalone || S.set.iosTipDone) return '';
-    return '<section class="card tip"><div class="tip-art"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><rect x="4" y="11" width="16" height="10" rx="2"/></svg><span>→</span><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><p>' + esc(t('ios_tip')) + '</p><button class="x" data-act="iosdone" type="button">×</button></section>';
+    // [M2.8-5] + uma linha: no iPhone os avisos só chegam com o app na Tela de Início
+    return '<section class="card tip"><div class="tip-art"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><rect x="4" y="11" width="16" height="10" rx="2"/></svg><span>→</span><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><p>' + esc(t('ios_tip')) + '<br><b>' + esc(t('push_ios_reason')) + '</b></p><button class="x" data-act="iosdone" type="button">×</button></section>';
   }
 
   // primeiro uso: escolher profissão
@@ -326,7 +361,7 @@
     }).sort(function (a, b) { if (qn != null) { var x = parseInt(a.num, 10) === qn, y = parseInt(b.num, 10) === qn; if (x !== y) return x ? -1 : 1; } return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var today = new Date().setHours(0, 0, 0, 0), week = today - 6 * 86400000, groups = {};
     list.forEach(function (d) { var g = d.updatedAt >= today ? 'today' : d.updatedAt >= week ? 'week' : 'older'; (groups[g] = groups[g] || []).push(d); });
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_docs')) + '</h1>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_docs')) + '</h1><span class="grow"></span><button type="button" class="pill gray sm-p" data-act="quickRec">' + ICON_REC + esc(t('quick_rec')) + '</button>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
       '<div class="fchips" role="group">' + Object.keys(FILTERS).map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="' + (docFilter === k) + '">' + esc(t('f_' + k)) + '</button>'; }).join('') + '</div></header>' +
       '<main class="scroll">' + (list.length ? ['today', 'week', 'older'].filter(function (g) { return groups[g]; }).map(function (g) {
         return '<span class="grp">' + esc(t('g_' + g)) + '</span>' + groups[g].map(docItem).join('');
@@ -343,6 +378,7 @@
   function vResp(id) {
     var d = getDoc(id); if (!d) return go('#/docs');
     if (d.unread) { d.unread = false; saveDoc(d); }
+    inboxRead(d.id);
     var r = d.remote || {}, tt = totals(d), st = status(d), last = r.lastReply;
     var hist = (d.history || []).slice().sort(function (a, b) { return a.at - b.at; });
     var lineById = {}; (r.doc ? r.doc.lines : d.lines).forEach(function (l) { lineById[l.id] = l; });
@@ -392,6 +428,7 @@
       case 'cancel': return t('h_cancel');
       case 'deposit': return t('h_deposit');
       case 'paid': return t('h_paid');
+      case 'nocontract': return t('h_nocontract');
       default: return e.type;
     }
   }
@@ -406,7 +443,7 @@
       '<span class="mut sm">' + esc(t('duration')) + '</span><div class="chips" id="dur">' + [1, 2, 3, 5, 7, 15, 30].map(function (n) { return '<button type="button" class="chip-s' + ((s ? s.days : 1) === n ? ' on' : '') + '" data-days="' + n + '">' + esc(t('n_days', { n: n })) + '</button>'; }).join('') + '</div>' +
       '<span class="mut sm">' + esc(t('pay_rest')) + '</span><div class="chips" id="pay">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((s ? s.pay : 'pix') === k ? ' on' : '') + '" data-pay="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>' +
       '<label class="full">' + esc(t('sched_note')) + '<input id="sn" maxlength="300" value="' + esc((s && s.note) || '') + '"></label>' +
-      '<button type="button" class="btn" data-act="sendSchedule">' + esc(s ? t('send_new_date') : t('send_date')) + '</button></section>';
+      '<button type="button" class="btn" data-act="sendSchedule">' + esc(s ? t('send_new_date') : t('send_date')) + '</button>' + skipLink(d) + '</section>';
     return h;
   }
   // [M2.1] dia e hora por chips (próximos 8 dias + "Outra data" no calendário)
@@ -458,6 +495,17 @@
     return w.firstChild;
   }
   function closeSheet() { $$('.sheet-w').forEach(function (x) { x.remove(); }); }
+  /** [M2.8-1] confirmação na própria tela (o "voltar" do celular = Cancelar), no lugar do confirm() do navegador */
+  function ask(msg, okLabel, danger) {
+    return new Promise(function (res) {
+      var done = false;
+      sheet('<p class="ask-m">' + esc(msg).replace(/\n/g, '<br>') + '</p><div class="row"><button type="button" class="pill gray grow" id="ano">' + esc(t('cancel')) + '</button><button type="button" class="btn grow' + (danger ? ' danger' : '') + '" id="ayes">' + esc(okLabel || 'OK') + '</button></div>', function (el) {
+        el.parentNode.classList.add('ask-w');
+        el.addEventListener('click', function (e) { if (e.target.id === 'ayes' || e.target.id === 'ano') { done = true; var y = e.target.id === 'ayes'; closeSheet(); res(y); } });
+        new MutationObserver(function (m, o) { if (!el.parentNode.parentNode) { o.disconnect(); if (!done) res(false); } }).observe(document.body, { childList: true });
+      });
+    });
+  }
   function sheetHead(title) { return '<div class="sh-h"><b>' + esc(title) + '</b><button type="button" class="x" data-close>×</button></div>'; }
 
   // [M2.1-9] botão principal de cada folha: grande, largura toda, preso embaixo
@@ -638,8 +686,8 @@
         if (b) { type = b.dataset.ktype; $$('[data-ktype]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#kf', el).innerHTML = field(); bind(); $('#kv', el).focus(); return; }
         var sg = e.target.closest('[data-sug]'); if (sg) { $('#kv', el).value = sg.dataset.sug; check(); return; }
         if (e.target.id === 'usewa') { $('#kv', el).value = Inp.phoneText(wa); check(); return; }
-        if (e.target.id === 'paste') { (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(function (x) { $('#kv', el).value = x.trim(); check(); }, function () { $('#kv', el).focus(); toast(t('paste_manual')); }); return; }
-        if (e.target.id === 'ok') { var k = check(); if (!k) { $('#kv', el).focus(); return toast(t('need_pix')); } done(k); }
+        if (e.target.id === 'paste') { (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(function (x) { $('#kv', el).value = x.trim(); check(); }, function () { $('#kv', el).focus(); toast('warn', t('paste_manual')); }); return; }
+        if (e.target.id === 'ok') { var k = check(); if (!k) { $('#kv', el).focus(); return toast('warn', t('need_pix')); } done(k); }
       });
     });
   }
@@ -683,8 +731,8 @@
         if (e.target.id === 'ok') {
           keep2();
           if (!b.name) return $('#bn', el).focus();
-          if (!b.pix) return toast(t('need_pix'));
-          if (!b.city) return toast(t('pick_city'));
+          if (!b.pix) return toast('warn', t('need_pix'));
+          if (!b.city) return toast('warn', t('pick_city'));
           setv('biz', b).then(function () { B = null; closeSheet(); afterBiz(); if (after) after(); else route(); });
         }
       });
@@ -694,7 +742,7 @@
   function addPixFlow(d) {
     var b = biz();
     pixSheet(b.pix, b.wa, function (k) {
-      setv('biz', Object.assign({}, b, { pix: k })).then(function () { closeSheet(); afterBiz(); toast(t('pix_saved')); route(); });
+      setv('biz', Object.assign({}, b, { pix: k })).then(function () { closeSheet(); afterBiz(); toast('ok', t('pix_saved')); route(); });
     });
   }
   /** documentos já enviados recebem os dados novos do negócio no link (mesma versão — itens e valores não mudam) */
@@ -714,7 +762,7 @@
       g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
       URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg', 0.82));
     };
-    img.onerror = function () { toast(t('logo_error')); };
+    img.onerror = function () { toast('err', t('logo_error')); };
     img.src = url;
   }
 
@@ -753,22 +801,24 @@
   }
   function msgT(d, key, v) { return PdfDoc.fill(DT(docLang(d)).msg[key], v); }
   function send(d, ready) {
-    if (!bizReady()) { pendingSend = d.id; toast(t('biz_needed')); return go('#/negocio'); }
+    if (!bizReady()) { pendingSend = d.id; toast('warn', t('biz_needed')); return go('#/negocio'); }
     if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
     if (!ready) return docLangSheet(d, function (dd) { send(dd, true); }); // [M2.3-1] idioma + [M2.6] PDF opcional
     var withPdf = !!S.set.sendPdf;
     var w = withPdf ? null : window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
     var btn = $('[data-act=send]'); if (btn) { btn.disabled = true; btn.textContent = t('sending'); }
     var first = !d.sentAt;
-    upload(d).then(function (s) { return Api.link(s.t); }, function () { toast(t('send_offline')); return null; }).then(function (link) {
+    upload(d).then(function (s) { return Api.link(s.t); }, function (e) { if (navigator.onLine) fail(e); else toast('warn', t('send_offline')); return null; }).then(function (link) {
       var text = message(d, link), url = waLink(d.client.phone, text);
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
       else if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
       if (first) countCouponUse(d);
       return saveDoc(d).then(function () {
-        if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushAsked) { setv('pushAsked', true); setTimeout(pushAsk, 800); }
+        if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushCard) setv('pushCard', 'show'); // [M2.8-5] cartão "Quer ser avisado…?"
         route();
+        var v = d.server && d.server.v > 1 ? d.server.v : 0;
+        toast('ok', t(v ? 't_sent_v' : 't_sent', { k: t('k_' + d.kind), n: d.num, c: d.client.nick, v: v }));
       });
     });
   }
@@ -776,7 +826,7 @@
   function sendWithPdf(d, text, url) {
     var f = pdfBlob(d), file = new File([f.blob], f.name, { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text: text }).catch(function () {});
-    saveBlob(f.blob, f.name);
+    saveBlob(f.blob, f.name); toast('ok', t('t_pdf_saved', { f: f.name }));
     var w = window.open(url, '_blank'); if (!w) location.href = url;
   }
   function saveBlob(blob, name) {
@@ -789,13 +839,14 @@
     return { blob: pdf.output('blob'), name: PdfDoc.fileName(p, kind === 'contract' ? 'contrato' : null) };
   }
   function sharePdf(d, kind) {
-    if (!bizReady()) { pendingSend = null; toast(t('biz_needed')); return go('#/negocio'); }
+    if (!bizReady()) { pendingSend = null; toast('warn', t('biz_needed')); return go('#/negocio'); }
     if (!window.jspdf || !PdfDoc.__fontOk) { return PdfDoc.ready(docLang(d)).then(function () { PdfDoc.__fontOk = true; sharePdf(d, kind); }, function () { PdfDoc.__fontOk = true; sharePdf(d, kind); }); }
     PdfDoc.__fontOk = false;
     var f = pdfBlob(d, kind), file = new File([f.blob], f.name, { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: f.name, text: d.server ? Api.link(d.server.t) : undefined }).catch(function () {});
+      navigator.share({ files: [file], title: f.name, text: d.server ? Api.link(d.server.t) : undefined }).then(function () { toast('ok', t('t_pdf_shared')); }, function () {});
     } else {
+      toast('ok', t('t_pdf_saved', { f: f.name }));
       var a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
     }
@@ -818,32 +869,94 @@
           addHist(d, e.type, e.data, e.ver, e.at);
           d.lastEventAt = Math.max(d.lastEventAt || 0, e.at);
           if (e.type === 'view') d.viewedV = Math.max(d.viewedV || 0, e.ver);
-          if (['reply', 'sched_ans', 'sign'].indexOf(e.type) >= 0 && !(e.type === 'sign' && e.data && e.data.role === 'owner')) { d.unread = true; news.push(d.client.nick + ': ' + histText(e)); }
+          if (OrcaEv.isNews(e)) { if (e.type !== 'view') d.unread = true; if (inboxAdd(d, e)) news.push({ d: d, e: e }); }
         });
         saveDoc(d);
       });
-      if (news.length && !quiet) toast(news[news.length - 1]);
-      if (news.length || !quiet) rerenderSoft();
+      if (news.length) inboxSave();
+      // [M2.8-4] app aberto: a novidade aparece embaixo; tocar abre o documento
+      // o mais importante primeiro (assinatura > resposta > data > abriu), depois o mais novo
+      var PRI = { sign: 4, reply: 3, sched_ans: 2, view: 1 };
+      news.sort(function (a, b) { return (PRI[a.e.type] || 0) - (PRI[b.e.type] || 0) || a.e.at - b.e.at; });
+      if (news.length && quiet !== true) { var nw = news[news.length - 1]; toast('info', evText(nw.d, nw.e), { go: function () { go('#/r/' + nw.d.id); }, ms: 5000 }); }
+      if (news.length || quiet === false || quiet === undefined) rerenderSoft(); else bellPaint();
     }).catch(function () {}).then(function () { syncing = false; });
   }
-  function rerenderSoft() { if (!$('.sheet-w') && !/^#\/(novo|editar)/.test(location.hash) && !document.activeElement.matches('input,textarea')) route(); }
+  function rerenderSoft() { if (!$('.sheet-w') && !/^#\/(novo|editar)/.test(location.hash) && !document.activeElement.matches('input,textarea')) route(window.scrollY); else bellPaint(); } // mesma posição da rolagem
 
-  // ---------- notificações ----------
-  function pushAsk() {
-    sheet(sheetHead(t('push_title')) + '<p>' + esc(t('push_sub')) + '</p><div class="row"><button type="button" class="pill gray" data-close>' + esc(t('not_now')) + '</button><button type="button" class="btn grow" id="ok">' + esc(t('turn_on')) + '</button></div>', function (el) {
-      el.addEventListener('click', function (e) { if (e.target.id === 'ok') { closeSheet(); pushOn(); } });
+  // ---------- [M2.8-5] sino (avisos), número no ícone do app ----------
+  // Lista no aparelho (kv "inbox"): { id, did, type, data, at, read }. O service worker também grava aqui quando chega
+  // uma notificação com o app fechado — o app não repete o aviso do que já está na lista.
+  function inbox() { return S.set.inbox || []; }
+  function evText(d, e) { return OrcaEv.text(lang, e, { nick: d.client.nick, num: d.num, kind: d.kind }, e.type === 'sign' && d.remote && d.remote.signs && d.remote.signs.owner && d.remote.signs.client); }
+  function inboxAdd(d, e) {
+    var id = d.id + ':' + e.type + ':' + e.at, l = inbox();
+    if (l.some(function (x) { return x.id === id; })) return false;
+    l.unshift({ id: id, did: d.id, type: e.type, data: e.data || null, at: e.at, read: false });
+    S.set.inbox = l.slice(0, 100); return true;
+  }
+  function inboxSave() { return setv('inbox', inbox()).then(bellPaint); }
+  function unreadN() { return inbox().filter(function (x) { return !x.read && getDoc(x.did); }).length; }
+  function inboxRead(did) {
+    var ch = false; inbox().forEach(function (x) { if (!x.read && (!did || x.did === did)) { x.read = true; ch = true; } });
+    if (ch) inboxSave();
+  }
+  function bellPaint() {
+    var n = unreadN(), txt = n > 99 ? '99+' : String(n);
+    $$('.bell-n,.nav-n').forEach(function (x) { x.textContent = txt; x.hidden = !n; });
+    var b = $('.bell'); if (b) b.setAttribute('aria-label', t('avisos') + (n ? ' (' + n + ')' : ''));
+    try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* sem Badging API */ }
+  }
+  /** sino no canto de cima à direita de toda tela (posto depois de desenhar a tela) */
+  function bellMount() {
+    var hd = app.querySelector('header'); if (!hd || hd.querySelector('.bell') || !S.set.prof) return;
+    var tg = hd.classList.contains('hd') ? (hd.querySelector('.row-b') || hd) : hd.classList.contains('top') ? (hd.lastElementChild || hd) : hd;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'bell'; b.dataset.act = 'bell';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 1.8H4.4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.3a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><b class="bell-n" hidden></b>';
+    if (tg === hd && hd.classList.contains('top')) hd.appendChild(b); else tg.appendChild(b);
+    bellPaint();
+  }
+  function bellSheet() {
+    var l = inbox().filter(function (x) { return getDoc(x.did); }).slice(0, 50);
+    sheet(sheetHead(t('avisos')) + (l.length ? '<button type="button" class="link" id="allread">' + esc(t('mark_all_read')) + '</button><div class="list">' + l.map(function (x) {
+      var d = getDoc(x.did);
+      return '<button type="button" class="li av-i' + (x.read ? '' : ' new') + '" data-av="' + esc(x.id) + '"><span><b>' + esc(evText(d, x)) + '</b><small>' + esc(t('k_' + d.kind) + ' nº ' + d.num + ' · ' + ago(x.at)) + '</small></span>' + (x.read ? '' : '<i class="dot"></i>') + '</button>';
+    }).join('') + '</div>' : '<p class="empty">' + esc(t('no_avisos')) + '</p>') + pushRow(), function (el) {
+      el.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-av]');
+        if (a) { var x = inbox().find(function (y) { return y.id === a.dataset.av; }); closeSheet(); if (x) { inboxRead(x.did); go('#/r/' + x.did); } return; }
+        if (e.target.id === 'allread') { inboxRead(); closeSheet(); toast('ok', t('t_all_read')); }
+      });
     });
   }
+  /** linha "Avisos desligados — ativar" (sino, Mais, Meu negócio) */
+  function pushRow() {
+    if (!('PushManager' in window)) return '<p class="mut sm push-row">' + esc(t('push_ios_hint')) + '</p>';
+    if (S.set.pushOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') return '<div class="push-row on"><span>' + esc(t('push_on_row')) + '</span><button type="button" class="pill gray" data-act="pushTest">' + esc(t('push_test')) + '</button></div>';
+    return '<div class="push-row"><span>' + esc(t('push_off_row')) + '</span><button type="button" class="pill" data-act="pushOn">' + esc(t('push_activate')) + '</button></div>';
+  }
+  /** cartão grande depois do 1º envio: "Quer ser avisado quando o cliente responder?" (o pedido do navegador só depois do toque) */
+  function pushCard() {
+    if (S.set.pushCard !== 'show' || S.set.pushOn || !('PushManager' in window)) return '';
+    return '<section class="card push-card"><b>' + esc(t('push_card_t')) + '</b><p class="mut sm">' + esc(t('push_sub')) + '</p><div class="row"><button type="button" class="pill gray" data-act="pushLater">' + esc(t('not_now')) + '</button><button type="button" class="btn grow" data-act="pushOn">' + esc(t('push_activate')) + '</button></div></section>';
+  }
+
+  // ---------- notificações ----------
   function b64u(s) { var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   function pushOn() {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return toast(t('push_unsupported'));
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return toast('warn', t('push_unsupported'));
     Notification.requestPermission().then(function (p) {
-      if (p !== 'granted') { toast(t('push_denied')); return; }
+      if (p !== 'granted') { setv('pushCard', 'no'); route(); toast('warn', t('push_denied')); return; }
       return Promise.all([navigator.serviceWorker.ready, Api.pushKey()]).then(function (x) {
         if (!x[1].key) throw new Error('nokey');
         return x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(x[1].key) });
-      }).then(function (sub) { return Api.pushSub(device(), sub.toJSON()); }).then(function () { setv('pushOn', true); toast(t('push_ok')); route(); });
-    }).catch(function () { toast(t('push_error')); });
+      }).then(function (sub) { return Api.pushSub(device(), sub.toJSON()); }).then(function () { setv('pushOn', true); setv('pushCard', 'done'); route(); toast('ok', t('push_ok')); });
+    }).catch(function (e) { fail(e, pushOn); });
+  }
+  /** [M2.8-5] "Testar aviso": o servidor manda um aviso para este celular agora (mostra se o caminho todo funciona) */
+  function pushTest() {
+    setv('ptestAt', Date.now()); // o service worker mostra "Aviso de teste" em vez de "Novidade"
+    Api.pushTest(device()).then(function (r) { toast(r.ok ? 'ok' : 'err', r.ok ? t('push_test_sent') : t('push_test_bad', { s: r.status || '?' }), r.ok ? {} : { retry: pushTest }); }, function (e) { fail(e, pushTest); });
   }
 
   // ---------- assinatura (dedo) ----------
@@ -870,7 +983,7 @@
   // ao escolher a foto do logo o Android pode recarregar a aba, e o que estava digitado na folha se perdia.
   function setBiz(patch) {
     var nb = Object.assign({}, biz(), patch);
-    return setv('biz', nb).then(function () { flashSaved(); afterBiz(); });
+    return setv('biz', nb).then(function () { flashSaved(); afterBiz(); toast('ok', t('logo' in patch ? (patch.logo ? 't_logo' : 't_logo_off') : 'saved')); });
   }
   function flashSaved() { var e = $('#savedTag'); if (e) { e.classList.add('on'); clearTimeout(flashSaved.h); flashSaved.h = setTimeout(function () { e.classList.remove('on'); }, 1400); } }
   function profsOf() { var p = S.set.profs && S.set.profs.length ? S.set.profs : (S.set.prof ? [S.set.prof] : []); return p.filter(profOf); }
@@ -894,7 +1007,7 @@
       '<section class="card"><div class="row-b"><h2>' + esc(t('coupons')) + '</h2><button type="button" class="pill teal" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button></div>' +
       (cps.length ? cps.map(function (c) { return '<div class="cp-row"><div class="cp-main" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div><div class="row"><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button><a class="pill teal" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t('cp_share', { c: c.code, v: couponText(c), b: biz().name || 'OrçaPix' })) + '">' + ICON.wa + 'WhatsApp</a></div></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
       '<section class="card rows">' +
-      '<div class="r" data-more="push"><span>' + esc(t('m_push')) + '</span><b class="mut">' + esc(S.set.pushOn ? t('on') : t('off')) + ' ›</b></div>' +
+      '<div class="r r-push">' + pushRow() + '</div>' +
       '<div class="r" data-more="backup"><span>' + esc(t('m_backup')) + '</span><b class="mut">' + esc(t('m_backup_sub')) + ' ›</b></div>' +
       '<div class="r" data-more="restore"><span>' + esc(t('m_restore')) + '</span><b class="mut">' + esc(t('m_restore_sub')) + ' ›</b></div></section>' +
       '<p class="mut sm center">' + esc(t('m_device_note')) + '</p><input type="file" id="restoreFile" accept="application/json,.json" hidden></main>' +
@@ -917,7 +1030,7 @@
     if (e.target.closest('#lgx')) return setBiz({ logo: null }).then(route);
     if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); });
     if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
-    var cc = e.target.closest('[data-cpcopy]'); if (cc) return (navigator.clipboard ? navigator.clipboard.writeText(cc.dataset.cpcopy) : Promise.reject()).then(function () { toast(t('copied')); }, function () { toast(cc.dataset.cpcopy); });
+    var cc = e.target.closest('[data-cpcopy]'); if (cc) return (navigator.clipboard ? navigator.clipboard.writeText(cc.dataset.cpcopy) : Promise.reject()).then(function () { toast('ok', t('copied')); }, function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
     if (e.target.closest('[data-act=addProf]')) return addProfSheet(function (id) { addProf(id); route(); });
     var rp = e.target.closest('[data-rmprof]'); if (rp) { var ps2 = profsOf().filter(function (x) { return x !== rp.dataset.rmprof; }); setv('profs', ps2); if (ps2.indexOf(S.set.prof) < 0) setv('prof', ps2[0]); return route(); }
     var bp = e.target.closest('[data-bprof]');
@@ -967,13 +1080,13 @@
           if ((k = e.target.closest('[data-cpv]'))) { x.value = +k.dataset.cpv; return open(); }
           if ((k = e.target.closest('[data-cpu]'))) { x.until = k.dataset.cpu; return open(); }
           if ((k = e.target.closest('[data-cpm]'))) { x.max = +k.dataset.cpm; return open(); }
-          if (e.target.id === 'cdel') { if (!confirm(t('cp_del_confirm'))) return; setv('coupons', (S.set.coupons || []).filter(function (y) { return y.id !== x.id; })).then(function () { closeSheet(); route(); }); return; }
+          if (e.target.id === 'cdel') { ask(t('cp_del_confirm'), t('delete'), true).then(function (y) { if (y) setv('coupons', (S.set.coupons || []).filter(function (z) { return z.id !== x.id; })).then(function () { route(); toast('ok', t('t_cp_del', { c: x.code })); }); }); return; }
           if (e.target.id === 'ok') {
-            if (!x.code || !(x.value > 0)) return toast(t('cp_need'));
+            if (!x.code || !(x.value > 0)) return toast('warn', t('cp_need'));
             if ($('#coff', el)) x.off = $('#coff', el).checked;
             var list = (S.set.coupons || []).filter(function (y) { return y.id !== x.id; });
-            if (list.some(function (y) { return y.code === x.code; })) return toast(t('cp_dup'));
-            list.unshift(x); setv('coupons', list).then(function () { closeSheet(); route(); });
+            if (list.some(function (y) { return y.code === x.code; })) return toast('warn', t('cp_dup'));
+            list.unshift(x); setv('coupons', list).then(function () { closeSheet(); route(); toast('ok', t('t_cp_saved', { c: x.code })); });
           }
         });
       });
@@ -988,7 +1101,7 @@
       (list.length ? '<span class="mut sm">' + esc(t('my_coupons')) + '</span><div class="chips">' + list.map(function (c) { return '<button type="button" class="chip-s' + (E.coupon && E.coupon.code === c.code ? ' on' : '') + '" data-usecp="' + c.id + '">' + esc(c.code) + ' · ' + esc(couponText(c)) + '</button>'; }).join('') + '</div>' : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') +
       '<label>' + esc(t('cp_client_code')) + '<input id="ccode" maxlength="20" autocapitalize="characters" placeholder="EX.: ORCA7K2M" data-nofocus="1"></label><div class="hint" id="cch"></div>' +
       sheetFoot(t('apply'), E.coupon ? '<button type="button" class="pill gray" id="crm">' + esc(t('remove')) + '</button>' : ''), function (el) {
-      function use(c) { E.coupon = { code: c.code, type: c.type, value: c.value }; closeSheet(); vEdit(E.id); toast(t('cp_applied', { c: c.code })); }
+      function use(c) { E.coupon = { code: c.code, type: c.type, value: c.value }; closeSheet(); vEdit(E.id); toast('ok', t('cp_applied', { c: c.code })); }
       el.addEventListener('click', function (e) {
         var u = e.target.closest('[data-usecp]'); if (u) return use((S.set.coupons || []).find(function (c) { return c.id === u.dataset.usecp; }));
         if (e.target.id === 'crm') { E.coupon = null; closeSheet(); return vEdit(E.id); }
@@ -1070,7 +1183,7 @@
           if (!c.nick) return $('#nc', el).focus();
           if ($('#np', el).value && !c.phone) { phoneHint($('#nph', el), $('#np', el).value); return $('#np', el).focus(); }
           if (!cdataRead(el)) return;
-          saveClients([c]).then(function () { closeSheet(); toast(t('client_saved')); route(); });
+          saveClients([c]).then(function () { closeSheet(); toast('ok', t('client_saved')); route(); });
         }
       });
     });
@@ -1083,13 +1196,13 @@
       '<button type="button" class="imp" id="impS"><b>3 · ' + esc(t('import_csv')) + '</b><span>' + esc(t('import_csv_sub')) + '</span></button>' +
       '<button type="button" class="link" id="impT">' + esc(t('import_template')) + '</button>' +
       '<input type="file" id="fv" accept=".vcf,text/vcard,text/x-vcard" hidden><input type="file" id="fs" accept=".csv,text/csv,text/plain" hidden>', function (el) {
-      function done(r, skipped) { closeSheet(); toast(t('import_done', { a: r.added, m: r.merged, s: skipped || 0 })); route(); }
+      function done(r, skipped) { closeSheet(); toast('ok', t('import_done', { a: r.added, m: r.merged, s: skipped || 0 })); route(); }
       el.addEventListener('click', function (e) {
         if (e.target.closest('#impC')) navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (rs) {
           var list = [], skip = 0;
           (rs || []).forEach(function (r) { var n = r.name && r.name[0], p = Inp.contactPhones(r.tel)[0]; if (n) list.push({ nick: n, phone: p || '' }); else skip++; });
           return saveClients(list).then(function (r) { done(r, skip); });
-        }).catch(function () {});
+        }).catch(function (x) { if (x && x.name !== 'AbortError' && x.name !== 'InvalidStateError') toast('err', t('import_fail')); });
         if (e.target.closest('#impV')) $('#fv', el).click();
         if (e.target.closest('#impS')) $('#fs', el).click();
         if (e.target.id === 'impT') {
@@ -1257,7 +1370,7 @@
   // [M2.3-6] contato com vários números: escolher (celular em cima)
   function pickContactPhone(r, cb) {
     var list = Inp.contactPhones((r && r.tel) || []);
-    if (!list.length) return toast(t('no_br_phone'));
+    if (!list.length) return toast('warn', t('no_br_phone'));
     if (list.length === 1) return cb(list[0]);
     var w = document.createElement('div'); w.className = 'sheet-w on pick-ph';
     w.innerHTML = '<div class="sheet"><div class="sh-h"><b>' + esc(t('pick_number')) + '</b><button type="button" class="x" data-x>×</button></div><div class="list">' + list.map(function (p) {
@@ -1297,7 +1410,7 @@
   function addProf(id) {
     var ps = profsOf().filter(function (x) { return x !== id; }).concat([id]);
     setv('profs', ps); if (!S.set.prof) setv('prof', id);
-    var p = profOf(id); toast(t(p && p.items.length ? 'prof_added' : 'prof_added_empty', { p: nm(p) }));
+    var p = profOf(id); toast('ok', t(p && p.items.length ? 'prof_added' : 'prof_added_empty', { p: nm(p) }));
   }
   /** novo orçamento com 2+ profissões: primeiro escolhe a profissão */
   function vProfStep() {
@@ -1381,7 +1494,7 @@
       initPad($('#opad', el));
       el.addEventListener('click', function (e) {
         if (e.target.id === 'oclr') { var c = $('#opad', el); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.empty = '1'; }
-        if (e.target.id === 'ok') { var s = padData($('#opad', el)); if (!s) return toast(t('sign_first')); E.os.sig = s; E.os.doneAt = Date.now(); closeSheet(); vEdit(E.id); toast(t('os_done', { d: ddmm(Date.now()) })); }
+        if (e.target.id === 'ok') { var s = padData($('#opad', el)); if (!s) return toast('warn', t('sign_first')); E.os.sig = s; E.os.doneAt = Date.now(); closeSheet(); vEdit(E.id); toast('ok', t('os_done', { d: ddmm(Date.now()) })); }
       });
     });
   }
@@ -1398,7 +1511,7 @@
     return kitReady;
   }
   function vMore() {
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><div id="dkMais"></div></main>' + adSlot() + nav('more');
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><section class="card">' + pushRow() + '</section><div id="dkMais"></div></main>' + adSlot() + nav('more');
     if (!kitInit()) { setTimeout(function () { if (/^#\/mais/.test(location.hash) && window.DuriupKit) vMore(); }, 400); return; }
     var L5 = function (k) { var o = {}; ['pt', 'es', 'en', 'ko', 'zh'].forEach(function (l) { o[l] = (I18N[l] && I18N[l][k]) || I18N.pt[k]; }); return o; };
     DuriupKit.mountMais({
@@ -1423,16 +1536,51 @@
   var navProg = false, navStack = [], scrollMem = {};
   function curHash() { return location.hash || '#/'; }
   function sheetOpen() { return document.querySelector('.sheet-w') || document.querySelector('.dk-ov'); }
-  function closeAnySheet() { closeSheet(); $$('.dk-ov').forEach(function (x) { x.remove(); }); }
+  function closeAnySheet() { closeSheet(); $$('.dk-ov,.dk-ios').forEach(function (x) { x.remove(); }); }
+
+  // [M2.8-1] Antes: folha/janela aberta não deixava passo no histórico — no Início (ou logo após abrir o app) o "voltar"
+  // do celular saía do app. Agora TODA camada que entra no <body> (.sheet-w do sheet(), escolha de profissão, janelas
+  // do kit .dk-ov/.dk-ios) ganha um passo próprio, sozinha (MutationObserver) — não dá para esquecer numa tela nova.
+  // Voltar = fecha só a camada de cima. Sair só no Início sem nada aberto, e com "Toque de novo para sair".
+  var LAYER_SEL = '.sheet-w,.dk-ov,.dk-ios';
+  function layers() { return $$(LAYER_SEL).filter(function (x) { return x.parentNode === document.body; }); }
+  function hDepth() { return (history.state && history.state.ld) || 0; }
+  var hBusy = 0, lastHash = '#/';
+  function layerSync() {
+    if (hBusy) return;
+    var n = layers().length, d = hDepth();
+    if (n > d) { for (var i = d + 1; i <= n; i++) history.pushState({ ld: i }, '', location.href); }
+    else if (n < d) { hBusy++; history.go(n - d); } // camada fechada por botão/toque fora: tira os passos dela
+  }
+  new MutationObserver(function () { clearTimeout(layerSync.h); layerSync.h = setTimeout(layerSync, 0); }).observe(document.body, { childList: true });
+  function homeArm() { if (history.state && history.state.base) history.pushState({ home: 1 }, '', '#/'); }
+  window.addEventListener('popstate', function (e) {
+    if (hBusy) { hBusy--; if (!hBusy) layerSync(); return; }
+    var s = e.state || {}, ls = layers();
+    if (s.base) { // chegou ao fundo
+      if (lastHash !== '#/' || ls.length) { homeArm(); return; } // veio de outra tela: só arma de novo
+      toast('info', t('exit_again'), { ms: 2000 });
+      clearTimeout(homeArm.h); homeArm.h = setTimeout(homeArm, 2000);
+      document.addEventListener('pointerdown', homeArm, { once: true, capture: true });
+      return;
+    }
+    var d = s.ld || 0;
+    if (ls.length > d) { ls.slice(d).reverse().forEach(function (x) { x.remove(); }); }
+    else if (ls.length < d) layerSync();
+  });
   function navInit() {
     var h = curHash();
-    if (h !== '#/') { history.replaceState(null, '', '#/'); history.pushState(null, '', h); navStack = ['#/', h]; }
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* [M2.8] o navegador rolava de novo depois de nós (lista voltava noutra posição) */ }
+    history.replaceState({ base: 1 }, '', '#/'); history.pushState({ home: 1 }, '', '#/');
+    if (h !== '#/') { history.pushState(null, '', h); navStack = ['#/', h]; }
     else navStack = ['#/'];
   }
   window.addEventListener('hashchange', function (e) {
     var oldH = '#' + (e.oldURL.split('#')[1] || '/'), h = curHash();
-    if (!navProg && sheetOpen()) { closeAnySheet(); if (oldH !== '#/?p') history.pushState(null, '', oldH); return; } // voltar com folha aberta
+    if (!navProg && sheetOpen()) { closeAnySheet(); history.pushState(null, '', oldH); return; } // (endereço trocado à mão com folha aberta)
     scrollMem[oldH] = window.scrollY;
+    var em = oldH.match(/^#\/editar\/(\w+)/), dd = em && !/^#\/editar\//.test(h) && getDoc(em[1]);
+    if (dd && dd.isNew && (dd.lines.length || dd.client.nick)) toast('ok', t('t_draft', { n: dd.num })); // [M2.8-4]
     var back = !navProg;
     if (back) { if (navStack.length > 1 && navStack[navStack.length - 2] === h) navStack.pop(); else navStack = navStack.slice(0, -1).concat([h]); }
     else navStack.push(h);
@@ -1532,11 +1680,15 @@
     if (k === 'dup') {
       var n = copy(d); n.id = rid(12); n.num = nextNum(); n.createdAt = Date.now(); n.history = []; n.client = { nick: '', phone: '' };
       ['server', 'remote', 'sentAt', 'dirty', 'unread', 'viewedV', 'lastEventAt', 'paidAll', 'paidDeposit', 'canceled', 'gone', 'saved', 'numTaken', 'langOk', 'couponCounted', 'askedPhone'].forEach(function (x) { delete n[x]; });
-      n.isNew = true; n.draft = true; E = n; return go('#/editar/' + n.id);
+      n.isNew = true; n.draft = true; E = n; go('#/editar/' + n.id); return toast('ok', t('t_dup', { n: n.num }));
     }
     if (k === 'del') {
       var sent = !!d.server && !d.canceled;
-      if (!confirm(t('d_delete_confirm', { n: d.num }) + (sent ? '\n\n' + t('d_delete_sent') : ''))) return;
+      return ask(t('d_delete_confirm', { n: d.num }) + (sent ? '\n\n' + t('d_delete_sent') : ''), t('delete'), true).then(function (y) { if (y) delDoc(d, sent); });
+    }
+  }
+  function delDoc(d, sent) {
+    {
       var keep = copy(d);
       DB.del('docs', d.id).then(function () {
         S.docs = S.docs.filter(function (x) { return x.id !== d.id; });
@@ -1578,11 +1730,11 @@
     var w = document.createElement('div'); w.className = 'sheet-w pop-w';
     w.innerHTML = '<div class="pop" role="dialog" aria-label="' + esc(t('which_prof_q')) + '"><b class="pop-t">' + esc(t('which_prof_q')) + '</b><div class="pop-chips">' +
       profsOf().map(function (x) { return '<button type="button" class="pop-chip" data-np="' + esc(x) + '"><span class="pi">' + profIcon(x) + '</span><span>' + esc(nm(profOf(x))) + '</span></button>'; }).join('') + '</div></div>';
-    history.pushState(null, '', '#/?p'); // um passo no histórico: o "voltar" do celular só fecha a escolha
+    // passo no histórico: automático (camada) — o "voltar" do celular só fecha a escolha
     w.addEventListener('click', function (e) {
       var c = e.target.closest('[data-np]');
-      if (c) { w.remove(); history.replaceState(null, '', '#/'); return go('#/novo?prof=' + c.dataset.np); }
-      if (e.target === w) { w.remove(); history.back(); }
+      if (c) { w.remove(); return go('#/novo?prof=' + c.dataset.np); }
+      if (e.target === w) w.remove();
     });
     document.body.appendChild(w);
   }
@@ -1669,20 +1821,21 @@
   var drawSig = false;
   function stepsBar(d) {
     var r = d.remote || {}, st = status(d);
-    var done = [true, !!(r.schedAns && r.schedAns.ok), !!r.contractDone, !!d.paidDeposit || (r.contractDone && !totals(d).deposit)];
+    var nc = !!r.noContract, done = [true, !!(r.schedAns && r.schedAns.ok) || nc, !!r.contractDone || nc, !!d.paidDeposit || ((r.contractDone || nc) && !totals(d).deposit)];
     var cur = done.indexOf(false);
     return '<ol class="steps">' + ['step_quote', 'step_date', 'step_contract', 'step_deposit'].map(function (k, i) {
+      if (nc && i === 2) return '<li class="skip"><span></span>' + esc(t('no_contract')) + '</li>';
       return '<li class="' + (done[i] ? 'done' : i === cur ? 'on' : '') + '"><span></span>' + (done[i] ? '✓ ' : '') + esc(t(k)) + '</li>';
     }).join('') + '</ol>';
   }
   function contractBlock(d) {
-    var r = d.remote || {}, sg = r.signs || {}, tt = totals(d), both = !!r.contractDone, my = S.set.ownerSig;
-    var h = '<section class="card"><div class="row-b"><h2>' + esc(t('contract')) + '</h2><button type="button" class="link" data-act="readContract">' + esc(t('read_contract')) + '</button></div>' +
-      '<p class="mut">' + esc(t('date_agreed', { d: Contract.fmtDate(r.schedule.start), n: r.schedule.days })) + '</p>';
-    if (both) {
-      h += '<p class="ok-big">✓ ' + esc(t('both_signed')) + '</p>';
+    var r = d.remote || {}, sg = r.signs || {}, tt = totals(d), both = !!r.contractDone, my = S.set.ownerSig, nc = !!r.noContract && !both;
+    var h = '<section class="card"><div class="row-b"><h2>' + esc(nc ? t('no_contract') : t('contract')) + '</h2>' + (nc ? '' : '<button type="button" class="link" data-act="readContract">' + esc(t('read_contract')) + '</button>') + '</div>' +
+      (r.schedule ? '<p class="mut">' + esc(t('date_agreed', { d: Contract.fmtDate(r.schedule.start), n: r.schedule.days })) + '</p>' : '');
+    if (both || nc) {
+      h += nc ? '<p class="mut sm">' + esc(t('no_contract_sub')) + '</p>' : '<p class="ok-big">✓ ' + esc(t('both_signed')) + '</p>';
       if (!d.paidDeposit && tt.deposit > 0) h += '<button type="button" class="btn wa big-b" data-act="chargeDeposit">' + ICON.wa + esc(t('send_deposit', { v: brl(tt.deposit) })) + '</button><button type="button" class="pill gray" data-act="depositPaid">' + esc(t('mark_received')) + '</button>';
-      h += '<button type="button" class="btn ghost big-b" data-act="contractPdf">' + esc(t('see_contract_pdf')) + '</button>';
+      if (!nc) h += '<button type="button" class="btn ghost big-b" data-act="contractPdf">' + esc(t('see_contract_pdf')) + '</button>';
       h += '<div class="row"><button type="button" class="btn ghost grow" data-act="chargeRest">' + esc(t('charge_rest', { v: brl(d.paidDeposit ? tt.balance : tt.total) })) + '</button><button type="button" class="pill gray" data-act="allPaid">' + esc(t('mark_paid')) + '</button></div>';
       return h + '</section>';
     }
@@ -1698,19 +1851,34 @@
         '<label class="check big"><input type="checkbox" id="savesig" checked> ' + esc(t('save_sig_next')) + '</label>' +
         '<div class="row"><button type="button" class="pill gray" data-act="clearPad">' + esc(t('clear')) + '</button><button type="button" class="btn grow" data-act="ownerSign">' + esc(t('sign_contract')) + '</button></div>';
     }
-    return h + '</section>';
+    return h + skipLink(d) + '</section>';
+  }
+  // [M2.8-3] trabalho pequeno: sem contrato, direto ao Pix do sinal / recibo (o cliente vê "Sem contrato"). Padrão continua com contrato.
+  function skipLink(d) {
+    var r = d.remote || {};
+    if (r.contractDone || r.noContract || (r.signs && (r.signs.client || r.signs.owner))) return '';
+    return '<button type="button" class="link skip-c" data-act="skipContract">' + esc(t('skip_contract')) + '</button>';
+  }
+  function skipContract(d) {
+    ask(t('skip_contract_q'), t('skip_contract_ok')).then(function (y) {
+      if (!y) return;
+      (function run() {
+        Api.skipContract(d.server.t, d.server.k).then(function (res) { d.remote = res.state; addHist(d, 'nocontract'); return saveDoc(d); })
+          .then(function () { route(); toast('ok', t('t_skipped')); }, function (e) { fail(e, run); });
+      })();
+    });
   }
   function ownerSign(d, saved) {
     var sig = saved ? S.set.ownerSig : padData($('#pad'));
-    if (!sig) return toast(t('sign_first'));
+    if (!sig) return toast('warn', t('sign_first'));
     if (!saved && $('#savesig') && $('#savesig').checked) setv('ownerSig', sig);
     var btn = $('[data-act=ownerSign],[data-act=signSaved]'); if (btn) btn.disabled = true;
     Api.ownerSign(d.server.t, d.server.k, sig).then(function (res) {
       if (res && res.state) d.remote = res.state;
       addHist(d, 'sign', { role: 'owner' }, d.server.v);
       drawSig = false;
-      return saveDoc(d).then(function () { toast(t('signed_ok')); route(); sync(true); });
-    }, function (e) { if (btn) btn.disabled = false; toast(e.code === 'no_schedule' ? t('need_date_first') : t('net_error')); });
+      return saveDoc(d).then(function () { toast('ok', t('signed_ok')); route(); sync(true); });
+    }, function (e) { if (btn) btn.disabled = false; (e.code === 'no_schedule' ? toast('warn', t('need_date_first')) : fail(e)); });
   }
   function remindSign(d) {
     window.open(waLink(d.client.phone, msgT(d, 'remind', { n: d.client.nick, num: d.num }) + '\n' + Api.link(d.server.t)), '_blank');
@@ -1721,7 +1889,7 @@
       initPad($('#spad', el));
       el.addEventListener('click', function (e) {
         if (e.target.id === 'sclr') { var c = $('#spad', el); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.empty = '1'; }
-        if (e.target.id === 'ok') { var s = padData($('#spad', el)); if (!s) return toast(t('sign_first')); setv('ownerSig', s).then(function () { closeSheet(); toast(t('sig_saved')); route(); }); }
+        if (e.target.id === 'ok') { var s = padData($('#spad', el)); if (!s) return toast('warn', t('sign_first')); setv('ownerSig', s).then(function () { closeSheet(); toast('ok', t('sig_saved')); route(); }); }
       });
     });
   }
@@ -1736,7 +1904,7 @@
   function go(h) { closeAnySheet(); if (location.hash === h) route(); else { navProg = true; location.hash = h; } }
   function route(scrollY) {
     if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
-    closeSheet();
+    closeSheet(); lastHash = curHash();
     var h = location.hash || '#/', m;
     if (!S.set.prof && h.indexOf('#/mais') !== 0 && h.indexOf('#/negocio') !== 0) return vOnboard();
     if (h === '#/' || h === '') vHome();
@@ -1762,6 +1930,7 @@
     else vHome();
     if (/^#\/(novo|editar)/.test(h)) bindKindCard();
     var i = $('#pad'); if (i) initPad(i);
+    bellMount();
     window.scrollTo(0, scrollY || 0); // voltar = mesma posição
   }
 
@@ -1799,7 +1968,13 @@
     switch (a) {
       case 'lang': return langSheet();
       case 'newq': return profPop();
-      case 'repeatLast': var lf = lastFor(E); if (lf) { E.lines = copy(lf.lines); E.prof = lf.prof || E.prof; E.profChosen = true; toast(t('repeated')); } return vEdit(E.id);
+      case 'bell': return bellSheet();
+      case 'pushOn': return pushOn();
+      case 'pushTest': return pushTest();
+      case 'pushLater': setv('pushCard', 'no'); route(); return toast('info', t('push_later_t'));
+      case 'quickRec': toast('ok', t('t_quick_rec')); return startBlank('rec');
+      case 'skipContract': return skipContract(getDoc(location.hash.split('/')[2]));
+      case 'repeatLast': var lf = lastFor(E); if (lf) { E.lines = copy(lf.lines); E.prof = lf.prof || E.prof; E.profChosen = true; toast('ok', t('repeated')); } return vEdit(E.id);
       case 'signSaved': return ownerSign(getDoc(location.hash.split('/')[2]), true);
       case 'signDraw': drawSig = true; return route();
       case 'remindSign': return remindSign(getDoc(location.hash.split('/')[2]));
@@ -1823,11 +1998,12 @@
       case 'notes': return notesSheet();
       case 'toPdf':
         var fin = finishEdit(); if (!fin) return;
-        return saveDoc(fin).then(function () { go('#/doc/' + fin.id); });
+        return saveDoc(fin).then(function () { go('#/doc/' + fin.id); toast('ok', t('t_doc_saved', { k: t('k_' + fin.kind), n: fin.num })); });
       case 'discard':
-        if (!confirm(t('discard_confirm'))) return;
-        d = E; E = null; setv('editbuf', null);
-        return DB.del('docs', d.id).then(function () { S.docs = S.docs.filter(function (x) { return x.id !== d.id; }); go('#/'); });
+        return ask(t('discard_confirm'), t('discard'), true).then(function (y) {
+          if (!y) return; d = E; E = null; setv('editbuf', null);
+          return DB.del('docs', d.id).then(function () { S.docs = S.docs.filter(function (x) { return x.id !== d.id; }); go('#/'); toast('ok', t('t_discarded')); });
+        });
       case 'addPix': return addPixFlow();
       case 'edit': d = getDoc(location.hash.split('/')[2]); E = copy(d); return go('#/editar/' + d.id);
       case 'send': return send(getDoc(location.hash.split('/')[2]));
@@ -1842,7 +2018,7 @@
       case 'contractPdf': return sharePdf(getDoc(location.hash.split('/')[2]), 'contract');
       case 'chargeDeposit': return charge(getDoc(location.hash.split('/')[2]), 'deposit');
       case 'chargeRest': return charge(getDoc(location.hash.split('/')[2]), 'rest');
-      case 'depositPaid': d = getDoc(location.hash.split('/')[2]); d.paidDeposit = true; d.paidDepositAt = Date.now(); addHist(d, 'deposit'); return saveDoc(d).then(route);
+      case 'depositPaid': d = getDoc(location.hash.split('/')[2]); d.paidDeposit = true; d.paidDepositAt = Date.now(); addHist(d, 'deposit'); return saveDoc(d).then(function () { route(); toast('ok', t('t_dep_paid')); });
       case 'allPaid': return markPaid(getDoc(location.hash.split('/')[2]));
     }
   });
@@ -1875,36 +2051,37 @@
         n.isNew = true; n.draft = true;
         if (v !== 'dup') { n.kind = v; n.from = d.id; n.depositPct = 0; if (v === 'rec' && d.paidDeposit && !d.paidAll) n.notes = (n.notes ? n.notes + '\n' : '') + 'Sinal já recebido: ' + brl(totals(d).deposit) + '.'; }
         else n.client = { nick: '', phone: '' };
-        E = n; return go('#/editar/' + n.id);
+        E = n; go('#/editar/' + n.id); return toast('ok', t(v === 'dup' ? 't_dup' : 't_new_from', { n: n.num, k: t('k_' + v) }));
       }
       if (v === 'cancel') {
-        if (!confirm(t('cancel_confirm'))) return;
-        Api.cancel(d.server.t, d.server.k).then(function () { d.canceled = true; addHist(d, 'cancel'); return saveDoc(d); }).then(route, function () { toast(t('net_error')); });
+        return ask(t('cancel_confirm'), t('cancel_quote'), true).then(function (y) {
+          if (!y) return;
+          (function doCancel() { Api.cancel(d.server.t, d.server.k).then(function () { d.canceled = true; addHist(d, 'cancel'); return saveDoc(d); }).then(function () { route(); toast('ok', t('t_canceled', { n: d.num })); }, function (e) { fail(e, doCancel); }); })();
+        });
       }
-      if (v === 'del') {
-        if (!confirm(t('delete_confirm'))) return;
-        DB.del('docs', d.id).then(function () { S.docs = S.docs.filter(function (x) { return x.id !== d.id; }); go('#/docs'); });
-      }
+      if (v === 'del') return docAction(d, 'del');
     });
   }
   function quickAct(k) {
     var d = getDoc(location.hash.split('/')[2]), last = d.remote.lastReply;
-    if (k === 'keep') { window.open(waLink(d.client.phone, msgT(d, 'keep', { n: d.client.nick, num: d.num, v: brl(totals(d).total) })), '_blank'); return; }
+    if (k === 'keep') { window.open(waLink(d.client.phone, msgT(d, 'keep', { n: d.client.nick, num: d.num, v: brl(totals(d).total) })), '_blank'); return toast('ok', t('t_wa_ready')); }
     if (k === 'coupon') { var fc = findCoupon(last.code); d.coupon = { code: fc.code, type: fc.type, value: fc.value }; }
     if (k === 'remove') d.lines = d.lines.filter(function (l) { return (last.remove || []).indexOf(l.id) < 0; });
     if (k === 'want') { var tt = totals(d); d.discountType = 'amount'; d.discount = (d.discountType === 'amount' ? (d.discount || 0) : 0) + (tt.total - last.want); }
-    d.dirty = true; saveDoc(d).then(function () { toast(t('v2_ready')); route(); });
+    d.dirty = true; saveDoc(d).then(function () { toast('ok', t('v2_ready')); route(); });
   }
   function sendSchedule(d, alt) {
     var start = alt || ($('#sd').value + 'T' + ($('#st').value || '08:00'));
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return toast(t('pick_date'));
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return toast('warn', t('pick_date'));
     var dur = $('#dur .on'), pay = $('#pay .on');
     var s = { start: start, days: alt ? (d.remote.schedule ? d.remote.schedule.days : 1) : (dur ? +dur.dataset.days : 1), pay: alt ? (d.remote.schedule ? d.remote.schedule.pay : 'pix') : (pay ? pay.dataset.pay : 'pix'), note: alt ? '' : ($('#sn').value || '') };
     var cr = clientRec(d.client); if (cr && (cr.realName || cr.docId || cr.addr)) s.prefill = { name: cr.realName || '', doc: cr.docId || '', addr: cr.addr || '' };
+    var w = window.open('', '_blank');
     Api.schedule(d.server.t, d.server.k, s).then(function () {
-      window.open(waLink(d.client.phone, msgT(d, 'date', { n: d.client.nick, d: Contract.fmtDate(start, docLang(d)) }) + '\n' + Api.link(d.server.t)), '_blank');
+      var u = waLink(d.client.phone, msgT(d, 'date', { n: d.client.nick, d: Contract.fmtDate(start, docLang(d)) }) + '\n' + Api.link(d.server.t));
+      if (w) w.location.href = u; else window.open(u, '_blank');
       return sync(true);
-    }).then(route, function () { toast(t('net_error')); });
+    }).then(function () { route(); toast('ok', t('t_sched', { c: d.client.nick })); }, function (e) { if (w) w.close(); fail(e, function () { sendSchedule(d, alt); }); });
   }
   function readContract(d) {
     var r = d.remote, parts = Contract.build({ doc: r.doc, totals: Calc.docTotals(r.doc), schedule: r.schedule, brl: brl, clientName: r.signs && r.signs.client && r.signs.client.name, version: r.v });
@@ -1915,21 +2092,22 @@
     var pl = PdfDoc.pixPayload(p, amount);
     var K = DT(docLang(d)), txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + pl + (what === 'deposit' && d.server ? '\n\n' + msgT(d, 'alsoHere', { l: Api.link(d.server.t) }) : '');
     window.open(waLink(d.client.phone, txt), '_blank');
+    toast('ok', t('t_charge', { c: d.client.nick, v: brl(amount) }));
   }
   function markPaid(d) {
     d.paidAll = true; d.paidAt = Date.now(); addHist(d, 'paid');
-    saveDoc(d).then(function () { toast(t('paid_ok')); route(); });
+    saveDoc(d).then(function () { toast('ok', t('paid_ok')); route(); });
   }
   function moreAct(k) {
     if (k === 'biz') return go('#/negocio');
-    if (k === 'prof') return profSheet(function (v) { setv('prof', v).then(route); });
+    if (k === 'prof') return profSheet(function (v) { setv('prof', v).then(function () { route(); toast('ok', t('saved')); }); });
     if (k === 'lang') return langSheet();
-    if (k === 'push') return S.set.pushOn ? toast(t('push_ok')) : pushOn();
+    if (k === 'push') return S.set.pushOn ? toast('ok', t('push_ok')) : pushOn();
     if (k === 'backup') {
       var data = { app: 'orcapix', v: 1, at: new Date().toISOString(), settings: S.set, docs: S.docs };
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
       a.download = 'orcapix-backup-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
-      return toast(t('backup_ok'));
+      return toast('ok', t('t_backup', { n: S.docs.length }));
     }
     if (k === 'restore') { var f = $('#restoreFile'); f.onchange = function () { restore(f.files[0]); }; return f.click(); }
     if (k === 'apps') return sheet(sheetHead(t('m_apps')) + '<div class="list">' + S.ads.map(function (a) {
@@ -1942,11 +2120,15 @@
     file.text().then(function (txt) {
       var j = JSON.parse(txt);
       if (j.app !== 'orcapix' || !Array.isArray(j.docs)) throw new Error('bad');
-      if (!confirm(t('restore_confirm', { n: j.docs.length }))) return;
+      return ask(t('restore_confirm', { n: j.docs.length }), t('restore_btn'), true).then(function (y) { if (y) return doRestore(j); });
+    }).catch(function () { toast('err', t('restore_bad')); });
+  }
+  function doRestore(j) {
+    {
       return DB.clear('docs').then(function () { return Promise.all(j.docs.map(function (d) { return DB.put('docs', d); })); })
         .then(function () { return Promise.all(Object.keys(j.settings || {}).map(function (k) { return DB.put('kv', j.settings[k], k); })); })
-        .then(load).then(function () { toast(t('restore_ok')); go('#/'); });
-    }).catch(function () { toast(t('restore_bad')); });
+        .then(load).then(function () { go('#/'); toast('ok', t('t_restored', { n: j.docs.length })); }, function () { toast('err', t('restore_bad')); });
+    }
   }
 
   // ---------- anúncios da casa (lista comum) ----------
@@ -1970,10 +2152,12 @@
     var nav0 = (navigator.language || 'pt').slice(0, 2).toLowerCase();
     lang = S.set.lang || (I18N[nav0] ? nav0 : 'pt');
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
+    try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
     navInit(); loadAds(); route(); sync(true);
     Api.hit(matchMedia('(display-mode: standalone)').matches ? 'pwa' : 'app', lang);
-    setInterval(function () { if (document.visibilityState === 'visible') sync(true); }, 60000);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') sync(true); });
+    // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa
+    setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });
   }).catch(function (e) { app.innerHTML = '<p class="empty">Erro ao abrir: ' + esc(e.message) + '</p>'; });
   if ('serviceWorker' in navigator) {
     var hadSW = !!navigator.serviceWorker.controller;
@@ -1984,7 +2168,7 @@
       var b = document.createElement('button'); b.id = 'upd'; b.type = 'button'; b.className = 'upd'; b.textContent = t('new_version');
       b.onclick = function () { location.reload(); }; document.body.appendChild(b);
     });
-    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'sync') sync(false); });
+    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'sync') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync(false); }); });
   }
-  window.__orcapix = { S: S, sync: sync, route: route, get E() { return E; }, navStack: function () { return navStack.slice(); } }; // para testes
+  window.__orcapix = { S: S, sync: sync, route: route, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); } }; // para testes
 })();

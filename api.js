@@ -19,6 +19,7 @@
   }
   root.Api = {
     BASE: BASE, SITE: SITE,
+    setBase: function (u) { if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u || '')) BASE = this.BASE = u; }, // só testes locais (service worker não lê localStorage)
     link: function (token) { return SITE + '/o/?t=' + token; },
     create: function (doc, device) { return req('POST', '/v1/docs', { doc: doc, device: device }); },
     update: function (t, k, doc) { return req('PUT', '/v1/docs/' + t, { doc: doc }, k); },
@@ -34,6 +35,8 @@
     notify: function (email, l) { return req('POST', '/v1/notify', { email: email, lang: l }); },
     pushKey: function () { return req('GET', '/v1/push/key'); },
     pushSub: function (device, sub) { return req('POST', '/v1/push', { device: device, sub: sub }); },
+    pushTest: function (device) { return req('POST', '/v1/push/test', { device: device }); },
+    skipContract: function (t, k) { return req('POST', '/v1/docs/' + t + '/skip-contract', {}, k); },
     hit: function (p, l) { try { fetch(BASE + '/v1/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p, l: l }), keepalive: true }).catch(function () {}); } catch (e) {} }
   };
 })(typeof self !== 'undefined' ? self : this);

@@ -12,7 +12,22 @@
   function D() { return DOC_T[L] || DOC_T.pt; }
   function P(k, v) { var s = D().page[k]; if (s == null) s = DOC_T.pt.page[k]; return PdfDoc.fill(s, v); }
   function dshort(ms) { return new Date(ms).toLocaleDateString(D().loc, { day: '2-digit', month: '2-digit' }); }
-  function toast(m) { var e = document.getElementById('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { e.classList.remove('on'); }, 2400); }
+  var IC = { ok: ['#12B886', 'M6.5 12.5l3.6 3.6 7.4-7.6'], err: ['#E03131', 'M12 6.5v7M12 17.2v.3'], warn: ['#F08C00', 'M12 6.5v7M12 17.2v.3'], info: ['#1C7ED6', 'M12 11v6M12 7.3v.3'] };
+  /** [M2.8-4] toast('ok'|'err'|'warn'|'info', texto, { retry }) — 3 s (erro 6 s), não empilha */
+  function toast(kind, m, opt) {
+    if (!IC[kind] || m === undefined) { opt = m; m = kind; kind = 'info'; }
+    opt = opt || {};
+    var e = document.getElementById('toast'), ic = IC[kind]; clearTimeout(toast.h);
+    if (!(e.classList.contains('on') && e.dataset.m === m)) {
+      e.dataset.m = m; e.className = 't-' + kind + (opt.retry ? ' act' : ''); e.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+      e.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="' + ic[0] + '"/><path d="' + ic[1] + '" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>' + (opt.retry ? '<button type="button">' + esc(P('retry')) + '</button>' : '');
+      e.querySelector('span').textContent = m;
+      e.onclick = function (ev) { if (opt.retry && ev.target.closest('button')) { e.classList.remove('on'); opt.retry(); } };
+      void e.offsetWidth; e.classList.add('on');
+    }
+    toast.last = { kind: kind, m: m }; (toast.log = toast.log || []).push(toast.last); window.__otoast = toast.log;
+    toast.h = setTimeout(function () { e.classList.remove('on'); }, kind === 'err' ? 6000 : 3000);
+  }
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   function name(l) { return PdfDoc.lineName(l, L); }
 
@@ -20,6 +35,7 @@
     if (!st) return 0;
     var lr = st.lastReply, acc = lr && lr.type === 'aceito' && lr.ver === st.v;
     if (st.contractDone) return 4;
+    if (st.noContract && (acc || st.schedule)) return 4; // [M2.8-3] sem contrato: direto ao sinal
     if (st.schedAns && st.schedAns.ok) return 3;
     if (acc) return 2;
     return 1;
@@ -126,10 +142,11 @@
     if (ls('orcapix.signed.' + T)) h += '<p class="warn-box">' + esc(P('changed')) + '</p>';
     if (pf && !f.fix) {
       // [M2.7-6] o profissional já preencheu: o cliente só confere e assina
-      h += '<div class="mydata"><b>' + esc(P('yourData')) + '</b>' + (pf.name ? '<span>' + esc(pf.name) + '</span>' : '') + (pf.doc ? '<span>' + esc((pf.doc.length === 14 ? 'CNPJ ' : 'CPF ') + Inp.docText(pf.doc)) + '</span>' : '') + (pf.addr ? '<span>' + esc(pf.addr) + '</span>' : '') +
+      var noNm = !pfName(pf);
+      h += '<div class="mydata"><b>' + esc(P('yourData')) + '</b>' + (noNm ? '<label>' + esc(pf.doc && pf.doc.length === 14 ? P('companyName') : P('fullName')) + '<input id="nm" maxlength="80" autocomplete="name" value="' + esc(f.nm || '') + '"></label><p class="hint" id="h_nm"></p><p class="err" id="e_nm"></p>' : '<span>' + esc(pf.name) + '</span>') + (pf.doc ? '<span>' + esc((pf.doc.length === 14 ? 'CNPJ ' : 'CPF ') + Inp.docText(pf.doc)) + '</span>' : '') + (pf.addr ? '<span>' + esc(pf.addr) + '</span>' : '') +
         '<label class="chk big"><input type="checkbox" id="dok"' + (f.ok ? ' checked' : '') + '> ' + esc(P('dataOk')) + '</label><p class="err" id="e_ok"></p><button type="button" class="pill gray" data-a="fix">' + esc(P('fix')) + '</button></div>';
     } else {
-      h += '<label>' + esc(pj ? P('companyName') : P('fullName')) + '<input id="nm" maxlength="80" autocomplete="name" value="' + esc(nm0) + '"></label><p class="err" id="e_nm"></p>' +
+      h += '<label>' + esc(pj ? P('companyName') : P('fullName')) + '<input id="nm" maxlength="80" autocomplete="name" value="' + esc(nm0) + '"></label><p class="hint" id="h_nm"></p><p class="err" id="e_nm"></p>' +
         '<div class="chips" role="group">' + ['pf', 'pj'].map(function (k) { return '<button type="button" class="chip-s' + ((k === 'pj') === pj ? ' on' : '') + '" data-a="doct" data-v="' + k + '">' + esc(P(k)) + '</button>'; }).join('') + '</div>' +
         '<label>' + esc(pj ? P('cnpjLbl') : P('cpfOpt')) + '<input id="cpf" inputmode="numeric" maxlength="18" placeholder="' + (pj ? '00.000.000/0000-00' : '000.000.000-00') + '" value="' + esc(doc0) + '"></label><p class="err" id="e_cpf"></p>' +
         '<label>' + esc(P('addrLbl')) + '<input id="addr" maxlength="160" autocomplete="street-address" value="' + esc(ad0) + '"></label>';
@@ -138,6 +155,9 @@
       '<button type="button" class="btn" data-a="sign">' + esc(t.deposit ? P('signPix') : P('sign')) + '</button>';
     return h;
   }
+  function pfName(pf) { var n = (pf && pf.name || '').trim(); return n.length >= 2 ? n : ''; }
+  /** [M2.8-2] nome de uma palavra: aceita, só lembra "como no documento" (não bloqueia) */
+  function nameHint() { var i = document.getElementById('nm'), h = document.getElementById('h_nm'); if (!i || !h) return; var v = i.value.trim(); h.textContent = v.length >= 2 && !/\s/.test(v) && !(form && form.pj) ? P('nameHint') : ''; }
   /** erro ao lado do campo (não só um aviso que some) */
   function fieldErr(id, msg) {
     Array.prototype.forEach.call(document.querySelectorAll('.err'), function (e) { e.textContent = ''; });
@@ -148,8 +168,10 @@
   function payBlock(t) {
     var d = st.doc, b = d.biz;
     var pl = t.deposit > 0 ? PdfDoc.pixPayload(d, t.deposit) : null;
-    return '<section class="card">' + kvs(t, true) + '</section>' +
-      '<section class="card"><div class="row-b"><h2>' + esc(P('contractDone')) + '</h2><span class="ok-b">' + esc(P('both')) + '</span></div><button type="button" class="btn ghost" data-a="contract">' + esc(P('downloadContract')) + '</button></section>' +
+    var nc = st.noContract && !st.contractDone;
+    return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') +
+      (nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: b.name })) + '</p></section>'
+        : '<section class="card"><div class="row-b"><h2>' + esc(P('contractDone')) + '</h2><span class="ok-b">' + esc(P('both')) + '</span></div><button type="button" class="btn ghost" data-a="contract">' + esc(P('downloadContract')) + '</button></section>') +
       (pl ? '<section class="card pix-q"><h2>' + esc(P('pixDeposit', { v: brl(t.deposit) })) + '</h2><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span></section>'
         : '<section class="card"><p>' + esc(P('noDepositPay', { v: brl(t.total) })) + '</p></section>');
   }
@@ -174,7 +196,7 @@
     a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
-  function err(e) { toast(e && e.code === 'rate' ? P('rate') : e && e.code === 'canceled' ? P('canceled') : P('net')); }
+  function err(e, retry) { toast('err', e && e.code === 'rate' ? P('rate') : e && e.code === 'canceled' ? P('canceled') : !navigator.onLine ? P('net') : e && e.status ? P('srvErr') : P('net'), retry ? { retry: retry } : null); }
   function asDoc() { return Object.assign({}, st.doc, { lang: L }); }
 
   /** [M2.3-2] lista dos orçamentos recebidos neste aparelho (para comparar), busca por profissional ou número */
@@ -199,6 +221,7 @@
     w.querySelector('#mq').addEventListener('input', function () { w.querySelector('#ml').innerHTML = rows(this.value); });
   }
 
+  app.addEventListener('input', function (e) { if (e.target.id === 'nm') nameHint(); });
   app.addEventListener('change', function (e) { if (e.target.id === 'olang') { L = e.target.value; ls('orcapix.olang.' + T, L); render(); } });
   app.addEventListener('click', function (e) {
     var pv = e.target.closest('[data-pv]'); if (pv) { Array.prototype.forEach.call(pv.parentNode.querySelectorAll('.chip-s'), function (x) { x.classList.toggle('on', x === pv); }); document.getElementById(pv.dataset.pv).value = pv.dataset.v; return; }
@@ -209,32 +232,32 @@
     if (a === 'mine') return mySheet();
     if (r === 'aceito') {
       if (!confirm(P('acceptConfirm', { v: brl(Calc.docTotals(st.doc).total) }))) return;
-      Api.reply(T, { type: 'aceito' }).then(load).then(function () { toast(P('notified', { b: b.name })); }, err);
+      Api.reply(T, { type: 'aceito' }).then(load).then(function () { toast('ok', P('notified', { b: b.name })); }, function (x) { err(x); });
       return;
     }
     if (r) { form = { type: r }; return render(); }
     if (a === 'cancelForm') { form = null; return render(); }
     if (a === 'sendCode') {
       var code = (document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
-      if (!code) return document.getElementById('code').focus();
+      if (!code) { toast('warn', P('needCode')); return document.getElementById('code').focus(); }
       el.disabled = true;
-      Api.reply(T, { type: 'cupom', code: code }).then(function () { form = null; return load(); }).then(function () { toast(P('gotCoupon', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+      Api.reply(T, { type: 'cupom', code: code }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('gotCoupon', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
     if (a === 'sendForm') {
       var want = document.getElementById('want'), rm = Array.prototype.map.call(document.querySelectorAll('.chk input:checked'), function (x) { return x.value; });
       el.disabled = true;
       Api.reply(T, { type: form.type, want: want && +want.dataset.cents ? +want.dataset.cents : null, remove: rm, note: document.getElementById('note').value }).then(function () { form = null; return load(); })
-        .then(function () { toast(P('willAnswer', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+        .then(function () { toast('ok', P(want && +want.dataset.cents ? 'sentWant' : 'willAnswer', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
-    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines, link: st.canceled ? null : location.href.split('#')[0] }), PdfDoc.fileName(st.doc)); });
-    if (a === 'contract') return loadJsPdf().then(function () { download(PdfDoc.contract(asDoc(), st), PdfDoc.fileName(st.doc, 'contrato')); });
-    if (a === 'dateOk') return Api.schedAnswer(T, { ok: true }).then(load).then(function () { toast(P('dateOk')); }, err);
+    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines, link: st.canceled ? null : location.href.split('#')[0] }), PdfDoc.fileName(st.doc)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
+    if (a === 'contract') return loadJsPdf().then(function () { download(PdfDoc.contract(asDoc(), st), PdfDoc.fileName(st.doc, 'contrato')); toast('ok', P('pdfDone')); }, function (x) { err(x); });
+    if (a === 'dateOk') return Api.schedAnswer(T, { ok: true }).then(load).then(function () { toast('ok', P('dateOk')); }, function (x) { err(x); });
     if (a === 'showAlt') { form = { alt: true }; return render(); }
     if (a === 'dateAlt') {
-      var dd = document.getElementById('ad').value; if (!dd) return toast(P('pickDay'));
-      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { form = null; return load(); }).then(function () { toast(P('willAnswer', { b: b.name })); }, err);
+      var dd = document.getElementById('ad').value; if (!dd) return toast('warn', P('pickDay'));
+      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('altSent', { b: b.name })); }, function (x) { err(x); });
     }
     // [M2.7-4] antes: "Ler contrato" redesenhava a tela e apagava a assinatura desenhada; erros só num aviso de 2 s no alto
     // (CNPJ no campo de CPF, nome sem sobrenome) — parecia que a tela "voltava" para nome/CPF. Agora tudo fica e o erro aparece no campo.
@@ -243,23 +266,28 @@
     if (a === 'doct') { saveForm(); form.pj = el.dataset.v === 'pj'; form.cpf = ''; return render(); }
     if (a === 'clear') { var c = document.getElementById('pad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); padOk = false; keepSig = null; return; }
     if (a === 'sign') {
-      var pf = st.schedule && st.schedule.prefill, useP = pf && !(form && form.fix), sig = sigData();
-      var nm = useP ? (pf.name || '') : document.getElementById('nm').value.trim();
+      // [M2.8-2] antes: nome preenchido pelo profissional vazio ou de uma palavra → ao tocar "Assinar" a tela trocava para o formulário
+      // de nome (e a assinatura sumia). Agora nada troca de tela: o que falta aparece no próprio campo, e a assinatura fica.
+      var pf = st.schedule && st.schedule.prefill, useP = pf && !(form && form.fix), sig = sigData(), ni = document.getElementById('nm');
+      var nm = useP && pfName(pf) ? pfName(pf) : (ni ? ni.value.trim() : '');
       var cpf = useP ? (pf.doc || '') : document.getElementById('cpf').value.replace(/\D/g, '');
       var addr = useP ? (pf.addr || '') : document.getElementById('addr').value.trim();
       var pj = useP ? cpf.length === 14 : !!(form && form.pj);
+      saveForm();
+      if (nm.length < 2) return fieldErr('nm', pj ? P('needCompany') : P('needName'));
       if (useP && !document.getElementById('dok').checked) return fieldErr('ok', P('needOk'));
-      if (nm.length < 3 || nm.indexOf(' ') < 0) { if (useP) { form = Object.assign(form || {}, { fix: true }); render(); } return fieldErr('nm', P('needName')); }
-      if (cpf && !(pj ? cpf.length === 14 && Pix.cnpj(cpf) : cpf.length === 11 && Pix.cpf(cpf))) { if (useP) { form = Object.assign(form || {}, { fix: true }); render(); } return fieldErr('cpf', pj ? P('badCnpj') : P('badCpf')); }
+      if (cpf && !(pj ? cpf.length === 14 && Pix.cnpj(cpf) : cpf.length === 11 && Pix.cpf(cpf))) return fieldErr(useP ? 'ok' : 'cpf', pj ? P('badCnpj') : P('badCpf'));
       if (!sig) return fieldErr('sig', P('needSign'));
       el.disabled = true;
-      Api.clientSign(T, { name: nm, cpf: cpf || null, addr: addr || null, sig: sig }).then(function () { form = null; padOk = false; keepSig = null; ls('orcapix.signed.' + T, st.v); return load(); })
-        .then(function () { toast(P('signed')); showNext(); }, function (x) { el.disabled = false; err(x); });
+      (function run() {
+        Api.clientSign(T, { name: nm, cpf: cpf || null, addr: addr || null, sig: sig }).then(function () { form = null; padOk = false; keepSig = null; ls('orcapix.signed.' + T, st.v); return load(); })
+          .then(function () { toast('ok', P('signed')); showNext(); }, function (x) { el.disabled = false; err(x, run); });
+      })();
       return;
     }
     if (a === 'copy') {
       var v = document.getElementById('cc').value;
-      (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(function () { document.getElementById('cc').select(); document.execCommand('copy'); }).then(function () { toast(P('copied')); });
+      (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(function () { document.getElementById('cc').select(); document.execCommand('copy'); }).then(function () { toast('ok', P('copied')); });
     }
   });
 
@@ -290,8 +318,21 @@
   function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns))); }
   function poll() {
     if (!st || document.visibilityState !== 'visible' || (form && !waiting()) || document.activeElement.matches('input,textarea,select') || padOk) return;
-    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.doc.biz])) { var s0 = stage(); st = j; form = null; render(); if (stage() !== s0) showNext(); } }).catch(function () {});
+    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.noContract, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.noContract, st.doc.biz])) { var o = st, s0 = stage(); st = j; form = null; render(); if (stage() !== s0) showNext(); ownerNews(o, j); } }).catch(function () {});
   }
+  var unseen = 0, baseTitle = document.title;
+  function ownerNews(o, j) {
+    var b = j.doc.biz.name, m = null;
+    if (j.v !== o.v) m = P('newsVersion', { b: b, v: j.v });
+    else if (j.canceled && !o.canceled) m = P('canceled');
+    else if (j.noContract && !o.noContract) m = P('newsNoContract', { b: b });
+    else if (j.signs && j.signs.owner && !(o.signs && o.signs.owner)) m = P('newsOwnerSigned', { b: b });
+    else if (j.schedule && JSON.stringify(j.schedule) !== JSON.stringify(o.schedule)) m = P('newsDate', { b: b });
+    if (!m) return;
+    if (document.hidden) { unseen++; document.title = '(' + unseen + ') ' + baseTitle; }
+    toast('info', m);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && unseen) setTimeout(function () { unseen = 0; document.title = baseTitle; }, 4000); });
   (function tick() { setTimeout(function () { poll(); tick(); }, waiting() ? 12000 : 30000); })();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(); });
 })();

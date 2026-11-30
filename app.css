@@ -154,8 +154,12 @@ input:focus,textarea:focus{border-color:var(--teal)}
 .hint{font-size:13px;color:var(--muted);min-height:1em;margin-top:-6px}.hint.ok{color:var(--teal)}.hint.bad{color:#B42318}
 .warn-box{margin:0;background:var(--orange-soft);color:var(--orange);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
 .logo-row{display:flex;gap:12px;align-items:center}.logo-row p{margin:4px 0 0}
-#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
-#toast.on{opacity:1}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:14px;font-size:14px;z-index:80;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;width:max-content;max-width:min(92vw,460px);display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#toast svg{flex:none}#toast span{flex:1;line-height:1.3}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.on.act{pointer-events:auto;cursor:pointer}
+#toast.t-err{background:#B42318;color:#fff}#toast.t-err svg circle{fill:#fff}#toast.t-err svg path{stroke:#B42318}
+#toast button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px;flex:none}
+#toast .t-go{font-size:20px;opacity:.7}
 @media (max-width:360px){.huge{font-size:34px}.ln-a{width:64px}.fab{padding:0 18px;font-size:15px}}
 /* M2.1 (1128): toque grande (44px+), botões de salvar grandes e presos embaixo, campos de escolher */
 html,body{overscroll-behavior-y:contain} /* puxar para atualizar não recarrega a página no meio do orçamento */
@@ -309,3 +313,22 @@ details.cdata summary{min-height:32px;font-weight:600;color:var(--teal);cursor:p
 input.bad,canvas.bad{border-color:#B42318!important;outline:2px solid rgba(180,35,24,.18)}
 .mydata{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.mydata span{font-size:15px}
 label.chk.big{min-height:44px;display:flex;align-items:center;gap:10px;font-weight:600}label.chk.big input{width:22px;height:22px}
+/* M2.8 (1130): sino + número, recibo rápido ao lado do +Novo, avisos, confirmação na tela, sem contrato */
+.bell{position:relative;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto}
+.top-r .bell,.row-b .bell{margin-left:0}
+.bell-n,.nav-n{position:absolute;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E03131;color:#fff;font:700 11px/18px Inter,sans-serif;text-align:center}
+.bell-n{top:4px;right:2px}.nav a{position:relative}.nav-n{top:6px;left:calc(50% + 6px)}
+.bell-n[hidden],.nav-n[hidden]{display:none}
+.fabs{position:fixed;right:max(16px,calc(50% - 224px));bottom:150px;display:flex;gap:8px;align-items:center;z-index:4}
+.fabs .fab{position:static}
+.fab-s{height:48px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--teal);font:600 14px Inter,sans-serif;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+@media (max-width:360px){.fab-s{padding:0 10px;font-size:13px}}
+.sm-p{min-height:44px;padding:0 10px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
+.push-card{border:2px solid var(--teal);gap:8px}.push-card b{font-size:17px}
+.push-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}.push-row span{font-size:14px}.push-row.on span{color:var(--teal);font-weight:600}
+.r-push{display:block}
+.av-i.new b{font-weight:700}.av-i b{font-weight:500;display:block}
+.ask-m{font-size:16px;line-height:1.45;margin:4px 0 8px}
+.skip-c{align-self:flex-start;color:var(--muted);font-size:13px;text-decoration:underline}
+.steps li.skip{color:var(--muted);font-style:italic}.steps li.skip span{background:repeating-linear-gradient(90deg,var(--teal) 0 6px,transparent 6px 10px)}
+.hint#h_nm{margin:-4px 0 0;color:var(--orange)}

@@ -355,3 +355,30 @@ zh: {
   };
   Object.keys(A).forEach(function (l) { var T = DOC_T[l]; if (!T) return; T.contract.cnpj = A[l].cnpj; T.contract.addr = A[l].addr; T.msg.remind = A[l].remind; Object.assign(T.page, A[l].page); });
 })();
+
+/* M2.8 (1130) — página do cliente: avisos depois de cada ação, nome de uma palavra, sem contrato, novidades do profissional */
+(function () {
+  var A = {
+    pt: { retry: 'Tentar de novo', srvErr: 'O servidor não respondeu. Tente de novo.', nameHint: 'Use o nome completo, como no documento.', needName: 'Digite seu nome, como no documento.', needCompany: 'Digite a razão social ou o nome completo.',
+      sentWant: 'Sua proposta foi enviada para {b}.', altSent: 'Seu pedido de outra data foi enviado para {b}.', pdfDone: 'PDF baixado', needCode: 'Digite o código do cupom.',
+      noContract: 'Sem contrato', noContractSub: '{b} combinou este serviço sem contrato. Pague o sinal pelo Pix abaixo.',
+      newsVersion: '{b} enviou a versão {v} do orçamento', newsNoContract: '{b} seguiu sem contrato — o Pix do sinal está liberado', newsOwnerSigned: '{b} assinou o contrato', newsDate: '{b} propôs uma data' },
+    en: { retry: 'Try again', srvErr: 'The server did not answer. Try again.', nameHint: 'Use your full name, as on your ID.', needName: 'Type your name, as on your ID.', needCompany: 'Type the company name or full name.',
+      sentWant: 'Your offer was sent to {b}.', altSent: 'Your request for another date was sent to {b}.', pdfDone: 'PDF downloaded', needCode: 'Type the coupon code.',
+      noContract: 'No contract', noContractSub: '{b} set this job without a contract. Pay the deposit with the Pix below.',
+      newsVersion: '{b} sent version {v} of the quote', newsNoContract: '{b} went ahead without a contract — the deposit Pix is open', newsOwnerSigned: '{b} signed the contract', newsDate: '{b} proposed a date' },
+    es: { retry: 'Intentar de nuevo', srvErr: 'El servidor no respondió. Inténtalo de nuevo.', nameHint: 'Usa el nombre completo, como en el documento.', needName: 'Escribe tu nombre, como en el documento.', needCompany: 'Escribe la razón social o el nombre completo.',
+      sentWant: 'Tu propuesta fue enviada a {b}.', altSent: 'Tu pedido de otra fecha fue enviado a {b}.', pdfDone: 'PDF descargado', needCode: 'Escribe el código del cupón.',
+      noContract: 'Sin contrato', noContractSub: '{b} acordó este servicio sin contrato. Paga el anticipo con el Pix de abajo.',
+      newsVersion: '{b} envió la versión {v} del presupuesto', newsNoContract: '{b} siguió sin contrato — el Pix del anticipo está habilitado', newsOwnerSigned: '{b} firmó el contrato', newsDate: '{b} propuso una fecha' },
+    ko: { retry: '다시 해 보기', srvErr: '서버가 답하지 않아요. 다시 해 보세요.', nameHint: '신분증에 있는 이름 전체를 써 주세요.', needName: '신분증에 있는 이름을 써 주세요.', needCompany: '상호 또는 실명을 써 주세요.',
+      sentWant: '제안한 금액을 {b} 에 보냈어요.', altSent: '다른 날짜 요청을 {b} 에 보냈어요.', pdfDone: 'PDF 를 내려받았어요', needCode: '쿠폰 코드를 써 주세요.',
+      noContract: '계약 없음', noContractSub: '{b} 가 이 일을 계약 없이 진행해요. 아래 Pix 로 선금을 내 주세요.',
+      newsVersion: '{b} 가 견적 {v}차를 보냈어요', newsNoContract: '{b} 가 계약 없이 진행해요 — 선금 Pix 가 열렸어요', newsOwnerSigned: '{b} 가 계약서에 서명했어요', newsDate: '{b} 가 날짜를 제안했어요' },
+    zh: { retry: '重试', srvErr: '服务器没有响应。请重试。', nameHint: '请填写证件上的全名。', needName: '请填写证件上的姓名。', needCompany: '请填写公司名称或全名。',
+      sentWant: '你的报价已发送给 {b}。', altSent: '换日期的请求已发送给 {b}。', pdfDone: 'PDF 已下载', needCode: '请填写优惠码。',
+      noContract: '不签合同', noContractSub: '{b} 约定此项服务不签合同。请用下面的 Pix 支付定金。',
+      newsVersion: '{b} 发送了报价第 {v} 版', newsNoContract: '{b} 不签合同继续 — 定金 Pix 已开放', newsOwnerSigned: '{b} 签署了合同', newsDate: '{b} 提议了一个日期' }
+  };
+  Object.keys(A).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, A[l]); });
+})();
