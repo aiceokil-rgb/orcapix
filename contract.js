@@ -27,7 +27,8 @@
     var wa = biz.wa && root.Inp ? root.Inp.phoneText(biz.wa) : biz.wa;
     var days = s.days || 1;
     var out = [
-      { h: c.title, p: [fill(c.ref, { num: doc.num || '—', v: o.version || 1 })].concat(c.legalNote ? [c.legalNote] : []) },
+      // [M2.9-3] logo no topo, em palavras simples: "Cliente: … / Profissional: …"
+      { h: c.title, p: (c.who ? fill(c.who, { c: cli, p: biz.name || '' }).split('\n') : []).concat([fill(c.ref, { num: doc.num || '—', v: o.version || 1 }) + (s.cv > 1 ? ' · ' + fill(c.cv || '(contrato v{n})', { n: s.cv }) : '')]).concat(c.legalNote ? [c.legalNote] : []) },
       { h: c.h1, p: [
         fill(c.contractor, { biz: biz.name || '', doc: biz.docid ? fill(c.docid, { x: biz.docid }) : '', city: biz.city ? ', ' + biz.city : '', wa: wa ? fill(c.wa, { x: wa }) : '' }),
         fill(c.client, { n: cli, cpf: (o.clientCpf ? fill(String(o.clientCpf).replace(/[^0-9*]/g, '').length === 14 ? (c.cnpj || c.cpf) : c.cpf, { x: o.clientCpf }) : '') + (o.clientAddr ? fill(c.addr || ', {x}', { x: o.clientAddr }) : '') })
@@ -40,7 +41,7 @@
         c.direct
       ] },
       { h: c.h4, p: [fill(c.start, { d: fmtDate(s.start, lang), n: days + ' ' + (days === 1 ? t.date.day : t.date.days) }), c.delays].concat(s.note ? [fill(c.note, { x: s.note })] : []) },
-      { h: c.h5, p: [c.changes].concat(doc.notes ? [fill(c.conditions, { x: doc.notes })] : []) },
+      { h: c.h5, p: [c.changes].concat(doc.notes ? [fill(c.conditions, { x: doc.notes })] : []).concat(s.terms ? [fill(c.terms || '{x}', { x: s.terms })] : []) },
       { h: c.h6, p: [c.cancel1, c.cancel2] },
       { h: c.h7, p: [c.warranty] },
       { h: c.h8, p: [c.esign, t.notNF] }

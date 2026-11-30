@@ -382,3 +382,127 @@ zh: {
   };
   Object.keys(A).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, A[l]); });
 })();
+
+/* M2.9 (1130) — contrato em palavras simples (Cliente/Profissional), Cobrança Pix, "Já paguei", pedidos de alteração. [M2.9-3]
+ * Texto do contrato: rascunho — revisão do app (앱 기획 방) e de um profissional do direito antes do lançamento. Fonte: docs/legal/contrato-pt.md */
+(function () {
+  var C = {
+    pt: { title: 'CONTRATO DE SERVIÇO', who: 'Cliente: {c}\nProfissional: {p}',
+      h1: '1. Quem são', contractor: 'Profissional: {biz}{doc}{city}{wa}.', client: 'Cliente: {n}{cpf}.',
+      h2: '2. O que será feito', service: 'O Profissional vai fazer o serviço e entregar os itens abaixo, como no orçamento que o Cliente aprovou:',
+      h3: '3. Quanto e como pagar', deposit: 'Sinal: {v}{m}, pago por Pix depois que os dois assinarem.', rest: 'O resto: {v}, pago por {p} quando o serviço terminar.',
+      direct: 'O Cliente paga direto ao Profissional. O OrçaPix não recebe, não guarda e não passa dinheiro de ninguém.', noDeposit: 'Não tem sinal: nada é pago antes do serviço.',
+      h4: '4. Quando', delays: 'Se atrasar por chuva, por não ter acesso ao local, por falta de material que o Cliente ia comprar ou por mudança pedida pelo Cliente, não é culpa do Profissional: os dois combinam uma nova data.',
+      h5: '5. Se algo mudar', changes: 'Serviço ou material que não está neste contrato é orçado à parte e só é feito se o Cliente aceitar.', terms: 'Combinado a mais: {x}',
+      h6: '6. Se alguém desistir', cancel1: 'Se o Cliente desistir antes de começar, o material já comprado para este serviço não volta em dinheiro, e o resto do sinal é devolvido em até 7 dias.', cancel2: 'Se o Profissional desistir, devolve o sinal inteiro em até 7 dias.',
+      h7: '7. Garantia', warranty: 'O Profissional garante o serviço feito, como manda o Código de Defesa do Consumidor (Lei 8.078/1990). A garantia dos fabricantes dos materiais continua valendo.',
+      h8: '8. Assinatura na tela', esign: 'Os dois assinam este contrato pela internet, com o nome e a assinatura feita com o dedo na tela, e aceitam essa forma de assinar (Lei 14.063/2020 e MP 2.200-2/2001, art. 10, § 2º). Cada um guarda uma cópia em PDF.',
+      contractor_l: 'Profissional', client_l: 'Cliente' },
+    en: { title: 'SERVICE CONTRACT', who: 'Client: {c}\nProfessional: {p}',
+      h1: '1. Who', contractor: 'Professional: {biz}{doc}{city}{wa}.', client: 'Client: {n}{cpf}.',
+      h2: '2. What will be done', service: 'The Professional will do the work and deliver the items below, as in the quote the Client approved:',
+      h3: '3. How much and how to pay', deposit: 'Deposit: {v}{m}, paid by Pix after both sign.', rest: 'The rest: {v}, paid by {p} when the work is finished.',
+      direct: 'The Client pays the Professional directly. OrçaPix does not receive, hold or pass on anyone\'s money.', noDeposit: 'No deposit: nothing is paid before the work.',
+      h4: '4. When', delays: 'Delays caused by rain, no access to the site, missing material the Client was going to buy or changes the Client asked for are not the Professional\'s fault: both agree on a new date.',
+      h5: '5. If something changes', changes: 'Work or material not in this contract is quoted separately and only done if the Client accepts.', terms: 'Also agreed: {x}',
+      h6: '6. If someone gives up', cancel1: 'If the Client gives up before the start, material already bought for this job is not refunded in money, and the rest of the deposit is returned within 7 days.', cancel2: 'If the Professional gives up, the whole deposit is returned within 7 days.',
+      h7: '7. Guarantee', warranty: 'The Professional guarantees the work done, as required by the Brazilian Consumer Defense Code (Lei 8.078/1990). The material manufacturers\' guarantees still apply.',
+      h8: '8. Signing on the screen', esign: 'Both sign this contract online, with their name and a signature drawn with the finger on the screen, and accept this way of signing (Lei 14.063/2020 and MP 2.200-2/2001, art. 10, § 2º). Each keeps a PDF copy.',
+      contractor_l: 'Professional', client_l: 'Client' },
+    es: { title: 'CONTRATO DE SERVICIO', who: 'Cliente: {c}\nProfesional: {p}',
+      h1: '1. Quiénes', contractor: 'Profesional: {biz}{doc}{city}{wa}.', client: 'Cliente: {n}{cpf}.',
+      h2: '2. Qué se hará', service: 'El Profesional hará el servicio y entregará los ítems de abajo, como en el presupuesto que el Cliente aprobó:',
+      h3: '3. Cuánto y cómo pagar', deposit: 'Anticipo: {v}{m}, pagado por Pix cuando los dos firmen.', rest: 'El resto: {v}, pagado por {p} al terminar el servicio.',
+      direct: 'El Cliente paga directo al Profesional. OrçaPix no recibe, no guarda ni pasa dinero de nadie.', noDeposit: 'No hay anticipo: no se paga nada antes del servicio.',
+      h4: '4. Cuándo', delays: 'Si hay atraso por lluvia, por no poder entrar al lugar, por falta de material que el Cliente iba a comprar o por cambios que pidió el Cliente, no es culpa del Profesional: los dos acuerdan una nueva fecha.',
+      h5: '5. Si algo cambia', changes: 'Un servicio o material que no está en este contrato se presupuesta aparte y solo se hace si el Cliente acepta.', terms: 'Acordado además: {x}',
+      h6: '6. Si alguien desiste', cancel1: 'Si el Cliente desiste antes de empezar, el material ya comprado para este servicio no se devuelve en dinero, y el resto del anticipo se devuelve en hasta 7 días.', cancel2: 'Si el Profesional desiste, devuelve todo el anticipo en hasta 7 días.',
+      h7: '7. Garantía', warranty: 'El Profesional garantiza el servicio hecho, como manda el Código de Defensa del Consumidor de Brasil (Lei 8.078/1990). La garantía de los fabricantes de los materiales sigue valiendo.',
+      h8: '8. Firma en la pantalla', esign: 'Los dos firman este contrato por internet, con su nombre y una firma hecha con el dedo en la pantalla, y aceptan esa forma de firmar (Lei 14.063/2020 y MP 2.200-2/2001, art. 10, § 2º). Cada uno guarda una copia en PDF.',
+      contractor_l: 'Profesional', client_l: 'Cliente' },
+    ko: { title: '서비스 계약서', who: '손님: {c}\n업체: {p}',
+      h1: '1. 누가', contractor: '업체: {biz}{doc}{city}{wa}.', client: '손님: {n}{cpf}.',
+      h2: '2. 무엇을 하나요', service: '업체는 손님이 승인한 견적서대로 아래 일을 하고 물건을 넣어 드립니다:',
+      h3: '3. 얼마를 어떻게 내나요', deposit: '선금: {v}{m}, 두 사람이 서명한 뒤 Pix 로 냅니다.', rest: '나머지: {v}, 일이 끝나면 {p}(으)로 냅니다.',
+      direct: '손님은 업체에 직접 돈을 냅니다. OrçaPix 는 돈을 받거나 맡거나 전하지 않습니다.', noDeposit: '선금은 없습니다. 일이 끝나기 전에는 아무것도 내지 않습니다.',
+      h4: '4. 언제', delays: '비, 현장에 들어갈 수 없음, 손님이 사기로 한 자재가 없음, 손님이 바꿔 달라고 한 일 때문에 늦어지면 업체 탓이 아니며, 두 사람이 새 날짜를 정합니다.',
+      h5: '5. 바뀌는 게 있으면', changes: '이 계약서에 없는 일이나 자재는 따로 견적을 내고, 손님이 받아들일 때만 합니다.', terms: '그 밖에 정한 것: {x}',
+      h6: '6. 그만두게 되면', cancel1: '손님이 시작 전에 그만두면, 이 일을 위해 이미 산 자재는 돈으로 돌려받지 못하고, 남은 선금은 7일 안에 돌려받습니다.', cancel2: '업체가 그만두면 선금 전부를 7일 안에 돌려줍니다.',
+      h7: '7. 보증', warranty: '업체는 브라질 소비자보호법(Lei 8.078/1990)에 따라 한 일을 보증합니다. 자재 만든 회사의 보증도 그대로입니다.',
+      h8: '8. 화면 서명', esign: '두 사람은 이름과 손가락으로 화면에 그린 서명으로 이 계약서에 서명하고, 이렇게 서명하는 것에 동의합니다(Lei 14.063/2020, MP 2.200-2/2001 art. 10 § 2º). 각자 PDF 사본을 갖습니다.',
+      contractor_l: '업체', client_l: '손님' },
+    zh: { title: '服务合同', who: '客户：{c}\n服务方：{p}',
+      h1: '1. 双方是谁', contractor: '服务方：{biz}{doc}{city}{wa}。', client: '客户：{n}{cpf}。',
+      h2: '2. 要做什么', service: '服务方按照客户批准的报价，完成下面的工作并提供下列物品：',
+      h3: '3. 付多少、怎么付', deposit: '定金：{v}{m}，双方签名后用 Pix 支付。', rest: '余款：{v}，工作完成时用{p}支付。',
+      direct: '客户直接付款给服务方。OrçaPix 不收、不保管、也不转交任何人的钱。', noDeposit: '没有定金：工作开始前不付任何钱。',
+      h4: '4. 什么时候', delays: '因下雨、进不了现场、客户应买的材料没到，或客户要求改动而延误，不算服务方的责任，双方另约日期。',
+      h5: '5. 如果有变动', changes: '本合同没有的工作或材料另行报价，客户同意后才做。', terms: '另外约定：{x}',
+      h6: '6. 如果有人不做了', cancel1: '客户在开工前不做了，为这项工作已买的材料不退钱，剩下的定金在 7 天内退还。', cancel2: '服务方不做了，在 7 天内退还全部定金。',
+      h7: '7. 保修', warranty: '服务方按照巴西消费者保护法（Lei 8.078/1990）对所做的工作保修。材料厂家的保修照样有效。',
+      h8: '8. 屏幕签名', esign: '双方在网上用姓名和手指在屏幕上画的签名签署本合同，并同意这种签名方式（Lei 14.063/2020 及 MP 2.200-2/2001 第 10 条 § 2º）。双方各保留一份 PDF。',
+      contractor_l: '服务方', client_l: '客户' }
+  };
+  var K = {
+    pt: { kind: 'cobrança Pix', kinds: 'a cobrança', first: 'Veja quanto pagar e o Pix aqui:', planCob: 'Valor a pagar por Pix' },
+    en: { kind: 'Pix payment request', kinds: 'the payment request', first: 'See the amount and the Pix here:', planCob: 'Amount to pay by Pix' },
+    es: { kind: 'cobro Pix', kinds: 'el cobro', first: 'Vea cuánto pagar y el Pix aquí:', planCob: 'Valor a pagar por Pix' },
+    ko: { kind: 'Pix 청구서', kinds: '청구서', first: '낼 금액과 Pix 는 여기에서 보세요:', planCob: 'Pix 로 낼 금액' },
+    zh: { kind: 'Pix 收款单', kinds: '收款单', first: '在此查看应付金额和 Pix：', planCob: '用 Pix 支付的金额' }
+  };
+  var P = {
+    pt: { cobTitle: 'Valor a pagar', howPay: 'Como pagar', howPay1: 'Abra o app do seu banco e toque em Pix.', howPay2: 'Escolha "Ler QR Code" e aponte para o código acima — ou toque em "Copiar Pix" e cole em "Pix copia e cola".', howPay3: 'Confira o nome de quem recebe e confirme.',
+      iPaid: 'Já paguei', iPaidSub: 'Toque depois de pagar: {b} confere no banco e confirma.', paidSent: 'Avisamos {b} que você pagou. Quando conferir no banco, o recibo aparece aqui.', paidWait: 'Você avisou que pagou · {b} vai conferir no banco',
+      paidOk: 'Pagamento confirmado por {b}', receiptDl: 'Baixar recibo (PDF)', depPaidOk: 'Sinal recebido por {b} ✓', recTitle: 'Recibo', recPaid: '{b} confirmou que recebeu {v}.',
+      qtyTitle: 'O que você quer mudar?', qtySub: 'Mude a quantidade ou tire itens. O total muda na hora.', newTotal: 'Novo total proposto', removeItem: 'Tirar', putBack: 'Voltar', sendChange: 'Enviar pedido de alteração', changeSent: 'Pedido enviado para {b}.',
+      askContract: 'Pedir alteração no contrato', askWhat: 'O que você quer mudar?', cData: 'Data', cPrazo: 'Prazo', cPag: 'Pagamento', cOutro: 'Outro', askSend: 'Enviar pedido', askSent: 'Pedido de alteração enviado para {b}.', needWhat: 'Escolha o que mudar.',
+      cUpdated: 'Contrato atualizado — confira e assine', cChanged: 'Mudou: {x}', cTerms: 'Combinado a mais', contractFull: 'Contrato assinado pelos dois', signedBy: 'Assinado por {n} em {d}' },
+    en: { cobTitle: 'Amount to pay', howPay: 'How to pay', howPay1: 'Open your bank app and tap Pix.', howPay2: 'Choose "Read QR Code" and point at the code above — or tap "Copy Pix" and paste it in "Pix copy and paste".', howPay3: 'Check the name of who receives and confirm.',
+      iPaid: 'I have paid', iPaidSub: 'Tap after paying: {b} checks the bank and confirms.', paidSent: 'We told {b} you paid. When they check the bank, the receipt shows up here.', paidWait: 'You said you paid · {b} will check the bank',
+      paidOk: 'Payment confirmed by {b}', receiptDl: 'Download receipt (PDF)', depPaidOk: 'Deposit received by {b} ✓', recTitle: 'Receipt', recPaid: '{b} confirmed receiving {v}.',
+      qtyTitle: 'What do you want to change?', qtySub: 'Change the quantity or remove items. The total changes right away.', newTotal: 'New proposed total', removeItem: 'Remove', putBack: 'Undo', sendChange: 'Send change request', changeSent: 'Request sent to {b}.',
+      askContract: 'Ask to change the contract', askWhat: 'What do you want to change?', cData: 'Date', cPrazo: 'Duration', cPag: 'Payment', cOutro: 'Other', askSend: 'Send request', askSent: 'Change request sent to {b}.', needWhat: 'Choose what to change.',
+      cUpdated: 'Contract updated — check and sign', cChanged: 'Changed: {x}', cTerms: 'Also agreed', contractFull: 'Contract signed by both', signedBy: 'Signed by {n} on {d}' },
+    es: { cobTitle: 'Valor a pagar', howPay: 'Cómo pagar', howPay1: 'Abre la app de tu banco y toca Pix.', howPay2: 'Elige "Leer código QR" y apunta al código de arriba — o toca "Copiar Pix" y pégalo en "Pix copia y pega".', howPay3: 'Revisa el nombre de quien recibe y confirma.',
+      iPaid: 'Ya pagué', iPaidSub: 'Toca después de pagar: {b} revisa el banco y confirma.', paidSent: 'Avisamos a {b} que pagaste. Cuando lo revise en el banco, el recibo aparece aquí.', paidWait: 'Avisaste que pagaste · {b} lo revisará en el banco',
+      paidOk: 'Pago confirmado por {b}', receiptDl: 'Descargar recibo (PDF)', depPaidOk: 'Anticipo recibido por {b} ✓', recTitle: 'Recibo', recPaid: '{b} confirmó que recibió {v}.',
+      qtyTitle: '¿Qué quieres cambiar?', qtySub: 'Cambia la cantidad o quita ítems. El total cambia al instante.', newTotal: 'Nuevo total propuesto', removeItem: 'Quitar', putBack: 'Volver', sendChange: 'Enviar pedido de cambio', changeSent: 'Pedido enviado a {b}.',
+      askContract: 'Pedir un cambio en el contrato', askWhat: '¿Qué quieres cambiar?', cData: 'Fecha', cPrazo: 'Plazo', cPag: 'Pago', cOutro: 'Otro', askSend: 'Enviar pedido', askSent: 'Pedido de cambio enviado a {b}.', needWhat: 'Elige qué cambiar.',
+      cUpdated: 'Contrato actualizado — revísalo y firma', cChanged: 'Cambió: {x}', cTerms: 'Acordado además', contractFull: 'Contrato firmado por los dos', signedBy: 'Firmado por {n} el {d}' },
+    ko: { cobTitle: '낼 금액', howPay: '내는 방법', howPay1: '은행 앱을 열고 Pix 를 누르세요.', howPay2: '"QR 코드 읽기"를 고르고 위 코드를 비추세요 — 또는 "Pix 복사"를 눌러 "Pix copia e cola"에 붙여 넣으세요.', howPay3: '받는 사람 이름을 확인하고 보내세요.',
+      iPaid: '냈어요', iPaidSub: '낸 뒤에 누르세요: {b} 가 은행에서 확인하고 확정해요.', paidSent: '{b} 에 냈다고 알렸어요. 은행에서 확인되면 여기에 영수증이 나와요.', paidWait: '냈다고 알렸어요 · {b} 가 은행에서 확인할 거예요',
+      paidOk: '{b} 가 받은 것을 확인했어요', receiptDl: '영수증 내려받기 (PDF)', depPaidOk: '{b} 가 선금을 받았어요 ✓', recTitle: '영수증', recPaid: '{b} 가 {v} 를 받았다고 확인했어요.',
+      qtyTitle: '무엇을 바꾸고 싶으세요?', qtySub: '수량을 바꾸거나 품목을 빼세요. 합계가 바로 바뀌어요.', newTotal: '바꾼 뒤 합계', removeItem: '빼기', putBack: '되돌리기', sendChange: '바꿔 달라고 보내기', changeSent: '{b} 에 요청을 보냈어요.',
+      askContract: '계약서 바꿔 달라고 하기', askWhat: '무엇을 바꾸고 싶으세요?', cData: '날짜', cPrazo: '기간', cPag: '결제', cOutro: '기타', askSend: '요청 보내기', askSent: '{b} 에 계약서 변경 요청을 보냈어요.', needWhat: '바꿀 것을 골라 주세요.',
+      cUpdated: '계약서가 바뀌었어요 — 확인하고 서명해 주세요', cChanged: '바뀐 것: {x}', cTerms: '그 밖에 정한 것', contractFull: '두 사람 모두 서명한 계약서', signedBy: '{n} · {d} 서명' },
+    zh: { cobTitle: '应付金额', howPay: '怎么付', howPay1: '打开银行 App，点 Pix。', howPay2: '选“扫描二维码”，对准上面的码 —— 或点“复制 Pix”，粘贴到“Pix copia e cola”。', howPay3: '核对收款人姓名后确认。',
+      iPaid: '我已付款', iPaidSub: '付款后再点：{b} 会在银行核对后确认。', paidSent: '已告诉 {b} 你付了款。对方在银行核对后，收据会显示在这里。', paidWait: '你已告知付款 · {b} 会在银行核对',
+      paidOk: '{b} 已确认收款', receiptDl: '下载收据 (PDF)', depPaidOk: '{b} 已收到定金 ✓', recTitle: '收据', recPaid: '{b} 确认收到 {v}。',
+      qtyTitle: '你想改什么？', qtySub: '改数量或去掉项目，合计会马上变。', newTotal: '修改后合计', removeItem: '去掉', putBack: '恢复', sendChange: '发送修改请求', changeSent: '请求已发送给 {b}。',
+      askContract: '请求修改合同', askWhat: '你想改什么？', cData: '日期', cPrazo: '工期', cPag: '付款', cOutro: '其他', askSend: '发送请求', askSent: '合同修改请求已发送给 {b}。', needWhat: '请选择要改的内容。',
+      cUpdated: '合同已更新 — 请核对后签名', cChanged: '改了：{x}', cTerms: '另外约定', contractFull: '双方已签署的合同', signedBy: '{n} 于 {d} 签名' }
+  };
+  Object.keys(C).forEach(function (l) {
+    var T = DOC_T[l]; if (!T) return;
+    Object.assign(T.contract, C[l]);
+    T.kindName.cob = K[l].kind; T.planCob = K[l].planCob;
+    if (T.msg && T.msg.kinds) T.msg.kinds.cob = K[l].kinds;
+    if (T.msg && T.msg.first) T.msg.first.cob = K[l].first;
+    Object.assign(T.page, P[l]);
+  });
+})();
+
+/* M2.9 — mensagens: lembrar a cobrança, contrato atualizado */
+(function () {
+  var M = {
+    pt: { cobRemind: 'Olá, {n}! Lembrando do Pix de {v}. O QR e o passo a passo estão aqui:', contractNew: 'Olá, {n}! Atualizei o contrato como combinamos. Confira e assine aqui:' },
+    en: { cobRemind: 'Hi {n}! A reminder about the Pix of {v}. The QR and steps are here:', contractNew: 'Hi {n}! I updated the contract as we agreed. Check and sign here:' },
+    es: { cobRemind: '¡Hola, {n}! Te recuerdo el Pix de {v}. El QR y el paso a paso están aquí:', contractNew: '¡Hola, {n}! Actualicé el contrato como acordamos. Revísalo y firma aquí:' },
+    ko: { cobRemind: '{n} 님, 안녕하세요! {v} Pix 를 알려 드려요. QR 과 내는 방법은 여기 있어요:', contractNew: '{n} 님, 안녕하세요! 말씀하신 대로 계약서를 고쳤어요. 확인하고 서명해 주세요:' },
+    zh: { cobRemind: '{n} 你好！提醒一下 {v} 的 Pix。二维码和付款步骤在这里：', contractNew: '{n} 你好！合同已按约定修改，请查看并签名：' }
+  };
+  Object.keys(M).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].msg, M[l]); });
+})();
+
+/* M2.9 — marca da linha alterada na 2ª versão (separada do aviso "assine de novo") */
+(function () { var X = { pt: 'alterado', en: 'changed', es: 'cambiado', ko: '바뀜', zh: '已修改' }; Object.keys(X).forEach(function (l) { if (DOC_T[l]) DOC_T[l].page.lineChanged = X[l]; }); })();

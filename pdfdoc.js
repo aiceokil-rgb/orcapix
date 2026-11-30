@@ -58,6 +58,7 @@
   function pixPlan(doc, t) {
     var tt = T(langOf(doc));
     if (doc.kind === 'rec' || t.total <= 0) return null;
+    if (doc.kind === 'cob') return { amount: t.total, label: tt.planCob || tt.planPay }; // [M2.9-7] cobrança: o total por Pix
     if (doc.kind === 'os') return { amount: t.balance > 0 ? t.balance : t.total, label: tt.planPay };
     if (t.deposit > 0) return { amount: t.deposit, label: fill(tt.planDeposit, { p: doc.depositPct ? doc.depositPct + '% ' : '' }) };
     return { amount: t.total, label: tt.planEnd };
@@ -65,7 +66,7 @@
   function pixPayload(doc, amount) {
     var b = doc.biz || {};
     if (!b.pix || !b.pix.value) return null;
-    try { return Pix.build({ key: b.pix, name: b.name, city: b.city, amountCents: amount, txid: (doc.kind === 'rec' ? 'REC' : doc.kind === 'os' ? 'OS' : 'ORC') + String(doc.num || '').replace(/\D/g, '') }); }
+    try { return Pix.build({ key: b.pix, name: b.name, city: b.city, amountCents: amount, txid: (doc.kind === 'rec' ? 'REC' : doc.kind === 'os' ? 'OS' : doc.kind === 'cob' ? 'COB' : 'ORC') + String(doc.num || '').replace(/\D/g, '') }); }
     catch (e) { return null; }
   }
 
@@ -266,7 +267,7 @@
   }
 
   function fileName(doc, what) {
-    var base = (what || (doc.kind === 'rec' ? 'recibo' : doc.kind === 'os' ? 'ordem-servico' : 'orcamento')) + '-' + (doc.num || '') + '-' + clean((doc.client && doc.client.nick) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-');
+    var base = (what || (doc.kind === 'rec' ? 'recibo' : doc.kind === 'os' ? 'ordem-servico' : doc.kind === 'cob' ? 'cobranca' : 'orcamento')) + '-' + (doc.num || '') + '-' + clean((doc.client && doc.client.nick) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-');
     return base.replace(/-+$/, '') + '.pdf';
   }
   /** [M2.6] no lugar da linha "Assinatura do cliente": botão que abre o link (aprovar e assinar online) + o endereço para copiar */

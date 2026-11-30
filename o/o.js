@@ -49,23 +49,24 @@
     if (!st) return;
     var d = st.doc, b = d.biz, t = Calc.docTotals(d), s = stage(), lr = st.lastReply, K = D();
     var h = langBar() + '<div class="o-url"><span>orcapix.duriup.com.br/o/' + esc(T.slice(0, 4)) + '…</span><button type="button" class="o-pdf" data-a="pdf">⬇ ' + esc(P('pdfDl')) + '</button></div>';
-    if (s >= 2) h += '<ol class="steps">' + [K.kindName.orc, P('start'), P('contract'), P('pixDeposit', { v: '' }).replace(/[·\s]+$/, '')].map(function (x, i) { return '<li class="' + (i + 1 < s ? 'done' : i + 1 === s ? 'on' : '') + '"><span></span>' + esc(x) + '</li>'; }).join('') + '</ol>';
+    if (s >= 2 && d.kind === 'orc') h += '<ol class="steps">' + [K.kindName.orc, P('start'), P('contract'), P('pixDeposit', { v: '' }).replace(/[·\s]+$/, '')].map(function (x, i) { return '<li class="' + (i + 1 < s ? 'done' : i + 1 === s ? 'on' : '') + '"><span></span>' + esc(x) + '</li>'; }).join('') + '</ol>';
     h += '<main class="scroll">';
     if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: b.name })) + '</p></section>';
     var prev = st.prev ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
     var now = d.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {});
     h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b><span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : '') + '</div>' +
       '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + ' · ' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + (st.v > 1 ? ' · ' + esc(P('version', { v: st.v })) : '') + '</span><span class="huge">' + brl(t.total) + '</span>' +
-      '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span></div>' +
+      (d.kind === 'cob' || d.kind === 'rec' ? '' : '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span>') + '</div>' +
       '<div class="q-lines">' + d.lines.map(function (l) {
-        var p = prev && prev[l.id], tag = prev ? (!p ? P('new') : (p.qty !== l.qty || p.price !== l.price) ? P('changed') : '') : '';
+        var p = prev && prev[l.id], tag = prev ? (!p ? P('new') : (p.qty !== l.qty || p.price !== l.price) ? P('lineChanged') : '') : ''; // [M2.9] antes P('changed') — a mesma chave virou o aviso de "assine de novo" no M2.7
         return '<div class="' + (tag ? 'chg' : '') + '"><span>' + esc(name(l)) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>';
       }).join('') + (prev ? st.prev.lines.filter(function (l) { return !now[l.id]; }).map(function (l) { return '<div class="gone"><span>' + esc(name(l)) + ' <small>' + esc(P('removed')) + '</small></span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>'; }).join('') : '') +
       (t.discount ? '<div><span>' + esc(K.discount) + '</span><span>- ' + money(t.discount) + '</span></div>' : '') +
       (t.coupon ? '<div class="cpn"><span>' + esc(K.coupon) + ' ' + esc(d.coupon.code) + '</span><span>- ' + money(t.coupon) + '</span></div>' : '') + '</div>' +
       (d.notes ? '<p class="mut sm" style="margin:0;white-space:pre-line">' + esc(d.notes) + '</p>' : '') +
       '</section>';
-    if (!st.canceled) {
+    if (!st.canceled && (d.kind === 'cob' || d.kind === 'rec')) h += moneyBlock(t); // [M2.9-7]
+    else if (!st.canceled) {
       if (s === 1) h += answerBlock(lr);
       if (s === 2) h += dateBlock(t);
       if (s === 3) h += signBlock(t);
@@ -84,6 +85,7 @@
     if (form && form.type === 'cupom') return '<section class="card ans"><h1>' + esc(P('couponTitle')) + '</h1><p>' + esc(P('couponSub')) + '</p>' +
       '<label>' + esc(P('couponLbl')) + '<input id="code" maxlength="20" autocapitalize="characters" placeholder="ORCA7K2M"></label>' +
       '<div class="row"><button type="button" class="pill gray" data-a="cancelForm">' + esc(P('back')) + '</button><button type="button" class="btn grow" data-a="sendCode">' + esc(P('sendCode')) + '</button></div></section>';
+    if (form && form.type === 'mudar') return changeBlock();
     if (form) {
       var money0 = form.type === 'caro' || form.type === 'negociar', q = D().page.quick || DOC_T.pt.page.quick;
       return '<section class="card ans"><h1>' + esc(r[form.type]) + '</h1>' +
@@ -99,6 +101,55 @@
       REPLIES.map(function (x) { return '<button type="button" data-r="' + x + '">' + esc(r[x]) + '</button>'; }).join('') + '</div>' +
       (d.coupon ? '' : '<button type="button" class="link" data-r="cupom">' + esc(P('haveCoupon')) + '</button>') + '</section>';
   }
+  function changeBlock() {
+    var d = st.doc, q = form.qty || (form.qty = {}), rm = form.rm || (form.rm = {});
+    var lines = d.lines.map(function (l) { var n = rm[l.id] ? 0 : (q[l.id] != null ? q[l.id] : l.qty); return { l: l, n: n }; });
+    var newTot = Calc.docTotals(Object.assign({}, d, { lines: lines.filter(function (x) { return x.n > 0; }).map(function (x) { return Object.assign({}, x.l, { qty: x.n }); }) })).total;
+    return '<section class="card ans"><h1>' + esc(P('qtyTitle')) + '</h1><p class="mut sm">' + esc(P('qtySub')) + '</p><div class="chg-lines">' + lines.map(function (x) {
+      var l = x.l, off = x.n === 0, ch = !off && x.n !== l.qty;
+      return '<div class="chg-l' + (off ? ' off' : ch ? ' ch' : '') + '"><div class="cl-t"><b>' + esc(name(l)) + '</b><span class="mut sm">' + money(l.price) + ' · ' + (off ? esc(P('removed')) : money(Calc.lineAmount(x.n, l.price))) + '</span></div>' +
+        (off ? '<button type="button" class="pill gray" data-a="ln" data-id="' + esc(l.id) + '" data-op="back">' + esc(P('putBack')) + '</button>'
+          : '<div class="step"><button type="button" data-a="ln" data-id="' + esc(l.id) + '" data-op="-" aria-label="−">−</button><span class="qn">' + String(x.n).replace('.', ',') + '</span><button type="button" data-a="ln" data-id="' + esc(l.id) + '" data-op="+" aria-label="+">+</button></div><button type="button" class="link sm" data-a="ln" data-id="' + esc(l.id) + '" data-op="rm">' + esc(P('removeItem')) + '</button>') + '</div>';
+    }).join('') + '</div><div class="row-b new-tot"><span>' + esc(P('newTotal')) + '</span><b>' + brl(newTot) + '</b></div>' +
+      '<label>' + esc(P('otherValue')) + '<input id="want" inputmode="numeric" placeholder="0,00" value="' + esc(form.want ? Inp.moneyText(form.want) : '') + '"></label>' +
+      '<label>' + esc(P('noteLbl')) + '<textarea id="note" maxlength="300" rows="2" placeholder="' + esc(P('notePh')) + '">' + esc(form.note || '') + '</textarea></label>' +
+      '<div class="row"><button type="button" class="pill gray" data-a="cancelForm">' + esc(P('back')) + '</button><button type="button" class="btn grow" data-a="sendChange">' + esc(P('sendChange')) + '</button></div></section>';
+  }
+  /** [M2.9-7] Cobrança Pix (a receber) e Recibo (já recebido) — o cliente nunca marca "pago"; só avisa "Já paguei" */
+  function moneyBlock(t) {
+    var d = st.doc, b = d.biz, paid = st.paid && st.paid.all, claimed = st.lastPago && st.lastPago.ver === st.v;
+    if (d.kind === 'rec' || paid) return '<section class="card"><div class="row-b"><h2>' + esc(P('recTitle')) + '</h2><span class="ok-b">' + esc(D().paid || 'PAGO') + '</span></div><p class="ok-big">✓ ' + esc(P(d.kind === 'rec' ? 'recPaid' : 'paidOk', { b: b.name, v: brl(t.total) })) + '</p><button type="button" class="btn ghost" data-a="receipt">' + esc(P('receiptDl')) + '</button></section>';
+    var pl = PdfDoc.pixPayload(d, t.total);
+    return '<section class="card pix-q"><h2>' + esc(P('cobTitle')) + ' · ' + brl(t.total) + '</h2>' + (pl ? '<img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button>' : '') + '</section>' +
+      '<section class="card how"><h2>' + esc(P('howPay')) + '</h2><ol><li>' + esc(P('howPay1')) + '</li><li>' + esc(P('howPay2')) + '</li><li>' + esc(P('howPay3')) + '</li></ol></section>' +
+      '<section class="card">' + (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: b.name })) + '</p>' : '<p class="mut sm">' + esc(P('iPaidSub', { b: b.name })) + '</p><button type="button" class="btn full" data-a="ipaid" data-part="all">' + esc(P('iPaid')) + '</button>') + '</section>';
+  }
+  /** [M2.9-5] contrato inteiro na página quando os dois assinaram (PDF fica num botão pequeno em cima) */
+  function contractFull(t) {
+    var sg = st.signs || {}, K = D().contract;
+    var parts = Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client && sg.client.name, clientCpf: sg.client && sg.client.cpf, clientAddr: sg.client && sg.client.addr, version: st.v, lang: L });
+    var sig = function (x, who) { return x ? '<div class="sig-box">' + (x.sig ? '<img src="' + esc(x.sig) + '" alt="">' : '') + '<b>' + esc(who) + ' · ' + esc(x.name || '') + '</b><span>' + esc(P('signedBy', { n: x.name || '', d: new Date(x.at).toLocaleString(D().loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })) + '</span></div>' : ''; };
+    return '<section class="card contract-full"><div class="row-b"><h2>' + esc(P('contractFull')) + '</h2><button type="button" class="pill gray" data-a="contract">⬇ PDF</button></div><div class="contract">' + parts.map(function (x) { return '<h3>' + esc(x.h) + '</h3>' + x.p.map(function (y) { return '<p>' + esc(y) + '</p>'; }).join(''); }).join('') + '</div>' +
+      '<div class="sig-row">' + sig(sg.client, K.client_l) + sig(sg.owner && Object.assign({}, sg.owner, { name: sg.owner.name || st.doc.biz.name }), K.contractor_l) + '</div></section>';
+  }
+  /** [M2.9-4] pedir alteração no contrato: chips + nota */
+  function askBlock() {
+    var w = form.what || (form.what = {});
+    return '<section class="card ans"><h2>' + esc(P('askWhat')) + '</h2><div class="chips">' + ['data', 'prazo', 'pagamento', 'outro'].map(function (k) { return '<button type="button" class="chip-s' + (w[k] ? ' on' : '') + '" data-a="cw" data-v="' + k + '">' + esc(P({ data: 'cData', prazo: 'cPrazo', pagamento: 'cPag', outro: 'cOutro' }[k])) + '</button>'; }).join('') + '</div><p class="err" id="e_what"></p>' +
+      '<label><textarea id="note" maxlength="300" rows="2" placeholder="' + esc(P('notePh')) + '">' + esc(form.note || '') + '</textarea></label>' +
+      '<div class="row"><button type="button" class="pill gray" data-a="askCancel">' + esc(P('back')) + '</button><button type="button" class="btn grow" data-a="askSend">' + esc(P('askSend')) + '</button></div></section>';
+  }
+  /** o que mudou na versão nova do contrato */
+  function cvChanges() {
+    var s = st.schedule || {}, pv = s.prev; if (!pv || !(s.cv > 1)) return '';
+    var K = D(), ch = [];
+    if (pv.start !== s.start) ch.push(P('start') + ': ' + Contract.fmtDate(s.start, L));
+    if (pv.days !== s.days) ch.push(P('duration') + ': ' + s.days + ' ' + (s.days === 1 ? K.date.day : K.date.days));
+    if (pv.pay !== s.pay) ch.push(P('cPag') + ': ' + ((K.contract.pay || {})[s.pay] || s.pay));
+    if ((pv.terms || '') !== (s.terms || '')) ch.push(P('cTerms') + ': ' + (s.terms || '—'));
+    return '<div class="warn-box cv-box"><b>' + esc(P('cUpdated')) + '</b>' + ch.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
+  }
+  function saveChange() { var w = document.getElementById('want'), n = document.getElementById('note'); if (w) form.want = +w.dataset.cents || null; if (n) form.note = n.value; }
   function iso(ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function altChips() {
     var days = [];
@@ -138,7 +189,10 @@
     var nm0 = f.nm != null ? f.nm : (pf && pf.name) || '', doc0 = f.cpf != null ? f.cpf : (pf && pf.doc ? Inp.docText(pf.doc) : ''), ad0 = f.addr != null ? f.addr : (pf && pf.addr) || '';
     var h = '<section class="card">' + kvs(t, true) + '</section><section class="card"><div class="row-b"><h2>' + esc(P('contract')) + '</h2><button type="button" class="link" data-a="read">' + esc(f.read ? P('close') : P('readContract')) + '</button></div>';
     if (f.read) h += '<div class="contract">' + Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: st.v, lang: L }).map(function (s) { return '<h3>' + esc(s.h) + '</h3>' + s.p.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }).join('') + '</div>';
-    if (sg.client) return h + '<p class="ok-big">' + esc(P('signedWait', { b: b.name })) + '</p><p class="mut">' + esc(P('signedWaitSub', { b: b.name })) + '</p></section>';
+    if (form && form.ask) return h + '</section>' + askBlock();
+    var askBtn = '<button type="button" class="link" data-a="askOpen">' + esc(P('askContract')) + '</button>';
+    if (sg.client) return h + '<p class="ok-big">' + esc(P('signedWait', { b: b.name })) + '</p><p class="mut">' + esc(P('signedWaitSub', { b: b.name })) + '</p>' + askBtn + '</section>';
+    h += cvChanges();
     if (ls('orcapix.signed.' + T)) h += '<p class="warn-box">' + esc(P('changed')) + '</p>';
     if (pf && !f.fix) {
       // [M2.7-6] o profissional já preencheu: o cliente só confere e assina
@@ -152,7 +206,7 @@
         '<label>' + esc(P('addrLbl')) + '<input id="addr" maxlength="160" autocomplete="street-address" value="' + esc(ad0) + '"></label>';
     }
     h += '<span class="mut sm">' + esc(P('signHere')) + '</span><canvas class="pad" id="pad" width="600" height="200"></canvas><p class="err" id="e_sig"></p><button type="button" class="pill gray" data-a="clear" style="align-self:flex-start">' + esc(P('clear')) + '</button></section>' +
-      '<button type="button" class="btn" data-a="sign">' + esc(t.deposit ? P('signPix') : P('sign')) + '</button>';
+      '<button type="button" class="btn" data-a="sign">' + esc(t.deposit ? P('signPix') : P('sign')) + '</button>' + askBtn;
     return h;
   }
   function pfName(pf) { var n = (pf && pf.name || '').trim(); return n.length >= 2 ? n : ''; }
@@ -167,13 +221,17 @@
   }
   function payBlock(t) {
     var d = st.doc, b = d.biz;
-    var pl = t.deposit > 0 ? PdfDoc.pixPayload(d, t.deposit) : null;
+    var depOk = st.paid && st.paid.deposit, claimed = st.lastPago && st.lastPago.part === 'deposit';
+    var pl = t.deposit > 0 && !depOk ? PdfDoc.pixPayload(d, t.deposit) : null;
     var nc = st.noContract && !st.contractDone;
+    if (depOk) return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') + '<section class="card"><p class="ok-big">' + esc(P('depPaidOk', { b: b.name })) + '</p><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span></section>' + (nc ? '' : contractFull(t));
     return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') +
       (nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: b.name })) + '</p></section>'
-        : '<section class="card"><div class="row-b"><h2>' + esc(P('contractDone')) + '</h2><span class="ok-b">' + esc(P('both')) + '</span></div><button type="button" class="btn ghost" data-a="contract">' + esc(P('downloadContract')) + '</button></section>') +
-      (pl ? '<section class="card pix-q"><h2>' + esc(P('pixDeposit', { v: brl(t.deposit) })) + '</h2><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span></section>'
-        : '<section class="card"><p>' + esc(P('noDepositPay', { v: brl(t.total) })) + '</p></section>');
+        : '') +
+      (pl ? '<section class="card pix-q"><h2>' + esc(P('pixDeposit', { v: brl(t.deposit) })) + '</h2><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span>' +
+          (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: b.name })) + '</p>' : '<button type="button" class="btn ghost full" data-a="ipaid" data-part="deposit">' + esc(P('iPaid')) + '</button>') + '</section>'
+        : '<section class="card"><p>' + esc(P('noDepositPay', { v: brl(t.total) })) + '</p></section>') +
+      (nc ? '' : contractFull(t));
   }
 
   // assinatura
@@ -237,6 +295,36 @@
     }
     if (r) { form = { type: r }; return render(); }
     if (a === 'cancelForm') { form = null; return render(); }
+    if (a === 'ln') { // [M2.9-1]
+      var id = el.dataset.id, op = el.dataset.op, l0 = st.doc.lines.find(function (x) { return x.id === id; }); saveChange();
+      var cur = form.qty[id] != null ? form.qty[id] : l0.qty, step = l0.qty % 1 ? 0.5 : 1;
+      if (op === '+') form.qty[id] = cur + step; if (op === '-') { form.qty[id] = Math.max(0, cur - step); if (form.qty[id] === 0) form.rm[id] = true; }
+      if (op === 'rm') form.rm[id] = true; if (op === 'back') { delete form.rm[id]; if (!form.qty[id]) form.qty[id] = l0.qty; }
+      return render();
+    }
+    if (a === 'sendChange') {
+      saveChange();
+      var qty = {}, rmv = Object.keys(form.rm);
+      st.doc.lines.forEach(function (l) { if (form.qty[l.id] != null && form.qty[l.id] !== l.qty && !form.rm[l.id]) qty[l.id] = form.qty[l.id]; });
+      el.disabled = true;
+      return Api.reply(T, { type: 'mudar', qty: qty, remove: rmv, want: form.want || null, note: form.note || '' }).then(function () { form = null; return load(); })
+        .then(function () { toast('ok', P('changeSent', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+    }
+    if (a === 'askOpen') { saveForm(); form = Object.assign(form || {}, { ask: true }); return render(); }
+    if (a === 'askCancel') { form.ask = false; return render(); }
+    if (a === 'cw') { form.note = (document.getElementById('note') || {}).value || form.note; form.what[el.dataset.v] = !form.what[el.dataset.v]; return render(); }
+    if (a === 'askSend') {
+      var wh = Object.keys(form.what || {}).filter(function (k) { return form.what[k]; }), nt = document.getElementById('note').value.trim();
+      if (!wh.length && !nt) return fieldErr('what', P('needWhat'));
+      el.disabled = true;
+      return Api.reply(T, { type: 'contrato', what: wh, note: nt }).then(function () { form.ask = false; form.what = {}; return load(); })
+        .then(function () { toast('ok', P('askSent', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+    }
+    if (a === 'ipaid') { // [M2.9-7] só um aviso — quem marca pago é o profissional
+      el.disabled = true;
+      return Api.reply(T, { type: 'pago', part: el.dataset.part || 'all' }).then(load).then(function () { toast('ok', P('paidSent', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+    }
+    if (a === 'receipt') return loadJsPdf().then(function () { var dd = Object.assign(asDoc(), { kind: 'rec', rec: { amount: Calc.docTotals(st.doc).total, date: iso((st.paid && st.paid.all) || Date.now()), part: 'all' } }); download(PdfDoc.quote(dd, { feitoCom: false }), PdfDoc.fileName(dd)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
     if (a === 'sendCode') {
       var code = (document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
       if (!code) { toast('warn', P('needCode')); return document.getElementById('code').focus(); }
@@ -315,10 +403,10 @@
   Api.hit('o', 'pt');
   /** [M2.7] depois de cada passo, a tela vai sozinha até o que mudou (assinou → aviso; Pix do sinal → QR) */
   function showNext() { var x = document.querySelector('.pix-q') || document.querySelector('.ok-big'); if (x) x.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns))); }
+  function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns)) || !!(st.lastPago && !(st.paid && (st.paid.all || st.paid.deposit)))); }
   function poll() {
     if (!st || document.visibilityState !== 'visible' || (form && !waiting()) || document.activeElement.matches('input,textarea,select') || padOk) return;
-    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.noContract, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.noContract, st.doc.biz])) { var o = st, s0 = stage(); st = j; form = null; render(); if (stage() !== s0) showNext(); ownerNews(o, j); } }).catch(function () {});
+    Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.noContract, j.paid, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.noContract, st.paid, st.doc.biz])) { var o = st, s0 = stage(); st = j; form = null; render(); if (stage() !== s0) showNext(); ownerNews(o, j); } }).catch(function () {});
   }
   var unseen = 0, baseTitle = document.title;
   function ownerNews(o, j) {
@@ -326,6 +414,8 @@
     if (j.v !== o.v) m = P('newsVersion', { b: b, v: j.v });
     else if (j.canceled && !o.canceled) m = P('canceled');
     else if (j.noContract && !o.noContract) m = P('newsNoContract', { b: b });
+    else if (j.paid && (j.paid.all || j.paid.deposit) && JSON.stringify(j.paid) !== JSON.stringify(o.paid)) m = j.paid.all ? P('paidOk', { b: b }) : P('depPaidOk', { b: b });
+    else if (j.schedule && o.schedule && (j.schedule.cv || 1) > (o.schedule.cv || 1)) m = P('cUpdated');
     else if (j.signs && j.signs.owner && !(o.signs && o.signs.owner)) m = P('newsOwnerSigned', { b: b });
     else if (j.schedule && JSON.stringify(j.schedule) !== JSON.stringify(o.schedule)) m = P('newsDate', { b: b });
     if (!m) return;

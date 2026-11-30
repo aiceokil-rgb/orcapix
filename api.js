@@ -9,7 +9,10 @@
   function req(method, path, body, ownerKey) {
     var h = { 'Content-Type': 'application/json' };
     if (ownerKey) h['X-Owner-Key'] = ownerKey;
-    return fetch(BASE + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' })
+    // [M2.9-2] tempo-limite: na rede do celular uma busca podia ficar presa para sempre (e o botão "Atualizar" parava)
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
+    return fetch(BASE + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .finally(function () { clearTimeout(tm); })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (!r.ok) { var e = new Error(j.error || ('http_' + r.status)); e.status = r.status; e.code = j.error; throw e; }
@@ -36,6 +39,8 @@
     pushKey: function () { return req('GET', '/v1/push/key'); },
     pushSub: function (device, sub) { return req('POST', '/v1/push', { device: device, sub: sub }); },
     pushTest: function (device) { return req('POST', '/v1/push/test', { device: device }); },
+    paid: function (t, k, part) { return req('POST', '/v1/docs/' + t + '/paid', { part: part }, k); },
+    contract: function (t, k, c) { return req('POST', '/v1/docs/' + t + '/contract', c, k); },
     skipContract: function (t, k) { return req('POST', '/v1/docs/' + t + '/skip-contract', {}, k); },
     hit: function (p, l) { try { fetch(BASE + '/v1/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p, l: l }), keepalive: true }).catch(function () {}); } catch (e) {} }
   };

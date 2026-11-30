@@ -332,3 +332,23 @@ label.chk.big{min-height:44px;display:flex;align-items:center;gap:10px;font-weig
 .skip-c{align-self:flex-start;color:var(--muted);font-size:13px;text-decoration:underline}
 .steps li.skip{color:var(--muted);font-style:italic}.steps li.skip span{background:repeating-linear-gradient(90deg,var(--teal) 0 6px,transparent 6px 10px)}
 .hint#h_nm{margin:-4px 0 0;color:var(--orange)}
+/* M2.9 (1130): botões com texto, alterações do cliente, contrato completo, cobrança */
+.tb{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 14px;font-weight:600;white-space:nowrap}.tb svg{flex:none}
+.foot .tb{flex:none}
+.chg-lines{display:flex;flex-direction:column;gap:2px}
+.chg-l{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chg-l .cl-t{flex:1;min-width:150px;display:flex;flex-direction:column}.chg-l .step{display:flex;align-items:center;gap:6px}
+.chg-l .step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
+.chg-l .qn{min-width:28px;text-align:center;font-weight:700}
+.chg-l.ch .cl-t b{color:var(--teal)}.chg-l.off .cl-t b{text-decoration:line-through;color:var(--muted)}
+.new-tot{padding:10px 0;font-size:17px}.new-tot b{font-size:22px;color:var(--teal)}
+.how ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.4}
+.contract-full .contract{max-height:none}
+.sig-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.sig-box{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.sig-box img{width:100%;height:60px;object-fit:contain;background:#fff;border-radius:8px}.sig-box span{color:var(--muted)}
+.req-box,.cv-box{display:flex;flex-direction:column;gap:4px}
+.btn.spin,.pill.spin{opacity:.7}.btn.spin::before{content:'';width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;margin-right:8px;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tag.ok{background:var(--teal-soft);color:var(--teal)}.tag.warn{background:var(--orange-soft);color:var(--orange)}
+.tag{display:inline-block;font-weight:600;font-size:13px;padding:4px 10px;border-radius:999px}
