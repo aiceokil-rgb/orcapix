@@ -42,6 +42,6 @@
     paid: function (t, k, part) { return req('POST', '/v1/docs/' + t + '/paid', { part: part }, k); },
     contract: function (t, k, c) { return req('POST', '/v1/docs/' + t + '/contract', c, k); },
     skipContract: function (t, k) { return req('POST', '/v1/docs/' + t + '/skip-contract', {}, k); },
-    hit: function (p, l) { try { fetch(BASE + '/v1/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p, l: l }), keepalive: true }).catch(function () {}); } catch (e) {} }
+    hit: function () { /* [M2.10-3] saiu — visitas agora no GA do kit */ }
   };
 })(typeof self !== 'undefined' ? self : this);

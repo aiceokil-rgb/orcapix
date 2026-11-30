@@ -1,9 +1,11 @@
 /* Duriup 웹앱 공용 부품 v1.1 [SorteMax 1127·1128, 기획부 1127 웹배포 공동지시]
- * 한 파일로 네 가지를 붙인다 (5개 언어 pt·es·en·ko·zh, 바깥 라이브러리 없음):
+ * 한 파일로 여섯 가지를 붙인다 (5개 언어 pt·es·en·ko·zh, 바깥 라이브러리 없음):
  *  1) 서로 광고 띠  — 공용 자체광고.json 목록에서 자기 앱을 뺀 live 항목을 한 줄 띠로 돌려 보임 + "우리 앱 더 보기" 화면
  *  2) 의견 보내기    — 짧은 폼(Formspree 같은 JSON POST 주소) / WhatsApp 링크 / 이메일 중 있는 것만
  *  3) 아이폰 설치 안내 — iPhone·iPad Safari 에서 아직 설치 안 했으면 "공유 → 홈 화면에 추가" 그림 안내(7일에 한 번)
  *  4) Mais(더보기) 탭 틀 — 모든 앱 같은 칸·순서·모양 (DuriupKit.mountMais) [1128]
+ *  5) 방문 통계 + 꼬리표 ?src= (DuriupKit.stats 또는 init 의 stats:true) [1128]
+ *  6) 뒤로 가기 = 바로 전 단계(창 닫기 → 전 탭), 앱이 바로 닫히지 않게 (init 의 nav) [1130]
  * 쓰는 법: README.md. 원본은 AppDev\_공용\웹부품\ — 앱에는 복사해 쓰고, 고칠 것은 원본에 고쳐 다시 복사.
  */
 (function(){
@@ -31,18 +33,18 @@ function css(){
  var s=document.createElement('style');s.id='dk-css';
  s.textContent=
  '.dk-strip{display:flex;align-items:center;gap:8px;margin:14px 0 6px;padding:8px 10px;border:1px solid var(--bd,rgba(127,127,127,.22));border-radius:14px;background:var(--surf2,rgba(127,127,127,.06));font-size:13px;line-height:1.3}'+
- '.dk-ad{flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}'+
+ '.dk-ad{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}'+
  '.dk-ad img{width:30px;height:30px;border-radius:8px;flex:none;object-fit:cover;background:var(--surf3,rgba(127,127,127,.12))}'+
  '.dk-ad b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
  '.dk-ad span{display:block;color:var(--t2,inherit);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}'+
  '.dk-ad div{min-width:0;transition:opacity .25s}.dk-ad.fade div,.dk-ad.fade img{opacity:0}'+
- '.dk-btn{flex:none;border:1px solid var(--bd2,rgba(127,127,127,.3));background:transparent;color:inherit;border-radius:10px;padding:7px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;min-height:34px}'+
+ '.dk-btn{flex:none;border:1px solid var(--bd2,rgba(127,127,127,.3));background:transparent;color:inherit;border-radius:10px;padding:7px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;min-height:44px}'+
  '.dk-fbbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--greenB,var(--bd2,rgba(127,127,127,.3)));background:var(--greenT,transparent);color:inherit;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}'+
  '.dk-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}'+
  '@media(min-width:600px){.dk-ov{align-items:center}}'+
  '.dk-sh{width:100%;max-width:440px;max-height:86vh;overflow:auto;background:var(--bg2,#fff);color:var(--t1,#111);border-radius:20px;padding:18px 16px 16px;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:14px;line-height:1.45}'+
  '.dk-sh h3{margin:0 0 4px;font-size:18px}.dk-sh p.dk-sub{margin:0 0 12px;color:var(--t2,inherit);opacity:.9}'+
- '.dk-sh textarea{width:100%;box-sizing:border-box;min-height:110px;border:1px solid var(--bd2,rgba(127,127,127,.35));border-radius:12px;padding:10px;font:inherit;background:var(--surf2,transparent);color:inherit;resize:vertical}'+
+ '.dk-sh textarea{width:100%;box-sizing:border-box;min-height:110px;border:1px solid var(--dk-fi-bd,rgba(128,128,128,.55));border-radius:12px;padding:10px;font:inherit;background:var(--surf2,transparent);color:inherit;resize:vertical}'+
  '.dk-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}'+
  '.dk-p{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--green,#00a85a);color:var(--onAccent,#fff);font:inherit;font-weight:700;cursor:pointer;padding:0 14px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}'+
  '.dk-s{min-height:44px;border:1px solid var(--bd2,rgba(127,127,127,.35));border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0 14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}'+
@@ -68,11 +70,11 @@ var IC_OK='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="c
 function sheet(html,onOpen){
  var ov=document.createElement('div');ov.className='dk-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
  ov.innerHTML='<div class="dk-sh">'+html+'</div>';
- function close(){if(ov.parentNode)ov.parentNode.removeChild(ov);document.removeEventListener('keydown',key);}
+ function close(){if(!ov.parentNode)return;ov.parentNode.removeChild(ov);document.removeEventListener('keydown',key);ovClosed(ov);}
  function key(e){if(e.key==='Escape')close();}
  ov.addEventListener('click',function(e){if(e.target===ov||e.target.hasAttribute('data-dk-close'))close();});
  document.addEventListener('keydown',key);
- document.body.appendChild(ov);
+ document.body.appendChild(ov);ovOpened(ov,close); // 뒤로 가기 = 이 창만 닫기
  if(onOpen)onOpen(ov.firstChild,close);
  return close;
 }
@@ -229,7 +231,7 @@ function cssMais(){
  if(document.getElementById('dk-css-m'))return;
  var s=document.createElement('style');s.id='dk-css-m';
  // 값은 SorteMax index.html(.card·.share-card·.notify-*·.mail-box·.contact-form·.slink·.btn-*·.fi) 그대로, 변수가 없는 앱은 뒤 기본값
- var G='var(--green,#00a85a)',BD='var(--bd,rgba(127,127,127,.18))',S2='var(--surf2,rgba(127,127,127,.06))',S3='var(--surf3,rgba(127,127,127,.12))',T1='var(--t1,inherit)',T2='var(--t2,inherit)',T3='var(--t3,#8aa197)',GT='var(--greenT,rgba(0,168,90,.10))',GB='var(--greenB,rgba(0,168,90,.35))',TF='var(--tf,all .15s ease-out)';
+ var G='var(--green,#00a85a)',BD='var(--bd,rgba(127,127,127,.18))',S2='var(--surf2,rgba(127,127,127,.06))',S3='var(--surf3,rgba(127,127,127,.12))',T1='var(--t1,inherit)',T2='var(--t2,inherit)',T3='var(--t3,#8aa197)',GT='var(--greenT,rgba(0,168,90,.10))',GB='var(--greenB,rgba(0,168,90,.35))',TF='var(--tf,all .15s ease-out)',FB='var(--dk-fi-bd,rgba(128,128,128,.55))';
  s.textContent=
  ':where(.dk-m,.dk-m *){margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}'+ // :where = 힘 0, 다른 부품 규칙을 덮지 않음
  ':where(.dk-m) :where(button,input,select,textarea){font-family:inherit}:where(.dk-m) button{touch-action:manipulation}'+
@@ -241,15 +243,15 @@ function cssMais(){
  '.dk-m-box{background:'+S2+';border:1px solid '+BD+';border-radius:16px;padding:14px}'+
  '.dk-m-share{text-align:center}'+
  '.dk-m-share .dk-m-qr{width:168px;height:168px;margin:6px auto 10px;background:#fff;border-radius:16px;padding:10px;border:1px solid '+BD+';display:block}'+
- '.dk-m-link{font-size:.78rem;color:'+G+';word-break:break-all;font-weight:600;text-decoration:underline;display:inline-block}'+
+ '.dk-m-link{font-size:.78rem;color:'+G+';word-break:break-all;font-weight:600;text-decoration:underline;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px}'+
  '.dk-m-msg{text-align:left;font-size:.84rem;color:'+T1+';background:'+S2+';border:1px dashed '+GB+';border-radius:12px;padding:10px 12px;margin:10px 0;white-space:pre-line;word-break:break-word}'+
- '.dk-m-msg a{color:'+G+';font-weight:600;text-decoration:underline;word-break:break-all}'+
+ '.dk-m-msg .dk-m-u{color:'+G+';font-weight:600;text-decoration:underline;word-break:break-all}'+
  '.dk-m-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dk-m-acts .dk-m-p{grid-column:1/-1}'+
  '.dk-m-p{background:linear-gradient(135deg,'+G+' 0%,var(--green2,#008549) 100%);border:none;outline:none;color:var(--onAccent,#fff);font-family:\'Outfit\',sans-serif;font-size:1rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;min-height:52px;padding:14px 20px;border-radius:15px;cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,180,90,.28);transition:var(--ts,all .3s cubic-bezier(.25,.8,.25,1));width:100%}'+
  '.dk-m-p:active{transform:scale(.98)}.dk-m-p:disabled{background:'+T3+';color:rgba(255,255,255,.75);box-shadow:none;cursor:not-allowed}'+
- '.dk-m-s{background:'+S2+';border:1px solid '+BD+';color:'+T1+';font-size:.82rem;font-weight:600;min-height:38px;padding:6px 12px;border-radius:10px;cursor:pointer;transition:'+TF+'}.dk-m-s:active{background:'+S3+'}'+
+ '.dk-m-s{background:'+S2+';border:1px solid '+BD+';color:'+T1+';font-size:.82rem;font-weight:600;min-height:44px;padding:6px 12px;border-radius:10px;cursor:pointer;transition:'+TF+'}.dk-m-s:active{background:'+S3+'}'+
  '.dk-m-wa{background:#25d366;color:#04140b;border:none;font-weight:700;min-height:46px;border-radius:13px;font-size:.92rem;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px}'+
- '.dk-m-fi{width:100%;background:'+S2+';border:1px solid '+BD+';border-radius:12px;color:'+T1+';font-size:16px;padding:11px 13px;outline:none;transition:'+TF+'}.dk-m-fi:focus{border-color:'+G+'}'+
+ '.dk-m-fi{width:100%;background:'+S2+';border:1px solid '+FB+';border-radius:12px;color:'+T1+';font-size:16px;padding:11px 13px;outline:none;transition:'+TF+'}.dk-m-fi:focus{border-color:'+G+';box-shadow:0 0 0 3px '+GT+'}'+ // 1128 OrcaPix 건의: 테두리가 바탕과 구분되게
  '.dk-m-fi option{background:var(--bg2,#fff);color:'+T1+'}textarea.dk-m-fi{resize:vertical;min-height:96px}'+
  '.dk-m-nrow{display:flex;flex-direction:column;gap:8px;margin-top:12px}.dk-m-nrow .dk-m-fi{width:100%;min-height:54px;font-size:1.05rem;padding:12px 14px}.dk-m-nrow .dk-m-p{min-height:52px}'+
  '.dk-m-sug{display:none;flex-direction:column;background:var(--surf,#fff);border:1px solid '+GB+';border-radius:12px;overflow:hidden;margin-top:-4px}.dk-m-sug.on{display:flex}'+
@@ -257,8 +259,8 @@ function cssMais(){
  '.dk-m-nnote{font-size:.74rem;color:'+T3+';margin-top:8px}.dk-m-ndone{display:none;margin-top:10px;font-size:.88rem;color:'+G+';font-weight:600}'+
  '.dk-m-ntf.done .dk-m-nrow,.dk-m-ntf.done .dk-m-nnote{display:none}.dk-m-ntf.done .dk-m-ndone{display:block}'+
  '.dk-m-mail{display:flex;align-items:center;justify-content:space-between;gap:10px;background:'+GT+';border:1px solid '+GB+';border-radius:14px;padding:12px 14px}'+
- '.dk-m-mail a{color:'+G+';font-weight:700;font-size:.95rem;text-decoration:none;word-break:break-all}.dk-m-mail small{display:block;color:'+T2+';font-size:.72rem}'+
- '.dk-m-copy{background:'+GT+';border:1px solid '+GB+';color:'+G+';font-size:.78rem;font-weight:700;min-height:38px;padding:4px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}'+
+ '.dk-m-mail a{color:'+G+';font-weight:700;font-size:.95rem;text-decoration:none;word-break:break-all;display:inline-flex;align-items:center;min-height:44px}.dk-m-mail small{display:block;color:'+T2+';font-size:.72rem}'+
+ '.dk-m-copy{background:'+GT+';border:1px solid '+GB+';color:'+G+';font-size:.78rem;font-weight:700;min-height:44px;padding:4px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}'+
  '.dk-m-form{display:flex;flex-direction:column;gap:10px}.dk-m-fg{display:flex;flex-direction:column;gap:5px}.dk-m-fg label{font-size:.82rem;color:'+T2+';font-weight:500}'+
  '.dk-m-fnote{font-size:.74rem;color:'+T3+';text-align:center}'+
  '.dk-m-lbl{font-size:.78rem;font-weight:700;color:'+T2+';margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}'+
@@ -268,7 +270,7 @@ function cssMais(){
  '.dk-m-row strong{display:block;font-size:.9rem;font-weight:600}.dk-m-row span{font-size:.76rem;color:'+T2+';word-break:break-all}'+
  '.dk-m-ic{width:40px;height:40px;border-radius:50%;background:'+GT+';display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}'+
  '.dk-m-row .dk-m-go{margin-left:auto;color:'+T3+';font-size:1.1rem}'+
- '.dk-m-foot{text-align:center;font-size:.78rem}.dk-m-foot a{color:'+T2+'}'+
+ '.dk-m-foot{text-align:center;font-size:.78rem}.dk-m-foot a{color:'+T2+';display:inline-flex;align-items:center;min-height:44px;padding:0 10px}'+
  '.dk-m-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:'+T1+';color:var(--bg,#fff);font-size:.84rem;font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:all .3s;z-index:9999;max-width:90vw;text-align:center}.dk-m-toast.on{opacity:1;transform:translate(-50%,0)}';
  document.head.appendChild(s);
 }
@@ -313,7 +315,7 @@ function bindMais(m){
  var fb=m.querySelector('[data-m-fb]');if(fb)fb.onclick=function(){openFeedback('mais');};
  // 4 친구에게 알리기
  var sm=m.querySelector('[data-m-smsg]');
- if(sm){var txt=shareTxt(),u=MC.shareUrl,e1=esc(txt).split(esc(u)).join('<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u)+'</a>');
+ if(sm){var txt=shareTxt(),u=MC.shareUrl,e1=esc(txt).split(esc(u)).join('<span class="dk-m-u">'+esc(u)+'</span>');
   sm.innerHTML=e1;
   var wa=m.querySelector('[data-m-swa]'),nat=m.querySelector('[data-m-snat]'),can=!!navigator.share;
   wa.href='https://wa.me/?text='+encodeURIComponent(txt);nat.style.display=can?'':'none';wa.style.gridColumn=can?'':'1/-1';
@@ -354,13 +356,66 @@ function mountMais(opt){
 }
 function maisNotifyDone(){var b=MC.mount&&MC.mount.querySelector('.dk-m-ntf');if(b)b.classList.add('done');}
 
+/* ── 5) 방문 통계 + 꼬리표 ?src= [1128 홍보 첫 주] ──
+ * Google Analytics 4(무료). 기본은 두리업 공용 측정 ID 하나 — 앱은 주소(호스트)로 나뉘어 보임.
+ * 링크 끝 ?src=yt-duriup 처럼 오면 GA 의 "세션 소스"에 그 이름이 찍히게 utm 으로 바꿔 보내고, src_visit 이벤트도 남김.
+ * 켜는 법: init({stats:true}) 또는 더 일찍 잡으려면 <head> 에서 kit 를 defer 없이 읽고 DuriupKit.stats({app:'…'}). 앱 처리방침에 GA 한 줄 필요. */
+var GA_DEFAULT='G-7KKRM14D7Y'; // 두리업 앱 공용(처음 SorteMax 에서 만든 속성). 바꿀 때는 여기 한 곳
+var SRC_MED={'yt-duriup':'video','yt-cine':'video','yt-sogno':'video','ig':'social','fb':'social','threads':'social','blog':'blog','wa':'whatsapp'};
+var statsOn=false;
+function stats(opt){
+ if(statsOn)return;opt=opt||{};statsOn=true;
+ var id=opt.ga||GA_DEFAULT,app=opt.app||C.app||location.hostname.split('.')[0];
+ var src='';try{var q=new URLSearchParams(location.search);src=(q.get('src')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,30);}catch(e){}
+ window.dataLayer=window.dataLayer||[];
+ if(typeof window.gtag!=='function'){window.gtag=function(){window.dataLayer.push(arguments);};}
+ window.gtag('js',new Date());
+ var cfg={app_name:app};
+ if(src){try{var u=new URL(location.href);u.searchParams.delete('src');u.searchParams.set('utm_source',src);u.searchParams.set('utm_medium',SRC_MED[src]||'link');u.searchParams.set('utm_campaign','duriup-'+app);cfg.page_location=u.toString();}catch(e){}
+  try{localStorage.setItem('dk_src_last',src);if(!localStorage.getItem('dk_src_first'))localStorage.setItem('dk_src_first',src);}catch(e){}}
+ window.gtag('config',id,cfg);
+ if(src){window.gtag('event','src_visit',{src:src,app:app});
+  try{var v=new URL(location.href);v.searchParams.delete('src');history.replaceState(history.state,'',v.pathname+v.search+v.hash);}catch(e){}} // 주소창에서 꼬리표를 지워 퍼 나르기에 안 섞이게
+ if(!document.querySelector('script[src*="googletagmanager.com/gtag/js"]')){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+id;(document.head||document.documentElement).appendChild(s);}
+}
+
+/* ── 6) 뒤로 가기 = 바로 전 단계 [KIL 1130] ──
+ * 휴대폰 뒤로 가기(안드로이드 버튼·몸짓, 설치 앱 포함)를 누르면 앱이 닫히지 않고 바로 전 화면으로:
+ *  열린 창(kit 시트·앱이 알려 준 창)이 있으면 그 창만 닫고, 없으면 바로 전 탭으로. 처음 화면에서만 앱을 나감.
+ * 앱이 넘기는 것: overlays(창 선택자 목록), showTab(탭 id 로 바꾸는 함수), tab(지금 탭 id). 탭을 사람이 바꿀 때 DuriupKit.navTab(id). */
+var NAV={on:false,skip:0,cur:null,inPop:false,opt:{}},OPEN=[];
+function ovVis(e,spec){if(spec&&spec.openClass)return e.classList.contains(spec.openClass);var hc=(spec&&spec.hiddenClass)||NAV.opt.hiddenClass||'hidden';return !e.classList.contains(hc)&&!e.hidden;}
+function ovCloseFn(e,spec){return function(){if(spec&&spec.openClass)e.classList.remove(spec.openClass);else e.classList.add((spec&&spec.hiddenClass)||NAV.opt.hiddenClass||'hidden');};}
+function ovOpened(el,close){if(!NAV.on)return;for(var i=0;i<OPEN.length;i++)if(OPEN[i].el===el)return;
+ OPEN.push({el:el,close:close});try{history.pushState({dkOv:1,dkTab:NAV.cur},'');}catch(e){}}
+function ovClosed(el){if(!NAV.on)return;var i=-1;for(var j=0;j<OPEN.length;j++)if(OPEN[j].el===el)i=j;if(i<0)return;OPEN.splice(i,1);
+ if(el._dkPop){el._dkPop=false;return;}NAV.skip++;try{history.back();}catch(e){NAV.skip--;}} // 단추로 닫으면 그 창 몫의 기록도 지움
+function watch(e,spec){var was=ovVis(e,spec);if(was)ovOpened(e,ovCloseFn(e,spec));
+ new MutationObserver(function(){var now=ovVis(e,spec);if(now===was)return;was=now;if(now)ovOpened(e,ovCloseFn(e,spec));else ovClosed(e);}).observe(e,{attributes:true,attributeFilter:['class','hidden']});}
+function onPop(ev){
+ if(NAV.skip>0){NAV.skip--;return;}
+ if(OPEN.length){var o=OPEN[OPEN.length-1];o.el._dkPop=true;o.close();tr('back_close',{});return;}
+ var t=ev.state&&ev.state.dkTab;
+ if(t&&t!==NAV.cur&&NAV.opt.showTab){NAV.inPop=true;NAV.cur=t;try{NAV.opt.showTab(t);}catch(e){}NAV.inPop=false;tr('back_tab',{tab:t});}
+}
+function navInit(opt){
+ if(NAV.on)return;NAV.on=true;NAV.opt=opt||{};NAV.cur=NAV.opt.tab||null;
+ try{var s=history.state||{};if(!s.dkTab&&NAV.cur){s=Object.assign({},s,{dkTab:NAV.cur});history.replaceState(s,'');}}catch(e){}
+ (NAV.opt.overlays||[]).forEach(function(spec){var sel=typeof spec==='string'?spec:spec.sel,sp=typeof spec==='string'?null:spec;
+  document.querySelectorAll(sel).forEach(function(e){watch(e,sp);});});
+ window.addEventListener('popstate',onPop);
+}
+function navTab(t){if(!NAV.on||NAV.inPop||!t||t===NAV.cur)return;NAV.cur=t;try{history.pushState({dkTab:t},'');}catch(e){}}
+
 /* ── 밖에서 부르는 것 ── */
 window.DuriupKit={
- version:'1.1.0',
+ version:'1.3.0',
  init:function(opt){
   for(var k in opt)if(Object.prototype.hasOwnProperty.call(opt,k))C[k]=opt[k];
   if(typeof C.stripMount==='string')C.stripMount=document.querySelector(C.stripMount);
   if(typeof C.fbMount==='string')C.fbMount=document.querySelector(C.fbMount);
+  if(C.stats)stats(typeof C.stats==='object'?C.stats:{app:C.app});
+  if(C.nav!==false)navInit(typeof C.nav==='object'?C.nav:{});
   css();loadAds();renderFbButton();iosNudge();
   clearInterval(timer);timer=setInterval(rotate,C.rotateMs);
   document.addEventListener('click',function(e){
@@ -370,7 +425,7 @@ window.DuriupKit={
   });
  },
  relang:function(){renderStrip();renderFbButton();renderMais();},
- mountMais:mountMais,maisNotifyDone:maisNotifyDone,
+ mountMais:mountMais,maisNotifyDone:maisNotifyDone,stats:stats,navTab:navTab,
  openFeedback:openFeedback,openInstall:openInstall,openApps:openApps,
  isIOS:isIOS,isStandalone:standalone,strings:T
 };

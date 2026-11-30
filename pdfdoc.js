@@ -7,15 +7,16 @@
   var KEEP = '–—‘’“”•…€×';
   var FONTS = { ko: { file: 'fonts/NotoSansKR-sub.ttf', name: 'NotoKR' }, zh: { file: 'fonts/NotoSansSC-sub.ttf', name: 'NotoSC' } };
   var fontB64 = {};
-  var PROMO = true, PROMO_URL = 'https://orcapix.duriup.com.br/?ref=pdf';
+  var PROMO = true, PROMO_URL = 'https://orcapix.duriup.com.br/?src=pdf';
 
   function T(lang) { var D = root.DOC_T || {}; return D[lang] || D.pt; }
   function fill(s, v) { s = String(s || ''); if (v) Object.keys(v).forEach(function (k) { s = s.split('{' + k + '}').join(v[k] == null ? '' : v[k]); }); return s; }
   function langOf(doc) { var l = doc && doc.lang; return root.DOC_T && root.DOC_T[l] ? l : 'pt'; }
+  function tfetch(u, o, ms) { var c = typeof AbortController !== 'undefined' ? new AbortController() : null, h = c && setTimeout(function () { c.abort(); }, ms); o = o || {}; if (c) o.signal = c.signal; return fetch(u, o).then(function (r) { clearTimeout(h); return r; }, function (e) { clearTimeout(h); throw e; }); } // [M2.10-4] rede do celular: não fica esperando para sempre
   /** baixa a fonte do idioma (só ko/zh) antes de gerar o PDF */
   function ready(lang, base) {
     var f = FONTS[lang]; if (!f || fontB64[lang]) return Promise.resolve();
-    return fetch((base || '') + f.file).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) {
+    return tfetch((base || '') + f.file, null, 30000).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) {
       var b = new Uint8Array(buf), s = '', CH = 0x8000;
       for (var i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH));
       fontB64[lang] = btoa(s);

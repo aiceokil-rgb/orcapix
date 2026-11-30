@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.10';
+  var VERSION = '1.0.11';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -348,7 +348,7 @@
       (d.kind === 'os' ? '<div class="p-photos">' + (o.photos || []).map(function (ph) { return '<span><img src="' + ph.src + '" alt=""><small>' + esc(ph.w === 'after' ? K.os.after : K.os.before) + '</small></span>'; }).join('') + '</div>' +
         '<div class="p-sign">' + (o.sig ? '<img src="' + o.sig + '" alt="">' : '') + '<span>' + esc(K.os.signDone) + (o.doneAt ? ' · ' + dfmt(o.doneAt) : '') + '</span></div>' : '') +
       (PREMIUM_ENABLED ? '<div class="p-made">Feito com OrçaPix</div>' : '') +
-      (PdfDoc.PROMO ? '<a class="p-promo" href="https://orcapix.duriup.com.br/?ref=pdf" target="_blank" rel="noopener"><span class="p-logo sm">O</span><span><b>' + esc(K.promo.title) + '</b><small>' + esc(K.promo.btn) + '</small></span><img alt="" src="' + PdfDoc.qrPng(PdfDoc.PROMO_URL, 160) + '"></a>' : '') +
+      (PdfDoc.PROMO ? '<a class="p-promo" href="https://orcapix.duriup.com.br/?src=pdf" target="_blank" rel="noopener"><span class="p-logo sm">O</span><span><b>' + esc(K.promo.title) + '</b><small>' + esc(K.promo.btn) + '</small></span><img alt="" src="' + PdfDoc.qrPng(PdfDoc.PROMO_URL, 160) + '"></a>' : '') +
       '</article><p class="mut sm center">' + esc(t('tap_item_fix')) + '</p></main>' +
       '<footer class="foot"><button type="button" class="pill gray tb" data-act="sharePdf">' + ICON.share + esc(t('pdf_txt')) + '</button>' +
       '<button type="button" class="pill gray tb" data-act="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>' + esc(t('edit')) + '</button>' +
@@ -708,7 +708,7 @@
         var sg = e.target.closest('[data-sug]'); if (sg) { $('#kv', el).value = sg.dataset.sug; check(); return; }
         if (e.target.id === 'usewa') { $('#kv', el).value = Inp.phoneText(wa); check(); return; }
         if (e.target.id === 'paste') { (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(function (x) { $('#kv', el).value = x.trim(); check(); }, function () { $('#kv', el).focus(); toast('warn', t('paste_manual')); }); return; }
-        if (e.target.id === 'ok') { var k = check(); if (!k) { $('#kv', el).focus(); return toast('warn', t('need_pix')); } done(k); }
+        if (e.target.id === 'ok') { var k = check(); if (!k) return fieldErr($('#kf', el), t('need_pix')); done(k); }
       });
     });
   }
@@ -752,8 +752,8 @@
         if (e.target.id === 'ok') {
           keep2();
           if (!b.name) return $('#bn', el).focus();
-          if (!b.pix) return toast('warn', t('need_pix'));
-          if (!b.city) return toast('warn', t('pick_city'));
+          if (!b.pix) return fieldErr(el.querySelector('#bk'), t('need_pix'));
+          if (!b.city) return fieldErr(el.querySelector('#bc'), t('pick_city'));
           setv('biz', b).then(function () { B = null; closeSheet(); afterBiz(); if (after) after(); else route(); });
         }
       });
@@ -1118,10 +1118,11 @@
           if ((k = e.target.closest('[data-cpm]'))) { x.max = +k.dataset.cpm; return open(); }
           if (e.target.id === 'cdel') { ask(t('cp_del_confirm'), t('delete'), true).then(function (y) { if (y) setv('coupons', (S.set.coupons || []).filter(function (z) { return z.id !== x.id; })).then(function () { route(); toast('ok', t('t_cp_del', { c: x.code })); }); }); return; }
           if (e.target.id === 'ok') {
-            if (!x.code || !(x.value > 0)) return toast('warn', t('cp_need'));
+            if (!x.code) return fieldErr($('#cc', el), t('cp_need'));
+            if (!(x.value > 0)) { var vb = $('#cv', el) || el.querySelector('[data-cpv]'); return fieldErr(vb && vb.id ? vb : vb && vb.parentNode, t('cp_need')); }
             if ($('#coff', el)) x.off = $('#coff', el).checked;
             var list = (S.set.coupons || []).filter(function (y) { return y.id !== x.id; });
-            if (list.some(function (y) { return y.code === x.code; })) return toast('warn', t('cp_dup'));
+            if (list.some(function (y) { return y.code === x.code; })) return fieldErr($('#cc', el), t('cp_dup'));
             list.unshift(x); setv('coupons', list).then(function () { closeSheet(); route(); toast('ok', t('t_cp_saved', { c: x.code })); });
           }
         });
@@ -1543,7 +1544,9 @@
   var kitReady = false;
   function kitInit() {
     if (kitReady || !window.DuriupKit) return kitReady;
-    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', iosGuide: false }); kitReady = true; } catch (e) {}
+    // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
+    // continuam com o voltar do app (pilha, rolagem, rascunho); o kit só fecha as janelas dele.
+    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', iosGuide: false, stats: true }); kitReady = true; } catch (e) {}
     return kitReady;
   }
   function vMore() {
@@ -1571,26 +1574,38 @@
   // posição da rolagem volta junto. O app abre sempre com Início embaixo na pilha, então sair só acontece no Início.
   var navProg = false, navStack = [], scrollMem = {};
   function curHash() { return location.hash || '#/'; }
-  function sheetOpen() { return document.querySelector('.sheet-w') || document.querySelector('.dk-ov'); }
-  function closeAnySheet() { closeSheet(); $$('.dk-ov,.dk-ios').forEach(function (x) { x.remove(); }); }
+  function sheetOpen() { return document.querySelector('.sheet-w') || kitOv(); }
+  // [M2.10-2] janelas do kit (.dk-ov) são do kit 1.3.0: ele fecha com o voltar e cuida do próprio passo no histórico.
+  // O app não as remove à mão (o kit ficaria achando que ainda estão abertas).
+  function closeAnySheet() { closeSheet(); }
+  function kitOv() { return $$('.dk-ov').filter(function (x) { return x.parentNode === document.body; })[0] || null; }
 
   // [M2.8-1] Antes: folha/janela aberta não deixava passo no histórico — no Início (ou logo após abrir o app) o "voltar"
   // do celular saía do app. Agora TODA camada que entra no <body> (.sheet-w do sheet(), escolha de profissão, janelas
   // do kit .dk-ov/.dk-ios) ganha um passo próprio, sozinha (MutationObserver) — não dá para esquecer numa tela nova.
   // Voltar = fecha só a camada de cima. Sair só no Início sem nada aberto, e com "Toque de novo para sair".
-  var LAYER_SEL = '.sheet-w,.dk-ov,.dk-ios';
+  // [M2.10-2] Só as camadas do app (.sheet-w). Antes também .dk-ov/.dk-ios — com o kit 1.3.0 isso dava 2 passos por janela do kit
+  // (voltar 2 vezes para fechar). Passos do kit têm state.dkOv e o app não reage a eles (kitBack / kitPopNow abaixo).
+  var LAYER_SEL = '.sheet-w';
   function layers() { return $$(LAYER_SEL).filter(function (x) { return x.parentNode === document.body; }); }
   function hDepth() { return (history.state && history.state.ld) || 0; }
   var hBusy = 0, lastHash = '#/';
+  var kitBack = 0, kitPopNow = false, kitN = 0;
   function layerSync() {
-    if (hBusy) return;
+    if (hBusy || kitOv() || (history.state && history.state.dkOv)) return; // passo do kit em cima: é dele
     var n = layers().length, d = hDepth();
     if (n > d) { for (var i = d + 1; i <= n; i++) history.pushState({ ld: i }, '', location.href); }
     else if (n < d) { hBusy++; history.go(n - d); } // camada fechada por botão/toque fora: tira os passos dela
   }
-  new MutationObserver(function () { clearTimeout(layerSync.h); layerSync.h = setTimeout(layerSync, 0); }).observe(document.body, { childList: true });
+  new MutationObserver(function () {
+    // janela do kit fechada pelo botão/toque fora: o kit faz history.back() sozinho → esse popstate não é do app
+    var n = $$('.dk-ov').length; if (n < kitN && !kitPopNow) kitBack += kitN - n; kitN = n; kitPopNow = false;
+    clearTimeout(layerSync.h); layerSync.h = setTimeout(layerSync, 0);
+  }).observe(document.body, { childList: true });
   function homeArm() { if (history.state && history.state.base) history.pushState({ home: 1 }, '', '#/'); }
   window.addEventListener('popstate', function (e) {
+    if (kitBack > 0) { kitBack--; return; } // o kit tirou o passo da janela dele
+    if (kitOv()) { kitPopNow = true; return; } // voltar com janela do kit aberta: o kit fecha só ela (ouvinte dele vem depois)
     if (hBusy) { hBusy--; if (!hBusy) layerSync(); return; }
     var s = e.state || {}, ls = layers();
     if (s.base) { // chegou ao fundo
@@ -2263,10 +2278,18 @@
   }
 
   // ---------- anúncios da casa (lista comum) ----------
+  function tfetch(u, o, ms) { var c = typeof AbortController !== 'undefined' ? new AbortController() : null, h = c && setTimeout(function () { c.abort(); }, ms); o = o || {}; if (c) o.signal = c.signal; return fetch(u, o).then(function (r) { clearTimeout(h); return r; }, function (e) { clearTimeout(h); throw e; }); } // [M2.10-4] rede do celular: não fica esperando para sempre
+  /** [M2.10-4] erro de preenchimento: texto logo abaixo do campo + rola até ele (não só toast — some e não diz onde) */
+  function fieldErr(f, msg) {
+    if (!f) return toast('warn', msg);
+    var n = f.nextElementSibling; if (!(n && n.classList.contains('err'))) { n = document.createElement('p'); n.className = 'err'; n.setAttribute('role', 'alert'); f.parentNode.insertBefore(n, f.nextSibling); }
+    n.textContent = msg; try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { f.scrollIntoView(); }
+    var i = f.matches('input,textarea,select') ? f : f.querySelector('input,textarea'); if (i) try { i.focus({ preventScroll: true }); } catch (e) {}
+  }
   function loadAds() {
     var fallback = [{ id: 'duriup-apps', name: 'Apps Duriup', line: { pt: 'Todos os apps grátis da Duriup', es: 'Todas las apps gratis de Duriup', en: 'All free Duriup apps', ko: '두리업 무료 앱 모음', zh: 'Duriup 全部免费应用' }, url: 'https://duriup.com.br/apps/?utm_source=house', icon: 'https://sortemax.duriup.com.br/icons/duriup-yt.png' }];
     S.ads = fallback;
-    fetch(HOUSE_ADS, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    tfetch(HOUSE_ADS, { cache: 'no-cache' }, 8000).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var list = ((j && (j.ads || j.items)) || []).filter(function (a) { return a && a.live !== false && a.id !== 'orcapix' && a.url; });
       if (list.length) { S.ads = list; S.adI = Math.floor(Math.random() * list.length); var el = $('#ad'); if (el) el.outerHTML = adSlot(); }
     }).catch(function () {});
@@ -2284,8 +2307,7 @@
     lang = S.set.lang || (I18N[nav0] ? nav0 : 'pt');
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
     try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
-    navInit(); loadAds(); route(); sync(true);
-    Api.hit(matchMedia('(display-mode: standalone)').matches ? 'pwa' : 'app', lang);
+    navInit(); kitInit(); loadAds(); route(); sync(true); // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
     // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa
     setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });

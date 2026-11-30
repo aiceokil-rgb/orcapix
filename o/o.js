@@ -72,7 +72,7 @@
       if (s === 3) h += signBlock(t);
       if (s === 4) h += payBlock(t);
     }
-    h += '</main><footer class="o-foot">' + esc(P('payDirect', { b: b.name })) + '<br>' + esc(P('madeWith')) + ' · <a href="../?utm_source=cliente">' + esc(P('findPros')) + '</a> · <a href="../?utm_source=cliente_cadastro">' + esc(P('register')) + '</a></footer>';
+    h += '</main><footer class="o-foot">' + esc(P('payDirect', { b: b.name })) + '<br>' + esc(P('madeWith')) + ' · <a href="../?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a><br><a href="../privacidade/">' + esc(P('privacy')) + '</a></footer>'; // [M2.10-3] GA aqui também → link da política
     app.innerHTML = h;
     var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
     var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
@@ -400,7 +400,7 @@
     return;
   }
   load().catch(function () {});
-  Api.hit('o', 'pt');
+  // [M2.10-3] visitas = GA do kit (index.html); o contador próprio /v1/hit saiu
   /** [M2.7] depois de cada passo, a tela vai sozinha até o que mudou (assinou → aviso; Pix do sinal → QR) */
   function showNext() { var x = document.querySelector('.pix-q') || document.querySelector('.ok-big'); if (x) x.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns)) || !!(st.lastPago && !(st.paid && (st.paid.all || st.paid.deposit)))); }

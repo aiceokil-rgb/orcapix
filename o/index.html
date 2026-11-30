@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento · OrçaPix</title>
 <meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin"><!-- [M2.10] o link do cliente (?t=) não vai como referrer para outros sites nem para o GA -->
 <meta name="description" content="Veja o orçamento e responda com um toque. Sem cadastro.">
 <meta property="og:title" content="Orçamento · OrçaPix">
 <meta property="og:site_name" content="OrçaPix">
@@ -59,5 +60,8 @@
 <script src="../api.js"></script>
 <script src="../pdfdoc.js"></script>
 <script src="o.js"></script>
+<!-- [M2.10-3] estatística do kit (GA_DEFAULT). O endereço vai sem o ?t= (o token é a chave do orçamento do cliente). -->
+<script src="../kit/duriup-kit.js"></script>
+<script>window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments);};gtag('set',{page_location:location.origin+'/o/',page_title:'OrçaPix · cliente'});try{DuriupKit.stats({app:'orcapix'});}catch(e){}</script>
 </body>
 </html>

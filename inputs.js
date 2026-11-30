@@ -101,11 +101,12 @@
     return DOMAINS.filter(function (d) { return d.indexOf(dom) === 0 && d !== dom; }).slice(0, 4).map(function (d) { return user + '@' + d; });
   }
 
+  function tfetch(u, o, ms) { var c = typeof AbortController !== 'undefined' ? new AbortController() : null, h = c && setTimeout(function () { c.abort(); }, ms); o = o || {}; if (c) o.signal = c.signal; return fetch(u, o).then(function (r) { clearTimeout(h); return r; }, function (e) { clearTimeout(h); throw e; }); } // [M2.10-4] rede do celular: não fica esperando para sempre
   // cidades IBGE (carrega uma vez)
   var cities = null;
   function loadCities(base) {
     if (cities) return Promise.resolve(cities);
-    return fetch((base || '') + 'data/cidades.json').then(function (r) { return r.json(); }).then(function (j) {
+    return tfetch((base || '') + 'data/cidades.json', null, 15000).then(function (r) { return r.json(); }).then(function (j) {
       cities = {}; Object.keys(j.uf).forEach(function (uf) { cities[uf] = j.uf[uf].split('|'); });
       return cities;
     });
