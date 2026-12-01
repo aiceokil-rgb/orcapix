@@ -1,6 +1,6 @@
 /* OrçaPix — service worker: funciona sem internet (orçamento offline) e mostra avisos de resposta do cliente.
  * Ao publicar mudança, aumente VERSION para os aparelhos pegarem os arquivos novos. */
-var VERSION = 'orcapix-v1.0.11-1';
+var VERSION = 'orcapix-v1.0.12-1';
 var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'i18n-ajuda.js', 'pix.js', 'calc.js', 'inputs.js', 'doc-i18n.js', 'ev.js', 'contract.js', 'kit/duriup-kit.js', 'db.js', 'api.js', 'pdfdoc.js',
   'vendor/qrcode.js', 'vendor/jspdf.umd.min.js', 'data/catalog.json', 'data/cidades.json', 'manifest.json', 'icons/icon-192.png', 'icons/favicon-48.png'];
 importScripts('db.js', 'api.js', 'ev.js');
@@ -25,8 +25,8 @@ self.addEventListener('fetch', function (e) {
 // "João P. assinou o contrato" no idioma da tela (ev.js). Antes: textos só em português e nada no sino/ícone.
 function kv(k) { return DB.get('kv', k).catch(function () { return null; }); }
 self.addEventListener('push', function (ev) {
-  ev.waitUntil(Promise.all([DB.all('docs'), kv('inbox'), kv('lang'), kv('ptestAt'), kv('apiBase')]).then(function (x) {
-    var docs = x[0], inbox = x[1] || [], L = x[2] || 'pt', ptest = x[3] || 0;
+  ev.waitUntil(Promise.all([DB.all('docs'), kv('inbox'), kv('lang'), kv('ptestAt'), kv('apiBase'), kv('inboxGone')]).then(function (x) {
+    var docs = x[0], inbox = x[1] || [], L = x[2] || 'pt', ptest = x[3] || 0, gone = x[5] || [];
     if (x[4]) Api.setBase(x[4]); // (teste local)
     var mine = docs.filter(function (d) { return d.server; });
     return Api.sync(mine.map(function (d) { return { t: d.server.t, k: d.server.k, since: d.lastEventAt || 0 }; })).then(function (r) {
@@ -36,7 +36,7 @@ self.addEventListener('push', function (ev) {
         (y.events || []).forEach(function (e) {
           if (!OrcaEv.isNews(e)) return;
           var id = d.id + ':' + e.type + ':' + e.at;
-          if (!inbox.some(function (i) { return i.id === id; })) inbox.unshift({ id: id, did: d.id, type: e.type, data: e.data || null, at: e.at, read: false });
+          if (gone.indexOf(id) < 0 && !inbox.some(function (i) { return i.id === id; })) inbox.unshift({ id: id, did: d.id, type: e.type, data: e.data || null, at: e.at, read: false });
           var both = e.type === 'sign' && y.state && y.state.contractDone;
           if (!best || e.at > best.e.at) best = { d: d, e: e, both: both };
         });

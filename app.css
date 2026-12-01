@@ -352,3 +352,11 @@ label.chk.big{min-height:44px;display:flex;align-items:center;gap:10px;font-weig
 @keyframes sp{to{transform:rotate(360deg)}}
 .tag.ok{background:var(--teal-soft);color:var(--teal)}.tag.warn{background:var(--orange-soft);color:var(--orange)}
 .tag{display:inline-block;font-weight:600;font-size:13px;padding:4px 10px;border-radius:999px}
+
+/* [M2.11] sino: apagar aviso, Limpar tudo; lista de recebidos do cliente */
+.av-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.link.red{color:#B42318}
+.av-row{display:flex;align-items:center;border-bottom:1px solid var(--line)}.av-row .li{flex:1;min-width:0;border-bottom:0}
+.trash{width:44px;height:44px;flex:none;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:12px}
+.trash:active{background:#FDECEC;color:#B42318}
+.my-row{display:flex;align-items:center;border-bottom:1px solid var(--line)}.my-row .li{flex:1;min-width:0;border-bottom:0}
+.my-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.my-foot .link{white-space:nowrap;flex:none}

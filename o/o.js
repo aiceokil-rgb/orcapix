@@ -263,18 +263,47 @@
     list.unshift({ t: T, b: d.biz.name, n: d.num, v: Calc.docTotals(d).total, at: Date.now(), k: d.kind });
     ls(MY_KEY, list.slice(0, 50));
   }
+  var TRASH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+  /** aviso de baixo "Tirado da lista · Desfazer", some em 5 s (mesmo jeito do app) */
+  function undoBar(msg, fn) {
+    var e = document.getElementById('undo'); if (e) { clearTimeout(e._h); e.remove(); }
+    e = document.createElement('div'); e.id = 'undo'; e.className = 'undo'; e.innerHTML = '<span></span><button type="button"></button>';
+    e.firstChild.textContent = msg; e.lastChild.textContent = P('undo');
+    e.lastChild.onclick = function () { clearTimeout(e._h); e.remove(); fn(); };
+    document.body.appendChild(e);
+    e._h = setTimeout(function () { e.remove(); }, 5000);
+  }
+  function myCount() { var n = (ls(MY_KEY) || []).length; Array.prototype.forEach.call(document.querySelectorAll('.o-my[data-a=mine]'), function (x) { x.textContent = P('myQuotes', { n: n }); }); }
+  /** [M2.11-3] tirar da lista: só a lista deste aparelho (localStorage). Servidor e o orçamento do profissional não mudam. */
   function mySheet() {
-    var list = ls(MY_KEY) || [];
     var w = document.createElement('div'); w.className = 'sheet-w on';
+    function list() { return ls(MY_KEY) || []; }
     function rows(q) {
       var f = Inp.fold(q || '').replace(/^#/, ''), qn = /^\d+$/.test(f) ? parseInt(f, 10) : null;
-      return list.filter(function (x) { return !f || (qn != null && parseInt(x.n, 10) === qn) || Inp.fold(x.b + ' ' + x.n).indexOf(f) >= 0; }).map(function (x) {
-        return '<a class="li" href="?t=' + esc(x.t) + '"><span><b>' + esc(x.b) + '</b><small>' + esc(D().kindName[x.k] || '') + ' ' + esc(D().no) + ' ' + esc(x.n) + ' · ' + esc(dshort(x.at)) + '</small></span><span>' + brl(x.v) + '</span></a>';
+      return list().filter(function (x) { return !f || (qn != null && parseInt(x.n, 10) === qn) || Inp.fold(x.b + ' ' + x.n).indexOf(f) >= 0; }).map(function (x) {
+        return '<div class="my-row"><a class="li" href="?t=' + esc(x.t) + '"><span><b>' + esc(x.b) + '</b><small>' + esc(D().kindName[x.k] || '') + ' ' + esc(D().no) + ' ' + esc(x.n) + ' · ' + esc(dshort(x.at)) + '</small></span><span>' + brl(x.v) + '</span></a>' +
+          '<button type="button" class="trash" data-mydel="' + esc(x.t) + '" aria-label="' + esc(P('myDel')) + '">' + TRASH + '</button></div>';
       }).join('') || '<p class="empty">—</p>';
     }
+    function foot() { return list().length ? '<div class="my-foot"><small class="mut">' + esc(P('myNote')) + '</small><button type="button" class="link red" data-myclear>' + esc(P('myClear')) + '</button></div>' : ''; }
+    function redraw() { var q = w.querySelector('#mq'); w.querySelector('#ml').innerHTML = rows(q ? q.value : ''); w.querySelector('#mf').innerHTML = foot(); myCount(); }
+    function put(l) { ls(MY_KEY, l); redraw(); }
     w.innerHTML = '<div class="sheet"><div class="sh-h"><b>' + esc(P('myQuotesTitle')) + '</b><button type="button" class="x" data-x>×</button></div><p class="mut sm">' + esc(P('myQuotesSub')) + '</p>' +
-      '<label class="search"><input id="mq" placeholder="' + esc(P('search')) + '"></label><div class="list" id="ml">' + rows('') + '</div></div>';
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+      '<label class="search"><input id="mq" placeholder="' + esc(P('search')) + '"></label><div class="list" id="ml">' + rows('') + '</div><div id="mf">' + foot() + '</div></div>';
+    w.addEventListener('click', function (e) {
+      if (e.target === w || e.target.closest('[data-x]')) return w.remove();
+      var dl = e.target.closest('[data-mydel]');
+      if (dl) {
+        var l = list(), i = l.findIndex(function (x) { return x.t === dl.dataset.mydel; }); if (i < 0) return;
+        var it = l.splice(i, 1)[0]; put(l);
+        return undoBar(P('myRemoved'), function () { var l2 = list(); if (!l2.some(function (x) { return x.t === it.t; })) l2.splice(Math.min(i, l2.length), 0, it); put(l2); });
+      }
+      if (e.target.closest('[data-myclear]')) {
+        if (!confirm(P('myClearAsk'))) return;
+        var all = list(); put([]);
+        undoBar(P('myRemoved'), function () { put(all); });
+      }
+    });
     document.body.appendChild(w);
     w.querySelector('#mq').addEventListener('input', function () { w.querySelector('#ml').innerHTML = rows(this.value); });
   }

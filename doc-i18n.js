@@ -64,7 +64,7 @@ pt: {
     notFound: 'Link não encontrado', notFoundSub: 'Este orçamento não existe mais (os links ficam 90 dias) ou o endereço está incompleto. Peça um novo ao profissional.',
     offline: 'Sem conexão', offlineSub: 'Não deu para abrir o orçamento. Verifique a internet e tente de novo.', retry: 'Tentar de novo', incomplete: 'Link incompleto', incompleteSub: 'Abra o link completo que você recebeu no WhatsApp.',
     rate: 'Muitas tentativas. Espere um pouco.', net: 'Sem conexão. Tente de novo.', loading: 'Carregando orçamento…',
-    myQuotes: 'Orçamentos recebidos ({n})', myQuotesTitle: 'Orçamentos recebidos', myQuotesSub: 'Ficam só neste aparelho. Busque pelo nome do profissional ou pelo número.', search: 'Buscar', lang: 'Idioma'
+    myQuotes: 'Orçamentos recebidos ({n})', myQuotesTitle: 'Orçamentos recebidos', myQuotesSub: 'Ficam só neste aparelho. Busque pelo nome do profissional ou pelo número.', search: 'Buscar', lang: 'Idioma', myDel: "Tirar da lista", myRemoved: "Tirado da lista", myClear: "Limpar lista", myClearAsk: "Tirar todos os orçamentos desta lista?", myNote: "Só sai da lista deste aparelho. O orçamento do profissional não muda.", undo: "Desfazer"
   }
 },
 en: {
@@ -128,7 +128,7 @@ en: {
     notFound: "Link not found", notFoundSub: "This quote no longer exists (links last 90 days) or the address is incomplete. Ask the professional for a new one.",
     offline: "No connection", offlineSub: "Could not open the quote. Check your internet and try again.", retry: "Try again", incomplete: "Incomplete link", incompleteSub: "Open the full link you received on WhatsApp.",
     rate: "Too many attempts. Please wait a moment.", net: "No connection. Try again.", loading: "Loading quote…",
-    myQuotes: "Quotes received ({n})", myQuotesTitle: "Quotes received", myQuotesSub: "Stored only on this device. Search by the professional's name or the number.", search: "Search", lang: "Language"
+    myQuotes: "Quotes received ({n})", myQuotesTitle: "Quotes received", myQuotesSub: "Stored only on this device. Search by the professional's name or the number.", search: "Search", lang: "Language", myDel: "Remove from list", myRemoved: "Removed from list", myClear: "Clear list", myClearAsk: "Remove all quotes from this list?", myNote: "Only leaves this device's list. The professional's quote does not change.", undo: "Undo"
   }
 },
 es: {
@@ -192,7 +192,7 @@ es: {
     notFound: "Enlace no encontrado", notFoundSub: "Este presupuesto ya no existe (los enlaces duran 90 días) o la dirección está incompleta. Pida uno nuevo al profesional.",
     offline: "Sin conexión", offlineSub: "No se pudo abrir el presupuesto. Revise su internet e intente de nuevo.", retry: "Intentar de nuevo", incomplete: "Enlace incompleto", incompleteSub: "Abra el enlace completo que recibió por WhatsApp.",
     rate: "Demasiados intentos. Espere un poco.", net: "Sin conexión. Intente de nuevo.", loading: "Cargando presupuesto…",
-    myQuotes: "Presupuestos recibidos ({n})", myQuotesTitle: "Presupuestos recibidos", myQuotesSub: "Quedan solo en este dispositivo. Busque por el nombre del profesional o por el número.", search: "Buscar", lang: "Idioma"
+    myQuotes: "Presupuestos recibidos ({n})", myQuotesTitle: "Presupuestos recibidos", myQuotesSub: "Quedan solo en este dispositivo. Busque por el nombre del profesional o por el número.", search: "Buscar", lang: "Idioma", myDel: "Quitar de la lista", myRemoved: "Quitado de la lista", myClear: "Vaciar lista", myClearAsk: "¿Quitar todos los presupuestos de esta lista?", myNote: "Solo sale de la lista de este dispositivo. El presupuesto del profesional no cambia.", undo: "Deshacer"
   }
 },
 ko: {
@@ -255,7 +255,7 @@ ko: {
     notFound: "링크를 찾을 수 없습니다", notFoundSub: "이 견적서가 더 이상 없거나(링크는 90일간 유지) 주소가 완전하지 않습니다. 업체에 새 링크를 요청하세요.",
     offline: "연결 없음", offlineSub: "견적서를 열 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.", retry: "다시 시도", incomplete: "링크가 불완전합니다", incompleteSub: "WhatsApp으로 받은 전체 링크를 여세요.",
     rate: "시도 횟수가 너무 많습니다. 잠시 기다려 주세요.", net: "연결 없음. 다시 시도하세요.", loading: "견적서를 불러오는 중…",
-    myQuotes: "받은 견적서 ({n})", myQuotesTitle: "받은 견적서", myQuotesSub: "이 기기에만 저장됩니다. 업체 이름이나 번호로 검색하세요.", search: "검색", lang: "언어"
+    myQuotes: "받은 견적서 ({n})", myQuotesTitle: "받은 견적서", myQuotesSub: "이 기기에만 저장됩니다. 업체 이름이나 번호로 검색하세요.", search: "검색", lang: "언어", myDel: "목록에서 빼기", myRemoved: "목록에서 뺐어요", myClear: "목록 비우기", myClearAsk: "이 목록의 견적서를 모두 뺄까요?", myNote: "이 기기 목록에서만 빠져요. 업체의 견적서는 바뀌지 않아요.", undo: "되돌리기"
   }
 },
 zh: {
@@ -318,7 +318,7 @@ zh: {
     notFound: "找不到链接", notFoundSub: "此报价单已不存在（链接保留 90 天），或地址不完整。请向服务商索取新链接。",
     offline: "无网络连接", offlineSub: "无法打开报价单。请检查网络后重试。", retry: "重试", incomplete: "链接不完整", incompleteSub: "请打开您在 WhatsApp 上收到的完整链接。",
     rate: "尝试次数过多，请稍候。", net: "无网络连接，请重试。", loading: "正在加载报价单…",
-    myQuotes: "已收到的报价单 ({n})", myQuotesTitle: "已收到的报价单", myQuotesSub: "仅保存在此设备上。可按服务商名称或编号搜索。", search: "搜索", lang: "语言"
+    myQuotes: "已收到的报价单 ({n})", myQuotesTitle: "已收到的报价单", myQuotesSub: "仅保存在此设备上。可按服务商名称或编号搜索。", search: "搜索", lang: "语言", myDel: "从列表移除", myRemoved: "已从列表移除", myClear: "清空列表", myClearAsk: "从此列表移除所有报价单？", myNote: "只从这台设备的列表中移除，服务商的报价单不会改变。", undo: "撤销"
   }
 }
 };

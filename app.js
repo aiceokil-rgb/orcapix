@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.11';
+  var VERSION = '1.0.12';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -927,11 +927,25 @@
   function evText(d, e) { return OrcaEv.text(lang, e, { nick: d.client.nick, num: d.num, kind: d.kind }, e.type === 'sign' && d.remote && d.remote.signs && d.remote.signs.owner && d.remote.signs.client); }
   function inboxAdd(d, e) {
     var id = d.id + ':' + e.type + ':' + e.at, l = inbox();
-    if (l.some(function (x) { return x.id === id; })) return false;
+    if (l.some(function (x) { return x.id === id; }) || (S.set.inboxGone || []).indexOf(id) >= 0) return false;
     l.unshift({ id: id, did: d.id, type: e.type, data: e.data || null, at: e.at, read: false });
     S.set.inbox = l.slice(0, 100); return true;
   }
   function inboxSave() { return setv('inbox', inbox()).then(bellPaint); }
+  /** [M2.11-2] apagar avisos (só a linha do sino; documento e respostas ficam). Os ids apagados vão para kv inboxGone
+   *  para a próxima busca (app ou service worker) não trazer o mesmo aviso de volta. */
+  function inboxDel(ids) {
+    var l = inbox(), gone = (S.set.inboxGone || []).slice(), out = [];
+    S.set.inbox = l.filter(function (x, i) { if (ids.indexOf(x.id) < 0) return true; out.push({ x: x, i: i }); return false; });
+    ids.forEach(function (id) { if (gone.indexOf(id) < 0) gone.unshift(id); });
+    setv('inboxGone', gone.slice(0, 300)); inboxSave();
+    return out;
+  }
+  function inboxBack(out) {
+    var l = inbox(), back = out.map(function (o) { return o.x.id; });
+    out.forEach(function (o) { if (!l.some(function (x) { return x.id === o.x.id; })) l.splice(Math.min(o.i, l.length), 0, o.x); });
+    S.set.inbox = l; setv('inboxGone', (S.set.inboxGone || []).filter(function (id) { return back.indexOf(id) < 0; })); inboxSave();
+  }
   function unreadN() { return inbox().filter(function (x) { return !x.read && getDoc(x.did); }).length; }
   function inboxRead(did) {
     var ch = false; inbox().forEach(function (x) { if (!x.read && (!did || x.did === did)) { x.read = true; ch = true; } });
@@ -952,16 +966,34 @@
     if (tg === hd && hd.classList.contains('top')) hd.appendChild(b); else tg.appendChild(b);
     bellPaint();
   }
-  function bellSheet() {
+  function bellBody() {
     var l = inbox().filter(function (x) { return getDoc(x.did); }).slice(0, 50);
-    sheet(sheetHead(t('avisos')) + (l.length ? '<button type="button" class="link" id="allread">' + esc(t('mark_all_read')) + '</button><div class="list">' + l.map(function (x) {
+    return sheetHead(t('avisos')) + (l.length ? '<div class="av-top"><button type="button" class="link" id="allread">' + esc(t('mark_all_read')) + '</button><button type="button" class="link red" id="avclear">' + esc(t('av_clear_all')) + '</button></div><div class="list">' + l.map(function (x) {
       var d = getDoc(x.did);
-      return '<button type="button" class="li av-i' + (x.read ? '' : ' new') + '" data-av="' + esc(x.id) + '"><span><b>' + esc(evText(d, x)) + '</b><small>' + esc(t('k_' + d.kind) + ' nº ' + d.num + ' · ' + ago(x.at)) + '</small></span>' + (x.read ? '' : '<i class="dot"></i>') + '</button>';
-    }).join('') + '</div>' : '<p class="empty">' + esc(t('no_avisos')) + '</p>') + pushRow(), function (el) {
+      return '<div class="av-row"><button type="button" class="li av-i' + (x.read ? '' : ' new') + '" data-av="' + esc(x.id) + '"><span><b>' + esc(evText(d, x)) + '</b><small>' + esc(t('k_' + d.kind) + ' nº ' + d.num + ' · ' + ago(x.at)) + '</small></span>' + (x.read ? '' : '<i class="dot"></i>') + '</button>' +
+        '<button type="button" class="trash" data-avdel="' + esc(x.id) + '" aria-label="' + esc(t('av_del')) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>';
+    }).join('') + '</div>' : '<p class="empty">' + esc(t('no_avisos')) + '</p>') + pushRow();
+  }
+  function bellSheet() {
+    sheet(bellBody(), function (el) {
+      function redraw() { if (el.isConnected) el.innerHTML = bellBody(); }
       el.addEventListener('click', function (e) {
+        var dl = e.target.closest('[data-avdel]');
+        if (dl) { var out = inboxDel([dl.dataset.avdel]); redraw(); undoToast(t('av_removed'), t('undo'), function () { inboxBack(out); redraw(); }); return; }
         var a = e.target.closest('[data-av]');
         if (a) { var x = inbox().find(function (y) { return y.id === a.dataset.av; }); closeSheet(); if (x) { inboxRead(x.did); go('#/r/' + x.did); } return; }
-        if (e.target.id === 'allread') { inboxRead(); closeSheet(); toast('ok', t('t_all_read')); }
+        // [M2.11-1] a folha fica no <body>, fora do "app": os botões da linha de avisos precisam ser tratados aqui
+        var b = e.target.closest('[data-act]');
+        if (b && b.dataset.act === 'pushTest') return pushTest(b);
+        if (b && b.dataset.act === 'pushOn') return pushOn();
+        if (e.target.id === 'allread') { inboxRead(); closeSheet(); toast('ok', t('t_all_read')); return; }
+        if (e.target.id === 'avclear') {
+          ask(t('av_clear_ask'), t('av_clear_all'), true).then(function (y) {
+            if (!y) return;
+            var out = inboxDel(inbox().map(function (x) { return x.id; }));
+            undoToast(t('av_cleared'), t('undo'), function () { inboxBack(out); });
+          });
+        }
       });
     });
   }
@@ -990,9 +1022,20 @@
     }).catch(function (e) { fail(e, pushOn); });
   }
   /** [M2.8-5] "Testar aviso": o servidor manda um aviso para este celular agora (mostra se o caminho todo funciona) */
-  function pushTest() {
+  // [M2.11-1] uma função só para sino, Mais e Meu negócio: botão vira "Enviando…" e volta; falha diz o motivo
+  function pushTest(btn) {
+    if (btn && btn.disabled) return;
+    var old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = t('sending'); }
+    function end() { if (btn) { btn.disabled = false; btn.textContent = old; } }
+    function again() { pushTest(btn && btn.isConnected ? btn : null); }
     setv('ptestAt', Date.now()); // o service worker mostra "Aviso de teste" em vez de "Novidade"
-    Api.pushTest(device()).then(function (r) { toast(r.ok ? 'ok' : 'err', r.ok ? t('push_test_sent') : t('push_test_bad', { s: r.status || '?' }), r.ok ? {} : { retry: pushTest }); }, function (e) { fail(e, pushTest); });
+    Api.pushTest(device()).then(function (r) {
+      end();
+      if (r.ok) return toast('ok', t('push_test_sent'));
+      var s = r.status, why = s === 'no_sub' || s === 404 || s === 410 ? t('push_why_sub') : s === 'no_key' || s >= 500 ? t('push_why_srv') : t('push_why_other', { s: s || '?' });
+      toast('err', t('push_test_bad2') + ' ' + why, { retry: again });
+    }, function (e) { end(); if (e && e.code === 'rate') return toast('err', t('push_test_bad2') + ' ' + t('push_why_rate')); fail(e, again); });
   }
 
   // ---------- assinatura (dedo) ----------
@@ -2083,7 +2126,7 @@
       case 'newq': return profPop();
       case 'bell': return bellSheet();
       case 'pushOn': return pushOn();
-      case 'pushTest': return pushTest();
+      case 'pushTest': return pushTest(el);
       case 'pushLater': setv('pushCard', 'no'); route(); return toast('info', t('push_later_t'));
       case 'quickRec': return recChoice();
       case 'skipContract': return skipContract(getDoc(location.hash.split('/')[2]));
