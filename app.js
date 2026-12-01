@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.13';
+  var VERSION = '1.0.14';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -83,7 +83,8 @@
   function termProf() {
     var h = location.hash, m;
     if (/^#\/(novo|editar)/.test(h)) return E ? E.prof : '';
-    if ((m = h.match(/^#\/(?:d|doc|r)\/(\w+)/))) { var dd = getDoc(m[1]); return dd ? dd.prof : ''; }
+    if ((m = h.match(/^#\/(?:d|doc|r|ct\/d)\/(\w+)/))) { var dd = getDoc(m[1]); return dd ? dd.prof : ''; }
+    if ((m = h.match(/^#\/ct\/m\/(\w+)/))) return m[1];
     return '';
   }
   /** [M2.12-7] contagem (GA, só o id da profissão — nada pessoal) */
@@ -112,7 +113,8 @@
       discountType: d.discountType || 'amount', discount: d.discount || 0, extra: d.extra || 0,
       profId: d.prof || '', // [M2.12] Marca/Entrega e teto do sinal seguem a profissão do documento
       depositPct: d.kind === 'orc' ? Math.min(d.depositPct || 0, Calc.sinalMax(d.prof)) : 0, notes: d.notes || '',
-      coupon: d.coupon || null
+      coupon: d.coupon || null,
+      ct: ctOut(d) // [M2.13-B] contrato do profissional (a página do cliente mostra a minuta com ele)
     };
   }
   function totals(d) { return Calc.docTotals(payload(d)); }
@@ -127,6 +129,7 @@
     if (d.paidAll || d.kind === 'rec') return 'paid';
     if (d.kind === 'os') return d.os && d.os.doneAt ? 'done' : 'working';
     if (r.contractDone || r.noContract) return d.paidDeposit ? 'working' : 'deposit'; // [M2.8-3] "Pular contrato" = direto ao sinal
+    if (r.schedule && r.schedule.early && d.kind === 'orc') return 'sign'; // [M2.13-A] contrato junto: já é a vez das assinaturas
     if (r.schedAns && r.schedAns.ok) return 'sign';
     if (r.schedule) return 'scheduling';
     if (r.lastReply && r.lastReply.type === 'aceito' && r.lastReply.ver === r.v) return 'accepted';
@@ -154,6 +157,7 @@
 
   // Início
   // [M2.8-3] recibo sem orçamento/contrato: um toque no Início e em Documentos
+  var ICON_LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   var ICON_REC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
   function vHome() {
     if (!S.set.prof) return vOnboard();
@@ -442,7 +446,7 @@
       case 'version': return e.ver > 1 ? t('h_version', { v: e.ver }) : t('h_uploaded');
       case 'view': return t('h_view', { v: e.ver || 1 });
       case 'reply': return t('h_reply', { r: t('r_' + d.type) + (d.code ? ' ' + d.code : '') });
-      case 'sched': return t('h_sched', { d: Contract.fmtDate(d.start) });
+      case 'sched': return d.early ? t('h_ct_sent') : t('h_sched', { d: Contract.fmtDate(d.start) });
       case 'sched_ans': return d.ok ? t('h_sched_ok') : t('h_sched_no', { d: d.alt ? Contract.fmtDate(d.alt) : '—' });
       case 'sign': return d.role === 'client' ? t('h_sign_client', { n: d.name || '' }) : t('h_sign_owner');
       case 'cancel': return t('h_cancel');
@@ -828,9 +832,9 @@
     return job.then(function (s) { d.dirty = false; return saveDoc(d).then(function () { return s; }); });
   }
   /** mensagem do WhatsApp no idioma do documento */
-  function message(d, link) {
+  function message(d, link, withCt) {
     var L = docLang(d), K = DT(L, d), F = PdfDoc.fill, p = Object.assign(payload(d), { lang: L }), tt = Calc.docTotals(p);
-    var s2 = '', first = link && K.msg.first ? (K.msg.first[d.kind] || K.msg.first.orc) : '';
+    var s2 = '', first = link && withCt && K.msg.firstCt ? K.msg.firstCt : link && K.msg.first ? (K.msg.first[d.kind] || K.msg.first.orc) : '';
     if (first) s2 = first + '\n' + link + '\n\n'; // [M2.6] o link é o principal: 1ª linha
     s2 += F(K.msg.send, { n: d.client.nick, k: (K.msg.kinds && K.msg.kinds[d.kind]) || K.kindName[d.kind], num: d.num, v: d.server && d.server.v > 1 ? F(K.msg.ver, { v: d.server.v }) : '', biz: p.biz.name, t: brl(tt.total) });
     if (link) { if (!first) s2 += '\n\n' + K.msg.link + '\n' + link; }
@@ -850,8 +854,10 @@
     var w = withPdf ? null : window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
     var btn = $('[data-act=send]'); if (btn) { btn.disabled = true; btn.textContent = t('sending'); }
     var first = !d.sentAt;
-    upload(d).then(function (s) { return Api.link(s.t); }, function (e) { if (navigator.onLine) fail(e); else toast('warn', t('send_offline')); return null; }).then(function (link) {
-      var text = message(d, link), url = waLink(d.client.phone, text);
+    var withCt = d.ctSendNow; d.ctSendNow = null;
+    upload(d).then(function (s) { return withCt ? ctSchedule(d, withCt).then(function () { return s; }) : s; }).then(function (s) { return Api.link(s.t); }, function (e) { if (navigator.onLine) fail(e); else toast('warn', t('send_offline')); return null; }).then(function (link) {
+      var text = message(d, link, withCt && link), url = waLink(d.client.phone, text);
+      if (withCt && link) sync(true); // [M2.13-A] traz o estado com o contrato (Respostas → assinaturas)
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
       else if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
@@ -923,7 +929,7 @@
           addHist(d, e.type, e.data, e.ver, e.at);
           d.lastEventAt = Math.max(d.lastEventAt || 0, e.at);
           if (e.type === 'view') d.viewedV = Math.max(d.viewedV || 0, e.ver);
-          if (e.type === 'reply' && e.data && e.data.type === 'aceito' && !d.gaApproved) { d.gaApproved = true; gaEv('doc_approved', d.prof); }
+          if (((e.type === 'reply' && e.data && e.data.type === 'aceito') || (e.type === 'sign' && e.data && e.data.role === 'client' && e.data.early)) && !d.gaApproved) { d.gaApproved = true; gaEv('doc_approved', d.prof); } // [M2.13-A] assinar o contrato junto = aprovar
           if (OrcaEv.isNews(e)) { if (e.type !== 'view') d.unread = true; if (inboxAdd(d, e)) news.push({ d: d, e: e }); }
         });
         saveDoc(d);
@@ -1105,6 +1111,7 @@
       profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
       '<button type="button" class="btn ghost" data-act="addProf">+ ' + esc(t('add')) + '</button></section>' +
       sigCard() +
+      '<section class="card"><h2>' + esc(t('ct_model')) + '</h2><p class="mut sm">' + esc(t('ct_model_sub')) + '</p>' + profs.map(function (x) { return '<a class="pick-row" href="#/ct/m/' + x + '"><span>' + esc(nm(profOf(x))) + '</span><b class="' + (ctModelOf(x) ? '' : 'mut') + '">' + esc(t(ctModelOf(x) ? 'ct_k_model' : 'ct_k_default')) + ' ›</b></a>'; }).join('') + '</section>' +
       '<section class="card"><div class="row-b"><h2>' + esc(t('coupons')) + '</h2><button type="button" class="pill teal" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button></div>' +
       (cps.length ? cps.map(function (c) { return '<div class="cp-row"><div class="cp-main" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div><div class="row"><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button><a class="pill teal" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t('cp_share', { c: c.code, v: couponText(c), b: biz().name || 'OrçaPix' })) + '">' + ICON.wa + 'WhatsApp</a></div></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
       '<section class="card rows">' +
@@ -1430,15 +1437,24 @@
   }
   /** escolher o idioma do documento logo antes de enviar */
   function docLangSheet(d, done) {
-    var cur = docLang(d);
+    var cur = docLang(d), canCt = ctCanFirst(d), ctOn = canCt && ctFirstDefault(d);
     sheet(sheetHead(t('send_title')) + '<b class="sh-sub">' + esc(t('doc_lang')) + '</b><p class="mut sm">' + esc(t('doc_lang_sub', { n: d.client.nick })) + '</p><div class="lang-chips">' + DLANGS.map(function (l) {
       return '<button type="button" class="lchip' + (l === cur ? ' on' : '') + '" data-dl="' + l + '"><b>' + l.toUpperCase() + '</b><span>' + esc(DT(l).name) + '</span></button>';
     }).join('') + '</div>' +
       '<label class="check big send-pdf"><input type="checkbox" id="spdf"' + (S.set.sendPdf ? ' checked' : '') + '><span><b>' + esc(t('send_pdf_too')) + '</b><small>' + esc(t('send_pdf_sub')) + '</small></span></label>' +
+      (canCt ? '<label class="check big send-pdf send-ct"><input type="checkbox" id="sct"' + (ctOn ? ' checked' : '') + '><span><b>' + esc(t('ct_send')) + '</b><small>' + esc(t('ct_send_sub')) + '</small></span></label><div id="ctc"' + (ctOn ? '' : ' hidden') + '>' + ctCondsHtml(d) + '</div>' : '') +
       sheetFoot(t('send_wa')), function (el) {
+      var sc = $('#sct', el); if (sc) sc.addEventListener('change', function () { $('#ctc', el).hidden = !sc.checked; });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('[data-dl]'); if (b) { cur = b.dataset.dl; $$('[data-dl]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
-        if (e.target.id === 'ok') { setv('sendPdf', $('#spdf', el).checked); closeSheet(); setDocLang(d, cur).then(function () { done(d); }); }
+        var g = e.target.closest('[data-ctgo]'); if (g) { if (sc && sc.checked) ctCondsRead(el, d); saveDoc(d); return go('#/ct/d/' + d.id); }
+        if (e.target.id === 'ok') {
+          // [M2.13-A] "Enviar com contrato": lembra a escolha por profissão; as condições vão junto no mesmo link
+          d.ctSendNow = null;
+          if (sc) { var fm = Object.assign({}, S.set.ctFirst); fm[d.prof] = sc.checked; setv('ctFirst', fm); }
+          if (sc && sc.checked) { var cd = ctCondsRead(el, d); if (!cd) return toast('warn', t('pick_date')); d.ctSendNow = cd; }
+          setv('sendPdf', $('#spdf', el).checked); closeSheet(); setDocLang(d, cur).then(function () { done(d); });
+        }
       });
     });
   }
@@ -1446,7 +1462,7 @@
     if (d.lang !== L && d.server) d.dirty = true;
     d.lang = L; d.langOk = true;
     var cl = S.set.clientLang || {}; cl[clientKey(d.client)] = L; setv('clientLang', cl);
-    return ensureNames(d, L).then(function () { return Promise.all([saveDoc(d), PdfDoc.ready(L).catch(function () {})]); });
+    return ensureNames(d, L).then(function () { return ctPrepare(d, L); }).then(function () { return Promise.all([saveDoc(d), PdfDoc.ready(L).catch(function () {})]); });
   }
   /** nome do item no preview: tocar para corrigir a tradução */
   function nameEditSheet(d, i, L) {
@@ -1784,6 +1800,8 @@
       '<section class="det-acts">' +
       '<button type="button" class="btn big-b" data-dact="edit">' + esc(d.server ? t('d_edit_v', { v: (d.server.v || 1) + 1 }) : t('d_edit')) + '</button>' +
       (d.lines.length && d.client.nick ? '<button type="button" class="btn wa big-b" data-dact="send">' + ICON.wa + esc(d.sentAt ? t('send_again') : t('send_wa')) + '</button>' : '') +
+      (d.kind === 'orc' && d.server && d.sentAt && !d.canceled && !r.canceled && !r.schedule && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ctsend">' + esc(t('ct_send_btn')) + '</button>' : '') +
+      (d.kind === 'orc' && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ct">' + esc(t('ct_edit_doc')) + ' <small class="mut">· ' + esc(t('ct_k_' + ctKind(d))) + '</small></button>' : '') +
       '<button type="button" class="btn ghost big-b" data-dact="pdf">' + esc(t('d_view_pdf')) + '</button>' +
       (appr ? '<div class="row"><button type="button" class="btn ghost grow" data-dact="os">' + esc(t('make_os')) + '</button><button type="button" class="btn ghost grow" data-dact="rec">' + esc(t('make_rec')) + '</button></div>' : '') +
       '<button type="button" class="btn ghost big-b" data-dact="dup">' + esc(t('duplicate')) + '</button>' +
@@ -1794,6 +1812,8 @@
     if (k === 'edit') { E = copy(d); return go('#/editar/' + d.id); }
     if (k === 'send') return send(d);
     if (k === 'pdf') return go('#/doc/' + d.id);
+    if (k === 'ct') return go('#/ct/d/' + d.id); // [M2.13-B2]
+    if (k === 'ctsend') return ctSendSheet(d); // [M2.13-A4]
     if (k === 'os' || k === 'rec') return startFrom(d, k);
     if (k === 'dup') {
       var n = copy(d); n.id = rid(12); n.num = nextNum(); n.createdAt = Date.now(); n.history = []; n.client = { nick: '', phone: '' };
@@ -1839,7 +1859,7 @@
 
   // ======================= M2.7 (1129) =======================
   var APPROVED = ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'];
-  var PROF_ICON = { eletricista: '⚡', encanador: '🚰', pintor: '🎨', pedreiro: '🧱', ar_condicionado: '❄️', eletrodomesticos: '🔌', celular: '📱', jardinagem: '🌿', limpeza: '🧽', mudanca: '🚚', cabeleireiro: '💇', manicure: '💅', cilios: '👁️', bolos_doces: '🎂', marmitas: '🍱', fotografia: '📷', eventos: '🎉', aulas: '📚', design: '🖌️', criador: '🤳' };
+  var PROF_ICON = { eletricista: '⚡', encanador: '🚰', pintor: '🎨', pedreiro: '🧱', ar_condicionado: '❄️', eletrodomesticos: '🔌', celular: '📱', jardinagem: '🌿', limpeza: '🧽', mudanca: '🚚', cabeleireiro: '💇', manicure: '💅', cilios: '👁️', bolos_doces: '🎂', marmitas: '🍱', fotografia: '📷', eventos: '🎉', aulas: '📚', design: '🖌️', criador: '<svg class="pi-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M11 18.5h2"/></svg>' }; // [M2.13-C] criador: ícone desenhado (celular com play) no lugar do emoji 🤳
   function profIcon(id) { return PROF_ICON[id] || '🧰'; }
 
   // [M2.7-9] 2+ profissões: "+ Novo orçamento" abre a escolha ali mesmo (sem trocar de tela). Voltar/tocar fora fecha.
@@ -1950,6 +1970,10 @@
   var drawSig = false;
   function stepsBar(d) {
     var r = d.remote || {}, st = status(d);
+    if (r.schedule && r.schedule.early && !r.noContract) { // [M2.13-A] orçamento + contrato → assinaturas → sinal
+      var dn = [true, !!r.contractDone, !!d.paidDeposit || (!!r.contractDone && !totals(d).deposit)], cu = dn.indexOf(false);
+      return '<ol class="steps">' + ['step_qc', 'step_signs', 'step_deposit'].map(function (k, i) { return '<li class="' + (dn[i] ? 'done' : i === cu ? 'on' : '') + '"><span></span>' + (dn[i] ? '✓ ' : '') + esc(t(k)) + '</li>'; }).join('') + '</ol>';
+    }
     var nc = !!r.noContract, done = [true, !!(r.schedAns && r.schedAns.ok) || nc, !!r.contractDone || nc, !!d.paidDeposit || ((r.contractDone || nc) && !totals(d).deposit)];
     var cur = done.indexOf(false);
     return '<ol class="steps">' + ['step_quote', 'step_date', 'step_contract', 'step_deposit'].map(function (k, i) {
@@ -2009,18 +2033,21 @@
       '<span class="mut sm">' + esc(t('pay_rest')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((s0.pay || 'pix') === k ? ' on' : '') + '" data-pv="cepay" data-v="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div><input type="hidden" id="cepay" value="' + esc(s0.pay || 'pix') + '">' +
       (d.prof === 'criador' ? publiChips('cpb', s0.publi) : '') +
       '<label class="full">' + esc(t('extra_terms')) + '<textarea id="ceterms" maxlength="600" rows="3" placeholder="' + esc(t('extra_terms_ph')) + '">' + esc(s0.terms || '') + '</textarea></label>' +
+      '<div class="row-b ct-which"><span class="mut sm">' + esc(t('ct_which', { x: t('ct_k_' + ctKind(d)) })) + '</span><button type="button" class="link" data-ctgo="' + d.id + '">' + esc(t('ct_edit_doc')) + ' ›</button></div>' +
       (signed ? '<p class="warn-box">' + esc(t('edit_unsign')) + '</p>' : '') +
       sheetFoot(t('send_contract_v')), function (el) {
       el.addEventListener('click', function (e) {
+        if (e.target.closest('[data-ctgo]')) return go('#/ct/d/' + d.id);
         if (e.target.id !== 'ok') return;
         var st0 = $('#ced', el).value + 'T' + ($('#cet', el).value || '08:00');
         if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(st0)) return toast('warn', t('pick_date'));
         var body = { start: st0, days: +$('#cedays', el).value || 1, pay: $('#cepay', el).value || 'pix', terms: $('#ceterms', el).value.trim() };
         if (d.prof === 'criador') body.publi = readPubli('cpb', el);
+        body.ct = ctOut(d) || null; // [M2.13-B2]
         var go2 = function () {
           var w = window.open('', '_blank');
           (function run() {
-            Api.contract(d.server.t, d.server.k, body).then(function (res) {
+            ctPrepare(d, docLang(d)).then(function () { body.ct = ctOut(d) || null; return ctUploadPdf(d); }).then(function () { return Api.contract(d.server.t, d.server.k, body); }).then(function (res) {
               d.remote = res.state; addHist(d, 'contract_v', { cv: res.state.schedule.cv }); return saveDoc(d);
             }).then(function () {
               closeSheet(); route();
@@ -2081,6 +2108,218 @@
       '<button type="button" class="btn ghost" data-act="sigDraw">' + esc(my ? t('my_sig_redraw') : t('my_sig_draw')) + '</button></section>';
   }
 
+
+  // ---------- [M2.13] contrato do profissional: "Meu modelo de contrato" (por profissão), contrato deste orçamento, contrato junto ----------
+  // ct = { mode: 'model', items: [{k, on, h?, p?, lang?, tr?}] } (cláusulas OrçaPix + "x_…" novas) ou { mode: 'own', own: { text | pdf, lang } }.
+  // Onde fica: modelo → kv ctModel[profissão]; só este orçamento → doc.ct (+ doc.ctPdf = o PDF, só no aparelho até subir).
+  function ctModelOf(prof) { return (S.set.ctModel || {})[prof] || null; }
+  function ctFor(d) { return d.ct || ctModelOf(d.prof) || null; }
+  function ctKind(d) { var c = ctFor(d); if (!c) return 'default'; if (c.mode === 'own') return c.own && c.own.pdf ? 'pdf' : 'own'; return d.ct ? 'doc' : 'model'; }
+  function ctOut(d) { var c = ctFor(d); return d.kind === 'orc' && c ? copy(c) : undefined; } // vai no payload e no contrato (o servidor limpa)
+  function ctGet(mode, id) { if (mode === 'm') return copy(ctModelOf(id) || Contract.defaultCt(id)); var d = getDoc(id); return copy(ctFor(d) || Contract.defaultCt(d.prof)); }
+  function ctSet(mode, id, c) {
+    if (mode === 'm') { var all = Object.assign({}, S.set.ctModel); if (c) all[id] = c; else delete all[id]; return setv('ctModel', all); }
+    var d = getDoc(id); if (c) d.ct = c; else { delete d.ct; delete d.ctPdf; delete d.ctPdfUp; }
+    return saveDoc(d);
+  }
+  function ctSample(mode, id) {
+    var d = mode === 'd' ? getDoc(id) : null, prof = d ? d.prof : id;
+    var doc = d ? payload(d) : { num: '—', profId: prof, biz: { name: biz().name || '' }, lines: [], notes: '' };
+    return { doc: doc, totals: d ? totals(d) : { total: 0, deposit: 0, balance: 0, materials: 0 }, schedule: d && d.remote && d.remote.schedule ? d.remote.schedule : null, brl: brl, lang: lang, clientName: d ? d.client.nick : '' };
+  }
+  /** cláusulas na ordem da tela (as do modelo OrçaPix que faltam entram no fim, ligadas) */
+  function ctNorm(c, prof) {
+    if (c.mode !== 'model' && !c.items) c.items = Contract.defaultCt(prof).items;
+    var keys = Contract.KEYS[Contract.tpl(prof)];
+    keys.forEach(function (k) { if (!c.items.some(function (it) { return it.k === k; })) c.items.push({ k: k, on: true }); });
+    c.items = c.items.filter(function (it) { return keys.indexOf(it.k) >= 0 || /^x_/.test(it.k); });
+    return c;
+  }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  /** textos que o profissional escreveu → idioma do documento (tradutor do Chrome, como os itens no M2.3). Sem tradutor: vai o original com aviso */
+  function ctPrepare(d, L) {
+    var c = ctFor(d); if (!c || c.mode !== 'model') return Promise.resolve();
+    var its = (c.items || []).filter(function (it) { return (it.h != null || it.p != null) && (it.lang || lang) !== L && !(it.tr && it.tr[L]); });
+    if (!its.length) return Promise.resolve();
+    return its.reduce(function (p, it) {
+      return p.then(function () {
+        var from = it.lang || lang;
+        return Promise.all([translate(it.h || '', from, L), translate(it.p || '', from, L)]).then(function (r) { if (r[1]) { it.tr = Object.assign({}, it.tr); it.tr[L] = { h: r[0] || it.h || '', p: r[1] }; } });
+      });
+    }, Promise.resolve()).then(function () { return d.ct ? saveDoc(d) : setv('ctModel', Object.assign({}, S.set.ctModel)); });
+  }
+  function ctUploadPdf(d) {
+    if (!d.ctPdf || d.ctPdfUp || !d.server || !(d.ct && d.ct.mode === 'own')) return Promise.resolve();
+    return Api.file(d.server.t, d.server.k, d.ctPdf, d.ct.own && d.ct.own.pdf && d.ct.own.pdf.name).then(function () { d.ctPdfUp = true; return saveDoc(d); });
+  }
+  /** condições do contrato (ficam no mesmo lugar do "Propor data"): dia/hora, duração, pagamento do resto, chips de publi */
+  function ctCondsHtml(d) {
+    var s = (d.remote && d.remote.schedule) || d.ctConds || {}, cri = d.prof === 'criador', day = (s.start || '').split('T');
+    var d0 = day[0] && day[0] >= isoDay(Date.now()) ? day[0] : isoDay(Date.now() + (cri ? 7 : 1) * 86400000);
+    var chips = function (id, opts, cur) { return '<div class="chips">' + opts.map(function (o) { return '<button type="button" class="chip-s' + (String(o[0]) === String(cur) ? ' on' : '') + '" data-pv="' + id + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div><input type="hidden" id="' + id + '" value="' + esc(cur) + '">'; };
+    return '<div class="ct-conds"><b class="sh-sub">' + esc(t('ct_conds')) + '</b>' + dayChips('qsd', d0) + timeChips('qst', day[1] || (cri ? '10:00' : '08:00')) +
+      (cri ? '' : '<span class="mut sm">' + esc(t('duration')) + '</span>' + chips('qdays', [1, 2, 3, 5, 7, 15, 30].map(function (n) { return [n, t('n_days', { n: n })]; }), s.days || 1)) +
+      '<span class="mut sm">' + esc(t('pay_rest')) + '</span>' + chips('qpay', ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return [k, t('pay_' + k)]; }), s.pay || 'pix') +
+      (cri ? publiChips('qpb', s.publi) : '') +
+      '<div class="row-b ct-which"><span class="mut sm">' + esc(t('ct_which', { x: t('ct_k_' + ctKind(d)) })) + '</span><button type="button" class="link" data-ctgo="' + d.id + '">' + esc(t('ct_edit_doc')) + ' ›</button></div></div>';
+  }
+  function ctCondsRead(el, d) {
+    var start = $('#qsd', el).value + 'T' + ($('#qst', el).value || '08:00');
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return null;
+    var o = { start: start, days: +(($('#qdays', el) || {}).value) || 1, pay: $('#qpay', el).value || 'pix' };
+    if (d.prof === 'criador') o.publi = readPubli('qpb', el);
+    d.ctConds = o; return o;
+  }
+  function ctFirstDefault(d) { var r = d.remote || {}; if (r.schedule && r.schedule.early) return true; var m = S.set.ctFirst || {}; return m[d.prof] != null ? !!m[d.prof] : d.prof === 'criador'; }
+  function ctCanFirst(d) { var r = d.remote || {}; return d.kind === 'orc' && !r.contractDone && !r.noContract && !(r.schedule && !r.schedule.early); }
+  /** manda (ou manda de novo) o contrato junto: o mesmo link passa a mostrar o contrato para ler e assinar */
+  function ctSchedule(d, conds) {
+    var cr = clientRec(d.client), s = Object.assign({}, conds, { early: true, ct: ctOut(d) });
+    if (cr && (cr.realName || cr.docId || cr.addr)) s.prefill = { name: cr.realName || '', doc: cr.docId || '', addr: cr.addr || '' };
+    return ctUploadPdf(d).then(function () { return Api.schedule(d.server.t, d.server.k, s); });
+  }
+  /** "Enviar contrato" num orçamento já enviado (sem contrato) */
+  function ctSendSheet(d) {
+    sheet(sheetHead(t('ct_send_btn')) + '<p class="mut sm">' + esc(t('ct_detail_sub')) + '</p>' + ctCondsHtml(d) + sheetFoot(t('ct_send_btn')), function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.target.id !== 'ok') return;
+        var conds = ctCondsRead(el, d); if (!conds) return toast('warn', t('pick_date'));
+        var w = window.open('', '_blank');
+        (function run() {
+          ctPrepare(d, docLang(d)).then(function () { return upload(d); }).then(function () { return ctSchedule(d, conds); }).then(function () {
+            closeSheet();
+            var u = waLink(d.client.phone, msgT(d, 'ctReady', { n: d.client.nick, num: d.num }) + '\n' + Api.link(d.server.t));
+            if (w) w.location.href = u; else window.open(u, '_blank');
+            return sync(true);
+          }).then(function () { route(); toast('ok', t('t_ct_sent', { c: d.client.nick })); }, function (er) { if (w) w.close(); fail(er, run); });
+        })();
+      });
+    });
+  }
+  /** nova versão do contrato com as cláusulas atuais (assinaturas caem) */
+  function ctSendNew(d) {
+    var r = d.remote || {}, signed = r.signs && (r.signs.client || r.signs.owner);
+    var go2 = function () {
+      var w = window.open('', '_blank');
+      (function run() {
+        ctPrepare(d, docLang(d)).then(function () { return ctUploadPdf(d); }).then(function () { return Api.contract(d.server.t, d.server.k, { ct: ctOut(d) || null }); }).then(function (res) {
+          d.remote = res.state; addHist(d, 'contract_v', { cv: res.state.schedule.cv }); return saveDoc(d);
+        }).then(function () {
+          var u = waLink(d.client.phone, msgT(d, 'contractNew', { n: d.client.nick }) + '\n' + Api.link(d.server.t));
+          if (w) w.location.href = u; else window.open(u, '_blank');
+          toast('ok', t('t_contract_v', { v: d.remote.schedule.cv, c: d.client.nick })); go('#/r/' + d.id);
+        }, function (er) { if (w) w.close(); fail(er, run); });
+      })();
+    };
+    if (signed) ask(t('edit_unsign_q'), t('send_contract_v'), true).then(function (y) { if (y) go2(); }); else go2();
+  }
+  /** tela do editor: #/ct/m/<profissão> (meu modelo) ou #/ct/d/<id> (só este orçamento) */
+  function vCt(mode, id) {
+    var d = mode === 'd' ? getDoc(id) : null; if (mode === 'd' && !d) return go('#/docs');
+    if (mode === 'm' && !profOf(id)) return go('#/negocio');
+    var prof = d ? d.prof : id, c = ctNorm(ctGet(mode, id), prof), own = c.mode === 'own', r = d ? d.remote || {} : {};
+    var X = Contract.parts(Object.assign(ctSample(mode, id), { ct: { mode: 'model', items: c.items } }));
+    var profs = profsOf(), ow = c.own || {};
+    var h = '<header class="bar"><a class="ib" data-back href="' + (d ? '#/d/' + id : '#/negocio') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(d ? t('ct_edit_doc') : t('ct_model')) + (d ? ' <span>nº ' + esc(d.num) + '</span>' : '') + '</h1></header><main class="scroll pad-b ct-scr">';
+    if (!d && profs.length > 1) h += '<div class="chips">' + profs.map(function (x) { return '<a class="chip-s' + (x === id ? ' on' : '') + '" href="#/ct/m/' + x + '">' + esc(nm(profOf(x))) + '</a>'; }).join('') + '</div>';
+    h += '<p class="mut sm">' + esc(d ? t('ct_doc_sub') : t('ct_model_sub')) + '</p>' +
+      '<div class="seg"><button type="button" aria-pressed="' + !own + '" data-ctmode="model">' + esc(t('ct_mode_cl')) + '</button><button type="button" aria-pressed="' + own + '" data-ctmode="own">' + esc(t('ct_mode_own')) + '</button></div>' +
+      '<div class="ct-fixed">' + ICON_LOCK + '<span>' + esc(t('ct_fixed')) + '</span></div>';
+    if (own) {
+      h += '<section class="card"><p class="mut sm">' + esc(t('ct_own_sub')) + '</p>';
+      if (ow.pdf) h += '<div class="row-b ct-pdf-row"><span>' + esc(t('ct_pdf_file', { f: ow.pdf.name, s: kb(ow.pdf.size) })) + '</span><button type="button" class="pill gray" data-ctpdfrm>' + esc(t('ct_pdf_rm')) + '</button></div>';
+      else h += '<label class="full">' + esc(t('ct_paste')) + '<textarea id="ctown" rows="12" maxlength="20000">' + esc(ow.text || '') + '</textarea></label>';
+      h += d ? (ow.pdf ? '' : '<label class="btn ghost file-b">' + esc(t('ct_pdf')) + '<input type="file" id="ctpdf" accept="application/pdf,.pdf" hidden></label><p class="err" id="e_ctpdf"></p>') : '<p class="mut sm">' + esc(t('ct_pdf_doc_only')) + '</p>';
+      h += '</section>';
+    } else {
+      h += X.clauses.map(function (cl, i) {
+        return '<div class="ct-card' + (cl.on ? '' : ' off') + '"><div class="row-b"><b>' + esc(cl.h) + (cl.edited ? ' <small class="tag">' + esc(t('ct_tag_edit')) + '</small>' : !cl.base ? ' <small class="tag">' + esc(t('ct_tag_new')) + '</small>' : '') + '</b>' +
+          '<label class="sw" aria-label="' + esc(cl.h) + '"><input type="checkbox" data-cton="' + i + '"' + (cl.on ? ' checked' : '') + '><span></span></label></div>' +
+          '<p class="mut sm clamp">' + esc(cl.p.join(' ')) + '</p>' + (cl.important && !cl.on ? '<p class="warn-line">' + esc(t('ct_incomplete')) + '</p>' : '') +
+          '<div class="row"><button type="button" class="pill gray" data-ctedit="' + i + '">' + esc(t('ct_edit_text')) + '</button><span class="grow"></span>' +
+          '<button type="button" class="ib sm" data-ctmv="-1" data-ci="' + i + '" aria-label="' + esc(t('ct_up')) + '"' + (i ? '' : ' disabled') + '>↑</button><button type="button" class="ib sm" data-ctmv="1" data-ci="' + i + '" aria-label="' + esc(t('ct_down')) + '"' + (i < X.clauses.length - 1 ? '' : ' disabled') + '>↓</button></div></div>';
+      }).join('') + '<button type="button" class="btn ghost big-b" data-ctadd>' + esc(t('ct_add')) + '</button>';
+    }
+    h += '<div class="ct-acts"><button type="button" class="btn ghost big-b" data-ctprev>' + esc(t('ct_preview')) + '</button>' +
+      (d && r.schedule && d.server ? '<button type="button" class="btn big-b" data-ctnew>' + esc(t('ct_send_new')) + '</button>' : '') +
+      (d ? (d.ct ? '<button type="button" class="link" data-ctreset>' + esc(t('ct_reset_doc')) + '</button>' : '') : (ctModelOf(id) ? '<button type="button" class="link red" data-ctreset>' + esc(t('ct_restore')) + '</button>' : '')) + '</div></main>';
+    app.innerHTML = h;
+    var main = $('.ct-scr'), save = function (keepScroll) { var y = window.scrollY; return ctSet(mode, id, c).then(function () { vCt(mode, id); window.scrollTo(0, keepScroll === false ? 0 : y); }); };
+    var ta = $('#ctown');
+    if (ta) { var hd; ta.addEventListener('input', function () { clearTimeout(hd); hd = setTimeout(function () { c.own = { text: ta.value, lang: lang }; ctSet(mode, id, c); detectLang(ta.value.slice(0, 400)).then(function (l) { if (l && DLANGS.indexOf(l) >= 0 && l !== c.own.lang) { c.own.lang = l; ctSet(mode, id, c); } }); }, 400); }); }
+    var fi = $('#ctpdf');
+    if (fi) fi.addEventListener('change', function () {
+      var f = fi.files[0]; if (!f) return;
+      if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) return fieldErr($('#e_ctpdf').previousElementSibling, t('ct_pdf_bad'));
+      if (f.size > 1048576) return fieldErr($('#e_ctpdf').previousElementSibling, t('ct_pdf_big', { s: kb(f.size) }));
+      var rd = new FileReader();
+      rd.onload = function () { d.ctPdf = String(rd.result).replace(/^data:[^;,]*/, 'data:application/pdf'); d.ctPdfUp = false; c.own = { pdf: { name: f.name.slice(0, 80), size: f.size }, lang: lang }; save(); };
+      rd.readAsDataURL(f);
+    });
+    main.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ctmode],[data-ctedit],[data-ctmv],[data-ctadd],[data-ctprev],[data-ctreset],[data-ctnew],[data-ctpdfrm]');
+      if (!b) return;
+      if (b.dataset.ctmode) { if ((b.dataset.ctmode === 'own') === own) return; c.mode = b.dataset.ctmode; if (c.mode === 'own') c.own = c.own || { text: '', lang: lang }; return save(false); }
+      if (b.dataset.ctedit != null) return ctEditSheet(mode, id, c, +b.dataset.ctedit, X.clauses[+b.dataset.ctedit], save);
+      if (b.dataset.ctmv) { var i = +b.dataset.ci, j = i + +b.dataset.ctmv, it = c.items[i]; c.items[i] = c.items[j]; c.items[j] = it; return save(); }
+      if (b.hasAttribute('data-ctadd')) return ctAddSheet(c, save);
+      if (b.hasAttribute('data-ctpdfrm')) { delete d.ctPdf; delete d.ctPdfUp; c.own = { text: '', lang: lang }; return save(); }
+      if (b.hasAttribute('data-ctprev')) {
+        var parts = Contract.build(Object.assign(ctSample(mode, id), { ct: c }));
+        return sheet(sheetHead(t('ct_preview')) + '<div class="contract">' + parts.map(function (s) { return '<h3>' + esc(s.h) + '</h3>' + s.p.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }).join('') + '</div>');
+      }
+      if (b.hasAttribute('data-ctnew')) return ctSendNew(d);
+      if (b.hasAttribute('data-ctreset')) return ask(d ? t('ct_reset_doc_q') : t('ct_restore_q'), d ? t('ct_reset_doc') : t('ct_restore'), !d).then(function (y) {
+        if (!y) return; ctSet(mode, id, null).then(function () { vCt(mode, id); toast('ok', d ? t('t_ct_saved') : t('ct_restored')); });
+      });
+    });
+    main.addEventListener('change', function (e) { var x = e.target.closest('[data-cton]'); if (!x) return; c.items[+x.dataset.cton].on = x.checked; save(); });
+  }
+  /** "Editar texto": título + texto; cláusula OrçaPix pode voltar ao texto original, cláusula nova pode ser excluída.
+   *  Orçamento em outro idioma: mostra também a tradução (que é o que o cliente lê) para corrigir. */
+  function ctEditSheet(mode, id, c, i, cl, save) {
+    var it = c.items[i], d = mode === 'd' ? getDoc(id) : null, L = d ? docLang(d) : null, from = it.lang || lang, trL = L && L !== from ? L : null, tr = trL && it.tr && it.tr[trL];
+    sheet(sheetHead(t('ct_edit_text')) + '<label>' + esc(t('ct_h')) + '<input id="cth" maxlength="120" value="' + esc(cl.h) + '"></label>' +
+      '<label class="full">' + esc(t('ct_p')) + '<textarea id="ctp" rows="7" maxlength="3000">' + esc(it.p != null ? it.p : cl.p.join('\n')) + '</textarea></label><p class="err" id="e_ctp"></p>' +
+      (trL ? '<div class="ct-tr"><b class="sh-sub">' + esc(t('ct_tr', { l: trL.toUpperCase() })) + '</b><input id="cttrh" maxlength="120" value="' + esc(tr ? tr.h : '') + '"><textarea id="cttrp" rows="5" maxlength="3000">' + esc(tr ? tr.p : '') + '</textarea><p class="mut sm" id="cttrn"></p></div>' : '') +
+      sheetFoot(t('save'), cl.edited ? '<button type="button" class="pill gray" id="ctorig">' + esc(t('ct_back_orig')) + '</button>' : !cl.base ? '<button type="button" class="pill gray red" id="ctdel">' + esc(t('ct_del')) + '</button>' : ''), function (el) {
+      if (trL && !tr) translate($('#ctp', el).value, from, trL).then(function (x) { if (x) { $('#cttrp', el).value = x; translate($('#cth', el).value, from, trL).then(function (y) { if (y) $('#cttrh', el).value = y; }); } else $('#cttrn', el).textContent = t('ct_tr_none'); });
+      el.addEventListener('click', function (e) {
+        if (e.target.id === 'ctorig') { delete it.h; delete it.p; delete it.tr; delete it.lang; closeSheet(); return save(); }
+        if (e.target.id === 'ctdel') return ask(t('ct_del_q', { h: cl.h }), t('delete'), true).then(function (y) { if (y) { c.items.splice(i, 1); closeSheet(); save(); } });
+        if (e.target.id !== 'ok') return;
+        var h = $('#cth', el).value.trim(), p = $('#ctp', el).value.trim();
+        if (!h || !p) return fieldErr($('#ctp', el), t('ct_need_text'));
+        var origTxt = cl.base && !cl.edited && h === cl.h && p === cl.p.join('\n');
+        if (!origTxt) {
+          it.h = h; it.p = p; it.lang = it.lang || lang;
+          var th = trL && $('#cttrh', el).value.trim(), tp = trL && $('#cttrp', el).value.trim();
+          it.tr = {}; if (tp) it.tr[trL] = { h: th || h, p: tp };
+        }
+        closeSheet(); save();
+      });
+    });
+  }
+  /** "+ Adicionar cláusula": sugestões (Garantia, Cancelamento, Multa por atraso…) enchem título e texto, que dá para mudar */
+  function ctAddSheet(c, save) {
+    var sug = t('ct_sug_list'); if (!Array.isArray(sug)) sug = I18N.pt.ct_sug_list;
+    var sugLang = lang === 'ko' || lang === 'zh' ? 'pt' : lang; // ko/zh: exemplo em português (o cliente é do Brasil); o nome do chip leva a tradução
+    sheet(sheetHead(t('ct_add')) + '<span class="mut sm">' + esc(t('ct_sug')) + '</span><div class="chips">' + sug.map(function (s, i) { return '<button type="button" class="chip-s" data-sg="' + i + '">' + esc(s[1]) + '</button>'; }).join('') + '</div>' +
+      '<label>' + esc(t('ct_h')) + '<input id="cth" maxlength="120"></label><label class="full">' + esc(t('ct_p')) + '<textarea id="ctp" rows="7" maxlength="3000"></textarea></label><p class="err" id="e_ctp"></p>' + sheetFoot(t('add')), function (el) {
+      var fromSug = null;
+      el.addEventListener('click', function (e) {
+        var g = e.target.closest('[data-sg]');
+        if (g) { var s = sug[+g.dataset.sg]; $$('[data-sg]', el).forEach(function (x) { x.classList.toggle('on', x === g); }); $('#cth', el).value = s[1].replace(/\s*[（(][^)）]*[)）]\s*$/, ''); $('#ctp', el).value = s[2]; fromSug = sugLang; return; }
+        if (e.target.id !== 'ok') return;
+        var h = $('#cth', el).value.trim(), p = $('#ctp', el).value.trim();
+        if (!h || !p) return fieldErr($('#ctp', el), t('ct_need_text'));
+        var put = function (L2) { c.items.push({ k: 'x_' + rid(6).toLowerCase().replace(/[^a-z0-9]/g, 'a'), on: true, h: h, p: p, lang: L2 }); closeSheet(); save(); };
+        if (fromSug) return put(fromSug);
+        detectLang(p.slice(0, 400)).then(function (l) { put(l && DLANGS.indexOf(l) >= 0 ? l : lang); });
+      });
+    });
+  }
+
   // ---------- rotas ----------
   function go(h) { closeAnySheet(); if (location.hash === h) route(); else { navProg = true; location.hash = h; } }
   function route(scrollY) {
@@ -2105,6 +2344,7 @@
     else if ((m = h.match(/^#\/doc\/(\w+)/))) vDoc(m[1]);
     else if ((m = h.match(/^#\/r\/(\w+)/))) { vResp(m[1]); syncSoon(); }
     else if (h.indexOf('#/docs') === 0) { vDocs(); if (h.indexOf('find') > 0) { var qi = $('#q'); if (qi) qi.focus(); } }
+    else if ((m = h.match(/^#\/ct\/(m|d)\/(\w+)/))) vCt(m[1], m[2]);
     else if (h.indexOf('#/negocio') === 0) vBiz();
     else if (h === '#/clientes') vClients();
     else if (h === '#/mais') vMore();

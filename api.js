@@ -42,6 +42,8 @@
     paid: function (t, k, part) { return req('POST', '/v1/docs/' + t + '/paid', { part: part }, k); },
     contract: function (t, k, c) { return req('POST', '/v1/docs/' + t + '/contract', c, k); },
     skipContract: function (t, k) { return req('POST', '/v1/docs/' + t + '/skip-contract', {}, k); },
+    file: function (t, k, data, name) { return req('POST', '/v1/docs/' + t + '/file', { data: data, name: name }, k); }, // [M2.13-B3] PDF do contrato próprio (até 1 MB)
+    fileUrl: function (t) { return BASE + '/v1/docs/' + t + '/file'; },
     hit: function () { /* [M2.10-3] saiu — visitas agora no GA do kit */ }
   };
 })(typeof self !== 'undefined' ? self : this);

@@ -600,3 +600,50 @@ zh: {
   }
   root.DocT = DocT; root.DOC_PUBLI = P;
 })(typeof globalThis !== "undefined" ? globalThis : this);
+
+/* M2.13 (1201) — contrato junto com o orçamento (assinar = aprovar) e contrato do profissional (cláusulas próprias, texto ou PDF próprio).
+ * Cabeça fixa "Resumo" + fim fixo "Modelo de referência". Texto do profissional não é traduzido aqui: o app traduz no aparelho (M2.3) ou mostra o original. */
+(function () {
+  var C = {
+    pt: { sumH: 'Resumo do combinado', refNote: 'Modelo de referência. O conteúdo é de responsabilidade do profissional.', origNote: '(Texto original em {l}.)',
+      ownH: 'Contrato', ownPdf: 'O contrato é o arquivo PDF "{f}", que está na página do orçamento.', ownNoTr: 'Este contrato não é traduzido.', ownAgree: 'Os dois leram o contrato acima e concordam com ele.' },
+    en: { sumH: 'Summary of the deal', refNote: 'Reference template. The content is the professional\'s responsibility.', origNote: '(Original text in {l}.)',
+      ownH: 'Contract', ownPdf: 'The contract is the PDF file "{f}", on the quote page.', ownNoTr: 'This contract is not translated.', ownAgree: 'Both read the contract above and agree with it.' },
+    es: { sumH: 'Resumen de lo acordado', refNote: 'Modelo de referencia. El contenido es responsabilidad del profesional.', origNote: '(Texto original en {l}.)',
+      ownH: 'Contrato', ownPdf: 'El contrato es el archivo PDF "{f}", que está en la página del presupuesto.', ownNoTr: 'Este contrato no está traducido.', ownAgree: 'Los dos leyeron el contrato de arriba y están de acuerdo.' },
+    ko: { sumH: '합의 요약', refNote: '참고용 양식입니다. 내용은 전문가(업체)가 책임집니다.', origNote: '(원문: {l})',
+      ownH: '계약서', ownPdf: '계약서는 견적 페이지에 있는 PDF 파일 "{f}" 입니다.', ownNoTr: '이 계약서는 번역하지 않았습니다.', ownAgree: '두 사람은 위 계약서를 읽었고 동의합니다.' },
+    zh: { sumH: '约定摘要', refNote: '参考模板。内容由专业人员负责。', origNote: '（原文：{l}）',
+      ownH: '合同', ownPdf: '合同是报价页面上的 PDF 文件"{f}"。', ownNoTr: '此合同未翻译。', ownAgree: '双方已阅读上述合同并同意。' }
+  };
+  var P = {
+    pt: { viewDraft: 'Ver minuta do contrato', hideDraft: 'Fechar minuta', draftBadge: 'Rascunho — ainda não vale', draftSub: 'É só para você ler antes. Datas e assinaturas entram depois que vocês combinarem.',
+      stepQC: 'Orçamento e contrato', stepSigns: 'Assinaturas', ctReadSign: 'Leia o contrato e assine', ctReadSignSub: 'Assinar aqui já aprova o orçamento. Quer mudar algo? Peça antes de assinar.',
+      signAccept: 'Assinar e aprovar', signAcceptPix: 'Assinar, aprovar e ver o Pix do sinal', agree: 'Li e concordo com o contrato acima', needAgree: 'Marque que leu e concorda com o contrato.',
+      openPdf: 'Abrir o PDF', pdfLoading: 'Abrindo o PDF…', replyFirst: 'Prefere conversar antes de assinar?', newsCt: '{b} enviou o contrato para você ler e assinar' },
+    en: { viewDraft: 'See the contract draft', hideDraft: 'Close draft', draftBadge: 'Draft — not valid yet', draftSub: 'Just for you to read first. Dates and signatures come after you both agree.',
+      stepQC: 'Quote and contract', stepSigns: 'Signatures', ctReadSign: 'Read the contract and sign', ctReadSignSub: 'Signing here already approves the quote. Want to change something? Ask before signing.',
+      signAccept: 'Sign and approve', signAcceptPix: 'Sign, approve and see the deposit Pix', agree: 'I read and agree with the contract above', needAgree: 'Check that you read and agree with the contract.',
+      openPdf: 'Open the PDF', pdfLoading: 'Opening the PDF…', replyFirst: 'Rather talk before signing?', newsCt: '{b} sent you the contract to read and sign' },
+    es: { viewDraft: 'Ver borrador del contrato', hideDraft: 'Cerrar borrador', draftBadge: 'Borrador — todavía no vale', draftSub: 'Es solo para que lo leas antes. Las fechas y firmas van después de que se pongan de acuerdo.',
+      stepQC: 'Presupuesto y contrato', stepSigns: 'Firmas', ctReadSign: 'Lee el contrato y firma', ctReadSignSub: 'Firmar aquí ya aprueba el presupuesto. ¿Quieres cambiar algo? Pídelo antes de firmar.',
+      signAccept: 'Firmar y aprobar', signAcceptPix: 'Firmar, aprobar y ver el Pix del anticipo', agree: 'Leí y estoy de acuerdo con el contrato de arriba', needAgree: 'Marca que leíste y estás de acuerdo con el contrato.',
+      openPdf: 'Abrir el PDF', pdfLoading: 'Abriendo el PDF…', replyFirst: '¿Prefieres conversar antes de firmar?', newsCt: '{b} te envió el contrato para leer y firmar' },
+    ko: { viewDraft: '계약서 초안 보기', hideDraft: '초안 닫기', draftBadge: '초안 — 아직 효력 없음', draftSub: '미리 읽어 보시라고 보여 드려요. 날짜와 서명은 서로 정한 뒤에 들어가요.',
+      stepQC: '견적과 계약서', stepSigns: '서명', ctReadSign: '계약서를 읽고 서명하세요', ctReadSignSub: '여기서 서명하면 견적도 승낙돼요. 바꾸고 싶은 것이 있으면 서명 전에 요청하세요.',
+      signAccept: '서명하고 승낙', signAcceptPix: '서명·승낙하고 선금 Pix 보기', agree: '위 계약서를 읽었고 동의합니다', needAgree: '계약서를 읽고 동의한다고 표시해 주세요.',
+      openPdf: 'PDF 열기', pdfLoading: 'PDF 여는 중…', replyFirst: '서명 전에 먼저 이야기하고 싶으세요?', newsCt: '{b} 님이 읽고 서명할 계약서를 보냈어요' },
+    zh: { viewDraft: '查看合同草稿', hideDraft: '关闭草稿', draftBadge: '草稿 — 尚未生效', draftSub: '只是让你先看看。日期和签名在双方商定后再加入。',
+      stepQC: '报价和合同', stepSigns: '签名', ctReadSign: '阅读合同并签名', ctReadSignSub: '在这里签名即表示接受报价。想修改什么？请在签名前提出。',
+      signAccept: '签名并接受', signAcceptPix: '签名、接受并查看定金 Pix', agree: '我已阅读并同意上述合同', needAgree: '请勾选已阅读并同意合同。',
+      openPdf: '打开 PDF', pdfLoading: '正在打开 PDF…', replyFirst: '想在签名前先沟通？', newsCt: '{b} 发来了合同，请阅读并签名' }
+  };
+  var M = {
+    pt: { firstCt: 'Segue o orçamento com o contrato para você ler e assinar:', ctReady: '{n}, o contrato do orçamento nº {num} está pronto para você ler e assinar:' },
+    en: { firstCt: 'Here is the quote with the contract for you to read and sign:', ctReady: '{n}, the contract for quote no. {num} is ready for you to read and sign:' },
+    es: { firstCt: 'Aquí va el presupuesto con el contrato para que lo leas y firmes:', ctReady: '{n}, el contrato del presupuesto n.º {num} está listo para que lo leas y firmes:' },
+    ko: { firstCt: '견적서와 계약서를 같이 보내 드려요. 읽고 서명해 주세요:', ctReady: '{n} 님, {num}번 견적의 계약서가 준비됐어요. 읽고 서명해 주세요:' },
+    zh: { firstCt: '这是报价单和合同，请阅读并签名：', ctReady: '{n}，报价单 {num} 号的合同已准备好，请阅读并签名：' }
+  };
+  Object.keys(C).forEach(function (l) { if (!DOC_T[l]) return; Object.assign(DOC_T[l].contract, C[l]); Object.assign(DOC_T[l].page, P[l]); Object.assign(DOC_T[l].msg, M[l]); });
+})();

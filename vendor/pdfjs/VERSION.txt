@@ -1,0 +1,1 @@
+pdfjs-dist 3.11.174 legacy build (Apache-2.0) — M2.13 contrato próprio em PDF na página do cliente
