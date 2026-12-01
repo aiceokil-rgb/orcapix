@@ -9,7 +9,7 @@
   var brl = function (c) { return Pix.brl(c); }, money = function (c) { return Pix.brl(c).replace('R$ ', ''); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ini(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
-  function D() { return DOC_T[L] || DOC_T.pt; }
+  function D() { return window.DocT ? DocT(L, st && st.doc && st.doc.profId) : (DOC_T[L] || DOC_T.pt); } // [M2.12] criador → Marca/Entrega
   function P(k, v) { var s = D().page[k]; if (s == null) s = DOC_T.pt.page[k]; return PdfDoc.fill(s, v); }
   function dshort(ms) { return new Date(ms).toLocaleDateString(D().loc, { day: '2-digit', month: '2-digit' }); }
   var IC = { ok: ['#12B886', 'M6.5 12.5l3.6 3.6 7.4-7.6'], err: ['#E03131', 'M12 6.5v7M12 17.2v.3'], warn: ['#F08C00', 'M12 6.5v7M12 17.2v.3'], info: ['#1C7ED6', 'M12 11v6M12 7.3v.3'] };
@@ -54,7 +54,7 @@
     if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: b.name })) + '</p></section>';
     var prev = st.prev ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
     var now = d.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {});
-    h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b><span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : '') + '</div>' +
+    h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b><span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : d.kind === 'orc' && (d.depositPct || 0) > 10 && K.page.fairAlt ? '<span class="fair-b alt">' + esc(PdfDoc.fill(K.page.fairAlt, { p: d.depositPct })) + '</span>' : '') + '</div>' +
       '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + ' · ' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + (st.v > 1 ? ' · ' + esc(P('version', { v: st.v })) : '') + '</span><span class="huge">' + brl(t.total) + '</span>' +
       (d.kind === 'cob' || d.kind === 'rec' ? '' : '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span>') + '</div>' +
       '<div class="q-lines">' + d.lines.map(function (l) {

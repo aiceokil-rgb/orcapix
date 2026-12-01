@@ -1,4 +1,4 @@
-{"v":2,"updated":"2026-11-27",
+{"v":2,"updated":"2026-12-01",
 "units":{"un":{"pt":"un","en":"pc","es":"un","ko":"개","zh":"个"},"m2":{"pt":"m²","en":"m²","es":"m²","ko":"㎡","zh":"㎡"},"m":{"pt":"m","en":"m","es":"m","ko":"m","zh":"米"},"h":{"pt":"h","en":"h","es":"h","ko":"시간","zh":"小时"},"dia":{"pt":"dia","en":"day","es":"día","ko":"일","zh":"天"},"vis":{"pt":"visita","en":"visit","es":"visita","ko":"방문","zh":"次上门"},"kg":{"pt":"kg","en":"kg","es":"kg","ko":"kg","zh":"公斤"},"cento":{"pt":"cento","en":"100 pcs","es":"100 u.","ko":"100개","zh":"100个"},"pessoa":{"pt":"pessoa","en":"person","es":"persona","ko":"인","zh":"人"},"mes":{"pt":"mês","en":"month","es":"mes","ko":"월","zh":"月"}},
 "professions":[
 {"id":"eletricista","names":{"pt":"Eletricista","en":"Electrician","es":"Electricista","ko":"전기 기사","zh":"电工"},"items":[
@@ -502,6 +502,32 @@
 {"id":"des_alteracao","unit":"un","names":{"pt":"Alteração extra","en":"Extra revision","es":"Cambio adicional","ko":"추가 수정","zh":"额外修改"}},
 {"id":"des_hora","unit":"h","names":{"pt":"Hora de design","en":"Design per hour","es":"Hora de diseño","ko":"디자인 작업 시간(1시간)","zh":"设计每小时"}},
 {"id":"des_dominio","unit":"un","names":{"pt":"Domínio e hospedagem","en":"Domain and hosting","es":"Dominio y hosting","ko":"도메인·호스팅","zh":"域名和主机"},"material":true}
+]},
+{"id":"criador","names":{"pt":"Criador de conteúdo / Influenciador","en":"Content creator / Influencer","es":"Creador de contenido / Influencer","ko":"콘텐츠 크리에이터·인플루언서","zh":"内容创作者 / 网红"},"items":[
+{"id":"cri_reels","unit":"un","names":{"pt":"Reels (Instagram)","en":"Instagram Reel","es":"Reel de Instagram","ko":"인스타그램 릴스","zh":"Instagram Reels 短视频"}},
+{"id":"cri_feed","unit":"un","names":{"pt":"Post no feed","en":"Feed post","es":"Publicación en el feed","ko":"피드 게시물","zh":"动态帖子"}},
+{"id":"cri_carrossel","unit":"un","names":{"pt":"Carrossel","en":"Carousel post","es":"Carrusel","ko":"캐러셀(여러 장) 게시물","zh":"轮播帖子"}},
+{"id":"cri_stories","unit":"un","names":{"pt":"Sequência de Stories (3)","en":"Stories sequence (3)","es":"Secuencia de Stories (3)","ko":"스토리 3장 묶음","zh":"快拍组（3条）"}},
+{"id":"cri_story_link","unit":"un","names":{"pt":"Story com link","en":"Story with link","es":"Story con enlace","ko":"링크 스토리","zh":"带链接的快拍"}},
+{"id":"cri_live","unit":"un","names":{"pt":"Live","en":"Live stream","es":"Transmisión en vivo","ko":"라이브 방송","zh":"直播"}},
+{"id":"cri_tiktok","unit":"un","names":{"pt":"Vídeo TikTok","en":"TikTok video","es":"Video de TikTok","ko":"틱톡 영상","zh":"TikTok 视频"}},
+{"id":"cri_yt_integ","unit":"un","names":{"pt":"Integração em vídeo do YouTube","en":"YouTube video integration","es":"Integración en video de YouTube","ko":"유튜브 영상 속 광고","zh":"YouTube 视频植入"}},
+{"id":"cri_yt_ded","unit":"un","names":{"pt":"Vídeo dedicado no YouTube","en":"Dedicated YouTube video","es":"Video dedicado en YouTube","ko":"유튜브 단독 광고 영상","zh":"YouTube 专题视频"}},
+{"id":"cri_shorts","unit":"un","names":{"pt":"YouTube Shorts","en":"YouTube Shorts","es":"YouTube Shorts","ko":"유튜브 쇼츠","zh":"YouTube Shorts 短视频"}},
+{"id":"cri_unboxing","unit":"un","names":{"pt":"Unboxing","en":"Unboxing","es":"Unboxing","ko":"언박싱","zh":"开箱"}},
+{"id":"cri_review","unit":"un","names":{"pt":"Review","en":"Review","es":"Reseña","ko":"리뷰","zh":"测评"}},
+{"id":"cri_ugc","unit":"un","names":{"pt":"Vídeo UGC (sem postar)","en":"UGC video (not posted)","es":"Video UGC (sin publicar)","ko":"UGC 영상(게시 안 함)","zh":"UGC 视频（不发布）"}},
+{"id":"cri_fotos","unit":"un","names":{"pt":"Fotos para a marca","en":"Photos for the brand","es":"Fotos para la marca","ko":"브랜드용 사진","zh":"品牌用照片"}},
+{"id":"cri_uso30","unit":"un","names":{"pt":"Direito de uso de imagem — 30 dias","en":"Image usage rights — 30 days","es":"Derecho de uso de imagen — 30 días","ko":"콘텐츠·초상 사용권 — 30일","zh":"肖像与内容使用权 — 30天"}},
+{"id":"cri_uso90","unit":"un","names":{"pt":"Direito de uso de imagem — 90 dias","en":"Image usage rights — 90 days","es":"Derecho de uso de imagen — 90 días","ko":"콘텐츠·초상 사용권 — 90일","zh":"肖像与内容使用权 — 90天"}},
+{"id":"cri_ads","unit":"mes","names":{"pt":"Uso em anúncios (impulsionamento) — por mês","en":"Use in paid ads (boosting) — per month","es":"Uso en anuncios (impulso) — por mes","ko":"광고 집행에 사용(부스팅) — 월","zh":"用于付费广告（推广）— 每月"}},
+{"id":"cri_exclusiva","unit":"mes","names":{"pt":"Exclusividade no segmento — por mês","en":"Category exclusivity — per month","es":"Exclusividad en el segmento — por mes","ko":"업종 독점 — 월","zh":"行业独家 — 每月"}},
+{"id":"cri_bio","unit":"un","names":{"pt":"Link na bio — por semana","en":"Link in bio — per week","es":"Enlace en la bio — por semana","ko":"프로필 링크 — 주당","zh":"简介链接 — 每周"}},
+{"id":"cri_evento","unit":"dia","names":{"pt":"Presença em evento","en":"Event appearance","es":"Presencia en evento","ko":"행사 참석","zh":"出席活动"}},
+{"id":"cri_pacote","unit":"mes","names":{"pt":"Pacote mensal (embaixador)","en":"Monthly package (ambassador)","es":"Paquete mensual (embajador)","ko":"월 패키지(앰배서더)","zh":"月度套餐（品牌大使）"}},
+{"id":"cri_alteracao","unit":"un","names":{"pt":"Alteração extra","en":"Extra revision","es":"Cambio extra","ko":"추가 수정","zh":"额外修改"}},
+{"id":"cri_urgente","unit":"un","names":{"pt":"Entrega urgente (48h)","en":"Rush delivery (48h)","es":"Entrega urgente (48 h)","ko":"긴급 납품(48시간)","zh":"加急交付（48小时）"}},
+{"id":"cri_roteiro","unit":"un","names":{"pt":"Roteiro para aprovação","en":"Script for approval","es":"Guion para aprobación","ko":"승인용 대본","zh":"待审脚本"}}
 ]},
 {"id":"outro","names":{"pt":"Outro","en":"Other","es":"Otro","ko":"기타","zh":"其他"},"items":[
 {"id":"out_mao_obra","unit":"un","names":{"pt":"Mão de obra","en":"Labor","es":"Mano de obra","ko":"인건비","zh":"人工费"}},

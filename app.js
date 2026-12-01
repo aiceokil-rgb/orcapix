@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.12';
+  var VERSION = '1.0.13';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -14,7 +14,8 @@
 
   // ---------- textos ----------
   function t(k, v) {
-    var s = (I18N[lang] && I18N[lang][k]) || I18N.pt[k] || k;
+    var cri = typeof I18N_CRI !== 'undefined' && termProf() === 'criador' && (I18N_CRI[lang] || I18N_CRI.pt);
+    var s = (cri && cri[k]) || (I18N[lang] && I18N[lang][k]) || I18N.pt[k] || k;
     if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); });
     return s;
   }
@@ -78,6 +79,15 @@
   };
 
   // ---------- dados ----------
+  /** [M2.12-3] profissão do documento aberto (editar/detalhe/PDF/respostas) — só ali o criador vê Marca/Entrega */
+  function termProf() {
+    var h = location.hash, m;
+    if (/^#\/(novo|editar)/.test(h)) return E ? E.prof : '';
+    if ((m = h.match(/^#\/(?:d|doc|r)\/(\w+)/))) { var dd = getDoc(m[1]); return dd ? dd.prof : ''; }
+    return '';
+  }
+  /** [M2.12-7] contagem (GA, só o id da profissão — nada pessoal) */
+  function gaEv(name, prof) { try { if (window.gtag) window.gtag('event', name, { prof: prof || '' }); } catch (e) { /* sem GA */ } }
   function setv(k, v) { S.set[k] = v; return DB.put('kv', v, k); }
   function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; return DB.put('docs', d); }
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
@@ -100,7 +110,8 @@
       lang: docLang(d),
       lines: d.lines.map(function (l) { return { id: l.id, name: l.name, names: l.names, unit: l.unit, qty: l.qty, price: l.price, material: !!l.material }; }),
       discountType: d.discountType || 'amount', discount: d.discount || 0, extra: d.extra || 0,
-      depositPct: d.kind === 'orc' ? (d.depositPct || 0) : 0, notes: d.notes || '',
+      profId: d.prof || '', // [M2.12] Marca/Entrega e teto do sinal seguem a profissão do documento
+      depositPct: d.kind === 'orc' ? Math.min(d.depositPct || 0, Calc.sinalMax(d.prof)) : 0, notes: d.notes || '',
       coupon: d.coupon || null
     };
   }
@@ -214,7 +225,7 @@
     app.innerHTML = '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
       '<main class="scroll"><h1 class="h1">' + esc(t('onb_title')) + '</h1><p class="mut">' + esc(t('onb_sub')) + '</p><div class="profs">' +
       S.cat.professions.map(function (p) { return '<button type="button" class="prof" data-prof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') +
-      '</div><p class="mut sm">' + esc(t('onb_note')) + '</p></main>';
+      '</div><p class="mut sm">' + esc(t('onb_note')) + '</p><p class="mut sm onb-cri">' + esc(t('onb_criador')) + '</p></main>';
   }
 
   // Novo / editar
@@ -272,8 +283,8 @@
       (d.kind === 'orc' ? '<div class="r" data-act="valid"><span>' + esc(t('validity')) + '</span><b>' + esc(t('n_days', { n: d.validDays })) + '</b></div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="r col" data-act="materials"><div class="row-b"><span>' + esc(t('materials_before')) + '</span><b class="teal">' + (tt.materials ? brl(tt.materials) : esc(t('add'))) + '</b></div>' +
       d.lines.filter(function (l) { return l.material; }).map(lineRow).join('') + '</div>') +
-      (d.kind === 'orc' ? '<div class="r"><span>' + esc(t('deposit')) + ' <small>(' + esc(t('max10')) + ')</small></span><span class="dchips">' + Calc.DEPOSIT_CHIPS.map(function (pc) {
-        var amt = Calc.webDeposit(Calc.compute({ lines: payload(d).lines, discountType: d.discountType, discount: d.discount }), pc);
+      (d.kind === 'orc' ? '<div class="r"><span>' + esc(t('deposit')) + ' <small>(' + esc(t('max10')) + ')</small></span><span class="dchips">' + Calc.chipsFor(d.prof).map(function (pc) {
+        var amt = Calc.webDeposit(Calc.compute({ lines: payload(d).lines, discountType: d.discountType, discount: d.discount }), pc, d.prof);
         return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
       }).join('') + '</span></div>' : '') +
       '<div class="r" data-act="notes"><span>' + esc(t('notes')) + '</span><b class="' + (d.notes ? 'trunc' : 'teal') + '">' + esc(d.notes || t('add')) + '</b></div>' +
@@ -281,7 +292,7 @@
       '<div class="r" data-act="addPix"><span>' + esc(t('pix_key')) + '</span><b class="' + (biz().pix ? 'trunc' : 'teal') + '">' + esc(biz().pix ? t('kt_' + biz().pix.type) + ' · ' + Pix.display(biz().pix) : t('add_pix')) + '</b></div>' +
       '</section>' +
       kindCard(d) +
-      (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : esc(t('fair_no'))) + '</p>' : '') +
+      (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
       '<button type="button" class="pill gray tb" data-act="toPdf"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + esc(t('preview_txt')) + '</button>' +
@@ -463,10 +474,20 @@
     h += dayChips('sd', s0.split('T')[0]) + timeChips('st', s0.split('T')[1] || '08:00') +
       '<span class="mut sm">' + esc(t('duration')) + '</span><div class="chips" id="dur">' + [1, 2, 3, 5, 7, 15, 30].map(function (n) { return '<button type="button" class="chip-s' + ((s ? s.days : 1) === n ? ' on' : '') + '" data-days="' + n + '">' + esc(t('n_days', { n: n })) + '</button>'; }).join('') + '</div>' +
       '<span class="mut sm">' + esc(t('pay_rest')) + '</span><div class="chips" id="pay">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((s ? s.pay : 'pix') === k ? ' on' : '') + '" data-pay="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>' +
+      (d.prof === 'criador' ? publiChips('pb', s && s.publi) : '') +
       '<label class="full">' + esc(t('sched_note')) + '<input id="sn" maxlength="300" value="' + esc((s && s.note) || '') + '"></label>' +
       '<button type="button" class="btn" data-act="sendSchedule">' + esc(s ? t('send_new_date') : t('send_date')) + '</button>' + skipLink(d) + '</section>';
     return h;
   }
+  /** [M2.12-5] contrato de publi: alterações incluídas, prazo de aprovação da marca, quando o resto é pago */
+  function publiChips(id, pb) {
+    pb = pb || {}; var rev = pb.rev != null ? pb.rev : 1, appr = pb.appr || 3, when = pb.when || 'entrega';
+    var g = function (key, lab, opts, cur) { return '<span class="mut sm">' + esc(t(lab)) + '</span><div class="chips">' + opts.map(function (o) { return '<button type="button" class="chip-s' + (String(o[0]) === String(cur) ? ' on' : '') + '" data-pv="' + id + key + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div><input type="hidden" id="' + id + key + '" value="' + esc(cur) + '">'; };
+    return g('rev', 'pub_rev', [[0, t('pub_none')], [1, '1'], [2, '2'], [3, '3']], rev) +
+      g('appr', 'pub_appr', [2, 3, 5, 7].map(function (n) { return [n, t('n_days', { n: n })]; }), appr) +
+      g('when', 'pub_when', [['entrega', t('pub_entrega')], ['15', t('pub_after', { n: 15 })], ['30', t('pub_after', { n: 30 })], ['60', t('pub_after', { n: 60 })]], when);
+  }
+  function readPubli(id, root) { var v = function (k) { var x = (root || document).querySelector('#' + id + k); return x ? x.value : null; }; return v('rev') == null ? null : { rev: +v('rev'), appr: +v('appr'), when: v('when') }; }
   // [M2.1] dia e hora por chips (próximos 8 dias + "Outra data" no calendário)
   function isoDay(ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function dayChips(id, cur) {
@@ -808,7 +829,7 @@
   }
   /** mensagem do WhatsApp no idioma do documento */
   function message(d, link) {
-    var L = docLang(d), K = DT(L), F = PdfDoc.fill, p = Object.assign(payload(d), { lang: L }), tt = Calc.docTotals(p);
+    var L = docLang(d), K = DT(L, d), F = PdfDoc.fill, p = Object.assign(payload(d), { lang: L }), tt = Calc.docTotals(p);
     var s2 = '', first = link && K.msg.first ? (K.msg.first[d.kind] || K.msg.first.orc) : '';
     if (first) s2 = first + '\n' + link + '\n\n'; // [M2.6] o link é o principal: 1ª linha
     s2 += F(K.msg.send, { n: d.client.nick, k: (K.msg.kinds && K.msg.kinds[d.kind]) || K.kindName[d.kind], num: d.num, v: d.server && d.server.v > 1 ? F(K.msg.ver, { v: d.server.v }) : '', biz: p.biz.name, t: brl(tt.total) });
@@ -820,7 +841,7 @@
     }
     return s2;
   }
-  function msgT(d, key, v) { return PdfDoc.fill(DT(docLang(d)).msg[key], v); }
+  function msgT(d, key, v) { return PdfDoc.fill(DT(docLang(d), d).msg[key], v); }
   function send(d, ready) {
     if (!bizReady()) { pendingSend = d.id; toast('warn', t('biz_needed')); return go('#/negocio'); }
     if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
@@ -834,7 +855,7 @@
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
       else if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
-      if (first) countCouponUse(d);
+      if (first) { countCouponUse(d); gaEv('doc_sent', d.prof); }
       return saveDoc(d).then(function () {
         if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushCard) setv('pushCard', 'show'); // [M2.8-5] cartão "Quer ser avisado…?"
         route();
@@ -902,6 +923,7 @@
           addHist(d, e.type, e.data, e.ver, e.at);
           d.lastEventAt = Math.max(d.lastEventAt || 0, e.at);
           if (e.type === 'view') d.viewedV = Math.max(d.viewedV || 0, e.ver);
+          if (e.type === 'reply' && e.data && e.data.type === 'aceito' && !d.gaApproved) { d.gaApproved = true; gaEv('doc_approved', d.prof); }
           if (OrcaEv.isNews(e)) { if (e.type !== 'view') d.unread = true; if (inboxAdd(d, e)) news.push({ d: d, e: e }); }
         });
         saveDoc(d);
@@ -1354,7 +1376,7 @@
 
   // ======================= M2.3 (1128) =======================
   var DLANGS = ['pt', 'en', 'es', 'ko', 'zh'];
-  function DT(l) { return DOC_T[l] || DOC_T.pt; }
+  function DT(l, d) { return window.DocT ? DocT(l, d ? d.prof : termProf()) : (DOC_T[l] || DOC_T.pt); }
   function clientKey(c) { return Inp.phoneE164((c && c.phone) || '') || 'n:' + Inp.fold((c && c.nick) || ''); }
   /** idioma do documento: o escolhido, senão o último usado com esse cliente, senão português */
   function docLang(d) { return d.lang || (S.set.clientLang || {})[clientKey(d.client)] || 'pt'; }
@@ -1488,6 +1510,7 @@
     });
   }
   function addProf(id) {
+    gaEv('prof_select', id);
     var ps = profsOf().filter(function (x) { return x !== id; }).concat([id]);
     setv('profs', ps); if (!S.set.prof) setv('prof', id);
     var p = profOf(id); toast('ok', t(p && p.items.length ? 'prof_added' : 'prof_added_empty', { p: nm(p) }));
@@ -1816,7 +1839,7 @@
 
   // ======================= M2.7 (1129) =======================
   var APPROVED = ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'];
-  var PROF_ICON = { eletricista: '⚡', encanador: '🚰', pintor: '🎨', pedreiro: '🧱', ar_condicionado: '❄️', eletrodomesticos: '🔌', celular: '📱', jardinagem: '🌿', limpeza: '🧽', mudanca: '🚚', cabeleireiro: '💇', manicure: '💅', cilios: '👁️', bolos_doces: '🎂', marmitas: '🍱', fotografia: '📷', eventos: '🎉', aulas: '📚', design: '🖌️' };
+  var PROF_ICON = { eletricista: '⚡', encanador: '🚰', pintor: '🎨', pedreiro: '🧱', ar_condicionado: '❄️', eletrodomesticos: '🔌', celular: '📱', jardinagem: '🌿', limpeza: '🧽', mudanca: '🚚', cabeleireiro: '💇', manicure: '💅', cilios: '👁️', bolos_doces: '🎂', marmitas: '🍱', fotografia: '📷', eventos: '🎉', aulas: '📚', design: '🖌️', criador: '🤳' };
   function profIcon(id) { return PROF_ICON[id] || '🧰'; }
 
   // [M2.7-9] 2+ profissões: "+ Novo orçamento" abre a escolha ali mesmo (sem trocar de tela). Voltar/tocar fora fecha.
@@ -1972,7 +1995,7 @@
     if (!r.contractDone || !r.doc) return '';
     var parts = Contract.build({ doc: r.doc, totals: Calc.docTotals(r.doc), schedule: r.schedule, brl: brl, clientName: sg.client && sg.client.name, clientCpf: sg.client && sg.client.cpf, clientAddr: sg.client && sg.client.addr, version: r.v, lang: lang });
     var sig = function (x, who) { return x ? '<div class="sig-box">' + (x.sig ? '<img src="' + esc(x.sig) + '" alt="">' : '') + '<b>' + esc(who) + ' · ' + esc(x.name || '') + '</b><span>' + esc(t('signed_at', { d: ddmm(x.at) + ' ' + hhmm(x.at) })) + '</span></div>' : ''; };
-    var K = DT(lang).contract;
+    var K = DT(lang, d).contract;
     return '<section class="card contract-full"><h2>' + esc(t('contract_full')) + '</h2><div class="contract">' + parts.map(function (x) { return '<h3>' + esc(x.h) + '</h3>' + x.p.map(function (y) { return '<p>' + esc(y) + '</p>'; }).join(''); }).join('') + '</div>' +
       '<div class="sig-row">' + sig(sg.client, K.client_l) + sig(sg.owner && Object.assign({}, sg.owner, { name: sg.owner.name || biz().name }), K.contractor_l) + '</div></section>';
   }
@@ -1984,6 +2007,7 @@
       dayChips('ced', day[0] || isoDay(Date.now() + 86400000)) + timeChips('cet', day[1] || '08:00') +
       '<span class="mut sm">' + esc(t('duration')) + '</span><div class="chips">' + [1, 2, 3, 5, 7, 15, 30].map(function (n) { return '<button type="button" class="chip-s' + ((s0.days || 1) === n ? ' on' : '') + '" data-pv="cedays" data-v="' + n + '">' + esc(t('n_days', { n: n })) + '</button>'; }).join('') + '</div><input type="hidden" id="cedays" value="' + (s0.days || 1) + '">' +
       '<span class="mut sm">' + esc(t('pay_rest')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((s0.pay || 'pix') === k ? ' on' : '') + '" data-pv="cepay" data-v="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div><input type="hidden" id="cepay" value="' + esc(s0.pay || 'pix') + '">' +
+      (d.prof === 'criador' ? publiChips('cpb', s0.publi) : '') +
       '<label class="full">' + esc(t('extra_terms')) + '<textarea id="ceterms" maxlength="600" rows="3" placeholder="' + esc(t('extra_terms_ph')) + '">' + esc(s0.terms || '') + '</textarea></label>' +
       (signed ? '<p class="warn-box">' + esc(t('edit_unsign')) + '</p>' : '') +
       sheetFoot(t('send_contract_v')), function (el) {
@@ -1992,6 +2016,7 @@
         var st0 = $('#ced', el).value + 'T' + ($('#cet', el).value || '08:00');
         if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(st0)) return toast('warn', t('pick_date'));
         var body = { start: st0, days: +$('#cedays', el).value || 1, pay: $('#cepay', el).value || 'pix', terms: $('#ceterms', el).value.trim() };
+        if (d.prof === 'criador') body.publi = readPubli('cpb', el);
         var go2 = function () {
           var w = window.open('', '_blank');
           (function run() {
@@ -2102,7 +2127,7 @@
     if (el.dataset.wadoc) { e.preventDefault(); return send(getDoc(el.dataset.wadoc)); }
     var d, a = el.dataset.act;
     if (el.dataset.prof) {
-      var start = function (id) { setv('prof', id); setv('profs', [id]); if (E && E.isNew) E.prof = id; go('#/novo'); };
+      var start = function (id) { setv('prof', id); setv('profs', [id]); gaEv('prof_select', id); if (E && E.isNew) E.prof = id; go('#/novo'); };
       if (el.dataset.prof === 'outro') return otherProfSheet(start); // [M2.3-4] "Outro" pede o nome da profissão
       return start(el.dataset.prof);
     }
@@ -2242,6 +2267,7 @@
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return toast('warn', t('pick_date'));
     var dur = $('#dur .on'), pay = $('#pay .on');
     var s = { start: start, days: alt ? (d.remote.schedule ? d.remote.schedule.days : 1) : (dur ? +dur.dataset.days : 1), pay: alt ? (d.remote.schedule ? d.remote.schedule.pay : 'pix') : (pay ? pay.dataset.pay : 'pix'), note: alt ? '' : ($('#sn').value || '') };
+    if (d.prof === 'criador') s.publi = alt ? (d.remote.schedule && d.remote.schedule.publi) || null : readPubli('pb');
     var cr = clientRec(d.client); if (cr && (cr.realName || cr.docId || cr.addr)) s.prefill = { name: cr.realName || '', doc: cr.docId || '', addr: cr.addr || '' };
     var w = window.open('', '_blank');
     Api.schedule(d.server.t, d.server.k, s).then(function () {
@@ -2257,7 +2283,7 @@
   function charge(d, what) {
     var p = payload(d), tt = Calc.docTotals(p), amount = what === 'deposit' ? tt.deposit : (d.paidDeposit ? tt.balance : tt.total);
     var pl = PdfDoc.pixPayload(p, amount);
-    var K = DT(docLang(d)), txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + pl + (what === 'deposit' && d.server ? '\n\n' + msgT(d, 'alsoHere', { l: Api.link(d.server.t) }) : '');
+    var K = DT(docLang(d), d), txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + pl + (what === 'deposit' && d.server ? '\n\n' + msgT(d, 'alsoHere', { l: Api.link(d.server.t) }) : '');
     window.open(waLink(d.client.phone, txt), '_blank');
     toast('ok', t('t_charge', { c: d.client.nick, v: brl(amount) }));
   }
@@ -2366,5 +2392,5 @@
     });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'sync') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync(false); }); });
   }
-  window.__orcapix = { S: S, sync: sync, route: route, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); } }; // para testes
+  window.__orcapix = { S: S, sync: sync, route: route, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); }, payload: function (d) { return payload(d); } }; // para testes
 })();

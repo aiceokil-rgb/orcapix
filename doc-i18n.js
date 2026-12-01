@@ -506,3 +506,97 @@ zh: {
 
 /* M2.9 — marca da linha alterada na 2ª versão (separada do aviso "assine de novo") */
 (function () { var X = { pt: 'alterado', en: 'changed', es: 'cambiado', ko: '바뀜', zh: '已修改' }; Object.keys(X).forEach(function (l) { if (DOC_T[l]) DOC_T[l].page.lineChanged = X[l]; }); })();
+
+/* M2.12 (1201) — modo criador de conteúdo: só nos documentos da profissão "criador" Cliente → Marca, Serviço → Entrega,
+ * contrato de publicidade (publi) e "Sinal combinado". Usar sempre DocT(lang, profId) — devolve o texto normal para as outras profissões.
+ * Contrato de publi: rascunho — revisão do app (앱 기획 방) e de um profissional do direito antes do lançamento. Fonte: docs/legal/contrato-publi-pt.md */
+(function (root) {
+  var P = {
+    pt: { client: 'Marca', planEnd: 'Pagamento na entrega', signClient: 'Assinatura da marca', fairAlt: 'Sinal combinado: {p}%',
+      msg: { rest: 'Olá {n}, entrega feita! Segue o Pix ({v}) do orçamento nº {num}.' },
+      page: { start: 'Publicação', contract: 'Contrato de publi', restLater: 'Restante ({v}) na entrega.', noDepositPay: 'Sem sinal. Você paga {v} na entrega.', noContractSub: '{b} combinou esta entrega sem contrato. Pague o sinal pelo Pix abaixo.', fairAlt: 'Sinal combinado: {p}%' },
+      contract: { title: 'CONTRATO DE PUBLICIDADE (PUBLI)', who: 'Marca: {c}\nCriador: {p}',
+        h1: '1. Quem são', contractor: 'Criador: {biz}{doc}{city}{wa}.', client: 'Marca: {n}{cpf}.',
+        h2: '2. O que o Criador vai entregar', service: 'O Criador vai criar e publicar os itens abaixo (os marcados "sem postar" ele só entrega para a Marca), como no orçamento que a Marca aprovou:',
+        h3: '3. Datas, aprovação e alterações', pubDate: 'Data da publicação: {d}.', approve: 'A Marca aprova o roteiro ou o conteúdo em até {n} dia(s) depois de receber. Se a Marca demorar mais, a data da publicação muda na mesma medida.',
+        revs: 'Alterações incluídas: {n}. Mais que isso é cobrado à parte (item "Alteração extra").', rev0: 'Sem alterações incluídas: qualquer mudança é cobrada à parte.',
+        h4: '4. Uso do conteúdo e exclusividade', use: 'A Marca pode usar o conteúdo nos canais dela por {n} dias a partir da publicação.', useNone: 'A Marca pode compartilhar a publicação original. Usar o conteúdo em outros canais ou em anúncios só se estiver nos itens acima.',
+        ads: 'Uso em anúncios (impulsionamento): {n} mês(es).', excl: 'Exclusividade: o Criador não faz publi para marcas concorrentes do mesmo segmento por {n} mês(es) a partir da publicação.', noExcl: 'Sem exclusividade: o Criador pode trabalhar com outras marcas.',
+        h5: '5. Identificação como publicidade', ad1: 'Identificação como publicidade: ferramenta da plataforma ou #publi visível sem clicar em "mais".', ad2: 'O Criador usa a ferramenta de parceria paga da plataforma quando ela existir; se não, põe "#publicidade" ou "#publi" logo no começo da legenda ou no próprio vídeo.', ad3: 'Produto recebido sem pagar (permuta) também é publicidade e precisa da mesma identificação.',
+        h6: '6. Quanto e como pagar', deposit: 'Sinal: {v}{m}, pago por Pix depois que os dois assinarem.', depLab: '', depMat: '', rest: 'O resto: {v}, pago por {p} {w}.', whenEntrega: 'na entrega', whenD: '{n} dias depois da publicação',
+        direct: 'A Marca paga direto ao Criador. O OrçaPix não recebe, não guarda e não passa dinheiro de ninguém.', noDeposit: 'Não tem sinal: nada é pago antes da entrega.', terms: 'Combinado a mais: {x}',
+        h7: '7. Se alguém desistir', cancel1: 'Se a Marca desistir depois de assinar, o sinal fica com o Criador pelo trabalho já começado.', cancel2: 'Se o Criador desistir, devolve o sinal inteiro em até 7 dias.',
+        h8: '8. Assinatura na tela', contractor_l: 'Criador', client_l: 'Marca' } },
+    en: { client: 'Brand', planEnd: 'Payment on delivery', signClient: 'Brand signature', fairAlt: 'Agreed deposit: {p}%',
+      msg: { rest: 'Hello {n}, delivered! Here is the Pix ({v}) for quote no. {num}.' },
+      page: { start: 'Posting', contract: 'Sponsorship contract', restLater: 'Rest ({v}) on delivery.', noDepositPay: 'No deposit. You pay {v} on delivery.', noContractSub: '{b} agreed this delivery without a contract. Pay the deposit by Pix below.', fairAlt: 'Agreed deposit: {p}%' },
+      contract: { title: 'SPONSORED CONTENT CONTRACT', who: 'Brand: {c}\nCreator: {p}',
+        h1: '1. Who', contractor: 'Creator: {biz}{doc}{city}{wa}.', client: 'Brand: {n}{cpf}.',
+        h2: '2. What the Creator will deliver', service: 'The Creator will create and post the items below (items marked "not posted" are only delivered to the Brand), as in the quote the Brand approved:',
+        h3: '3. Dates, approval and revisions', pubDate: 'Posting date: {d}.', approve: 'The Brand approves the script or content within {n} day(s) of receiving it. If the Brand takes longer, the posting date moves by the same amount.',
+        revs: 'Revisions included: {n}. More than that is charged separately (item "Extra revision").', rev0: 'No revisions included: any change is charged separately.',
+        h4: '4. Use of the content and exclusivity', use: 'The Brand may use the content on its own channels for {n} days from posting.', useNone: 'The Brand may share the original post. Using the content on other channels or in ads only if it is in the items above.',
+        ads: 'Use in paid ads (boosting): {n} month(s).', excl: 'Exclusivity: the Creator does not make sponsored content for competing brands in the same category for {n} month(s) from posting.', noExcl: 'No exclusivity: the Creator may work with other brands.',
+        h5: '5. Disclosure as advertising', ad1: 'Disclosure as advertising: the platform\'s tool or #publi visible without tapping "more".', ad2: 'The Creator uses the platform\'s paid partnership tool when there is one; if not, puts "#publicidade" or "#publi" right at the start of the caption or in the video itself.', ad3: 'A product received without payment (gifting/permuta) is also advertising and needs the same disclosure.',
+        h6: '6. How much and how to pay', deposit: 'Deposit: {v}{m}, paid by Pix after both sign.', depLab: '', depMat: '', rest: 'The rest: {v}, paid by {p} {w}.', whenEntrega: 'on delivery', whenD: '{n} days after posting',
+        direct: 'The Brand pays the Creator directly. OrçaPix does not receive, hold or pass on anyone\'s money.', noDeposit: 'No deposit: nothing is paid before delivery.', terms: 'Also agreed: {x}',
+        h7: '7. If someone gives up', cancel1: 'If the Brand gives up after signing, the Creator keeps the deposit for the work already started.', cancel2: 'If the Creator gives up, the whole deposit is returned within 7 days.',
+        h8: '8. Signing on the screen', contractor_l: 'Creator', client_l: 'Brand' } },
+    es: { client: 'Marca', planEnd: 'Pago en la entrega', signClient: 'Firma de la marca', fairAlt: 'Anticipo acordado: {p}%',
+      msg: { rest: 'Hola {n}, ¡entrega hecha! Aquí está el Pix ({v}) del presupuesto n.º {num}.' },
+      page: { start: 'Publicación', contract: 'Contrato de publicidad', restLater: 'Resto ({v}) en la entrega.', noDepositPay: 'Sin anticipo. Pagas {v} en la entrega.', noContractSub: '{b} acordó esta entrega sin contrato. Paga el anticipo por Pix abajo.', fairAlt: 'Anticipo acordado: {p}%' },
+      contract: { title: 'CONTRATO DE PUBLICIDAD (PUBLI)', who: 'Marca: {c}\nCreador: {p}',
+        h1: '1. Quiénes', contractor: 'Creador: {biz}{doc}{city}{wa}.', client: 'Marca: {n}{cpf}.',
+        h2: '2. Qué entregará el Creador', service: 'El Creador va a crear y publicar los ítems de abajo (los marcados "sin publicar" solo se entregan a la Marca), como en el presupuesto que la Marca aprobó:',
+        h3: '3. Fechas, aprobación y cambios', pubDate: 'Fecha de publicación: {d}.', approve: 'La Marca aprueba el guion o el contenido en hasta {n} día(s) después de recibirlo. Si la Marca tarda más, la fecha de publicación se mueve lo mismo.',
+        revs: 'Cambios incluidos: {n}. Más que eso se cobra aparte (ítem "Cambio extra").', rev0: 'Sin cambios incluidos: cualquier cambio se cobra aparte.',
+        h4: '4. Uso del contenido y exclusividad', use: 'La Marca puede usar el contenido en sus canales durante {n} días desde la publicación.', useNone: 'La Marca puede compartir la publicación original. Usar el contenido en otros canales o en anuncios solo si está en los ítems de arriba.',
+        ads: 'Uso en anuncios (impulso): {n} mes(es).', excl: 'Exclusividad: el Creador no hace publicidad para marcas competidoras del mismo segmento durante {n} mes(es) desde la publicación.', noExcl: 'Sin exclusividad: el Creador puede trabajar con otras marcas.',
+        h5: '5. Identificación como publicidad', ad1: 'Identificación como publicidad: herramienta de la plataforma o #publi visible sin tocar "más".', ad2: 'El Creador usa la herramienta de colaboración pagada de la plataforma cuando exista; si no, pone "#publicidade" o "#publi" al comienzo del texto o en el propio video.', ad3: 'Un producto recibido sin pagar (canje/permuta) también es publicidad y necesita la misma identificación.',
+        h6: '6. Cuánto y cómo pagar', deposit: 'Anticipo: {v}{m}, pagado por Pix después de que los dos firmen.', depLab: '', depMat: '', rest: 'El resto: {v}, pagado por {p} {w}.', whenEntrega: 'en la entrega', whenD: '{n} días después de la publicación',
+        direct: 'La Marca paga directo al Creador. OrçaPix no recibe, no guarda ni pasa dinero de nadie.', noDeposit: 'No hay anticipo: no se paga nada antes de la entrega.', terms: 'Acordado además: {x}',
+        h7: '7. Si alguien desiste', cancel1: 'Si la Marca desiste después de firmar, el anticipo queda con el Creador por el trabajo ya empezado.', cancel2: 'Si el Creador desiste, devuelve todo el anticipo en hasta 7 días.',
+        h8: '8. Firma en la pantalla', contractor_l: 'Creador', client_l: 'Marca' } },
+    ko: { client: '브랜드', planEnd: '납품 때 결제', signClient: '브랜드 서명', fairAlt: '합의한 선금: {p}%',
+      msg: { rest: '{n} 님, 납품을 마쳤어요! 견적서 {num}번의 Pix({v})를 보내 드려요.' },
+      page: { start: '게시', contract: '협찬 계약서', restLater: '나머지({v})는 납품 때.', noDepositPay: '선금 없음. 납품 때 {v}를 내요.', noContractSub: '{b} 님이 계약서 없이 이 납품을 진행하기로 했어요. 아래 Pix 로 선금을 내 주세요.', fairAlt: '합의한 선금: {p}%' },
+      contract: { title: '협찬 광고 계약서', who: '브랜드: {c}\n크리에이터: {p}',
+        h1: '1. 누가', contractor: '크리에이터: {biz}{doc}{city}{wa}.', client: '브랜드: {n}{cpf}.',
+        h2: '2. 크리에이터가 납품할 것', service: '크리에이터는 브랜드가 승인한 견적대로 아래 항목을 만들어 올립니다("게시 안 함" 항목은 브랜드에게 넘기기만 합니다):',
+        h3: '3. 날짜·승인·수정', pubDate: '게시 날짜: {d}.', approve: '브랜드는 대본이나 콘텐츠를 받은 뒤 {n}일 안에 승인합니다. 브랜드가 더 늦으면 게시 날짜도 그만큼 미뤄집니다.',
+        revs: '포함된 수정: {n}번. 그보다 많으면 따로 받습니다("추가 수정" 항목).', rev0: '포함된 수정 없음: 고칠 때마다 따로 받습니다.',
+        h4: '4. 콘텐츠 사용·독점', use: '브랜드는 게시일부터 {n}일 동안 자기 채널에서 콘텐츠를 쓸 수 있습니다.', useNone: '브랜드는 원래 게시물을 공유할 수 있습니다. 다른 채널이나 광고에 쓰는 것은 위 항목에 있을 때만입니다.',
+        ads: '광고 집행에 사용(부스팅): {n}개월.', excl: '독점: 크리에이터는 게시일부터 {n}개월 동안 같은 업종의 경쟁 브랜드 협찬을 하지 않습니다.', noExcl: '독점 없음: 크리에이터는 다른 브랜드와도 일할 수 있습니다.',
+        h5: '5. 광고 표시', ad1: '광고 표시: 플랫폼의 표시 도구 또는 "더 보기"를 누르지 않아도 보이는 #publi.', ad2: '크리에이터는 플랫폼의 유료 파트너십 표시 도구가 있으면 그것을 쓰고, 없으면 설명 맨 앞이나 영상 안에 "#publicidade" 또는 "#publi" 를 넣습니다.', ad3: '돈 없이 받은 물건(permuta)도 광고이므로 똑같이 표시합니다.',
+        h6: '6. 얼마를 어떻게', deposit: '선금: {v}{m}, 두 사람이 서명한 뒤 Pix 로 냅니다.', depLab: '', depMat: '', rest: '나머지: {v}, {p}(으)로 {w} 냅니다.', whenEntrega: '납품 때', whenD: '게시하고 {n}일 뒤에',
+        direct: '브랜드는 크리에이터에게 바로 냅니다. OrçaPix 는 누구의 돈도 받거나 맡거나 넘기지 않습니다.', noDeposit: '선금 없음: 납품 전에는 아무것도 내지 않습니다.', terms: '그 밖에 합의한 것: {x}',
+        h7: '7. 누가 그만두면', cancel1: '브랜드가 서명 뒤 그만두면, 이미 시작한 일의 값으로 선금은 크리에이터가 가집니다.', cancel2: '크리에이터가 그만두면 7일 안에 선금 전부를 돌려줍니다.',
+        h8: '8. 화면 서명', contractor_l: '크리에이터', client_l: '브랜드' } },
+    zh: { client: '品牌方', planEnd: '交付时付款', signClient: '品牌方签名', fairAlt: '约定定金：{p}%',
+      msg: { rest: '{n} 您好，已交付！这是报价单 {num} 号的 Pix（{v}）。' },
+      page: { start: '发布', contract: '推广合作合同', restLater: '余款（{v}）交付时支付。', noDepositPay: '无定金。交付时支付 {v}。', noContractSub: '{b} 约定此项交付不签合同。请用下面的 Pix 支付定金。', fairAlt: '约定定金：{p}%' },
+      contract: { title: '推广合作合同', who: '品牌方：{c}\n创作者：{p}',
+        h1: '1. 双方', contractor: '创作者：{biz}{doc}{city}{wa}。', client: '品牌方：{n}{cpf}。',
+        h2: '2. 创作者交付的内容', service: '创作者按品牌方批准的报价制作并发布以下项目（标注"不发布"的项目只交给品牌方）：',
+        h3: '3. 日期、审核与修改', pubDate: '发布日期：{d}。', approve: '品牌方在收到脚本或内容后 {n} 天内审核。品牌方若拖延，发布日期顺延相同天数。',
+        revs: '包含修改：{n} 次。超过部分另行收费（"额外修改"项目）。', rev0: '不含修改：任何修改都另行收费。',
+        h4: '4. 内容使用与独家', use: '品牌方可自发布之日起 {n} 天内在自己的渠道使用该内容。', useNone: '品牌方可以转发原帖。在其他渠道或广告中使用，须在上面的项目中列出。',
+        ads: '用于付费广告（推广）：{n} 个月。', excl: '独家：自发布之日起 {n} 个月内，创作者不为同行业的竞争品牌做推广。', noExcl: '无独家：创作者可以与其他品牌合作。',
+        h5: '5. 广告标识', ad1: '广告标识：使用平台的标识工具，或在不点"更多"也能看到的位置标注 #publi。', ad2: '平台有付费合作标识工具时，创作者使用该工具；没有时，在文案开头或视频中加上"#publicidade"或"#publi"。', ad3: '免费收到的产品（置换/permuta）也属于广告，需要同样标识。',
+        h6: '6. 金额与付款', deposit: '定金：{v}{m}，双方签字后通过 Pix 支付。', depLab: '', depMat: '', rest: '余款：{v}，{w}通过{p}支付。', whenEntrega: '交付时', whenD: '发布后 {n} 天',
+        direct: '品牌方直接付款给创作者。OrçaPix 不收取、不保管、也不转交任何人的钱。', noDeposit: '无定金：交付前无需付款。', terms: '其他约定：{x}',
+        h7: '7. 如果一方放弃', cancel1: '品牌方签字后放弃的，定金归创作者，作为已开始工作的费用。', cancel2: '创作者放弃的，7 天内退还全部定金。',
+        h8: '8. 屏幕签名', contractor_l: '创作者', client_l: '品牌方' } }
+  };
+  function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+  function merge(a, b) { var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; }); Object.keys(b).forEach(function (k) { o[k] = isObj(a[k]) && isObj(b[k]) ? merge(a[k], b[k]) : b[k]; }); return o; }
+  var cache = {};
+  /** texto do documento no idioma; profissão "criador" → Marca/Entrega e contrato de publi */
+  function DocT(lang, prof) {
+    var base = DOC_T[lang] || DOC_T.pt;
+    if (prof !== 'criador') return base;
+    var k = (DOC_T[lang] ? lang : 'pt');
+    return cache[k] || (cache[k] = merge(base, P[k] || P.pt));
+  }
+  root.DocT = DocT; root.DOC_PUBLI = P;
+})(typeof globalThis !== "undefined" ? globalThis : this);

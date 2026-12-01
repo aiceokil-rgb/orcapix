@@ -596,3 +596,54 @@ Object.assign(I18N.zh, { k_cob: 'Pix 收款单', rc_title: '钱已经收到了�
   contract_full: '双方已签署的合同', signed_at: '{d} 签名', extra_terms: '另外约定（可选）', extra_terms_ph: '例如：客户 8 点前打开现场',
   edit_unsign: '发送新版本后签名会作废，双方需重新签名。', edit_unsign_q: '合同已签署。发送新版本会作废签名，双方需重新签名。继续吗？', send_contract_v: '发送新版本',
   t_contract_v: '合同第 {v} 版已发给 {c}', h_contract_v: '已发送合同第 {v} 版', r_pago: '我已付款', r_contrato: '请求修改合同' });
+
+/* M2.12 (1201) — criador de conteúdo: telas do documento (editar, detalhe, PDF, respostas) de um orçamento da profissão "criador"
+ * trocam Cliente → Marca, Serviço → Entrega. Só esses textos; o resto do app fica igual. Novos textos do modo criador também aqui. */
+var I18N_CRI = {
+  pt: { client: 'Marca', pick_client: 'Marca', client_phone: 'WhatsApp da marca (opcional)', deposit: 'Sinal da entrega', max10: 'máx. 50%',
+    h_sched_ok: 'A marca confirmou a data', h_sched_no: 'A marca pediu outra data: {d}', h_sign_client: 'A marca assinou ({n})', date_sent_wait: 'Proposta enviada: {d}. Aguardando a marca.',
+    client_proposed: 'A marca propôs: {d}', contract: 'Contrato de publi', client_signed: 'A marca assinou: {n}', client_not_signed: 'A marca ainda não assinou', need_date_first: 'A marca precisa confirmar a data antes.',
+    d_responses: 'Ver respostas da marca', repeat_last: 'Repetir último orçamento desta marca', wait_client_sign: 'Aguardando a assinatura da marca.',
+    cdata_sub: 'Vão para o contrato já preenchidos — a marca só confere e assina. Só saem do aparelho quando vocês fecharem o contrato.',
+    skip_contract: 'Pular contrato (entrega simples)', no_contract_sub: 'Entrega simples: a marca vai direto ao Pix do sinal.', skip_contract_q: 'Seguir sem contrato? A marca vai direto ao Pix do sinal e a página dela mostra "Sem contrato".',
+    start_day: 'Dia da publicação' },
+  en: { client: 'Brand', pick_client: 'Brand', client_phone: 'Brand WhatsApp (optional)', deposit: 'Delivery deposit', max10: 'max. 50%',
+    h_sched_ok: 'The brand confirmed the date', h_sched_no: 'The brand asked for another date: {d}', h_sign_client: 'The brand signed ({n})', date_sent_wait: 'Proposal sent: {d}. Waiting for the brand.',
+    client_proposed: 'The brand proposed: {d}', contract: 'Sponsorship contract', client_signed: 'The brand signed: {n}', client_not_signed: 'The brand has not signed yet', need_date_first: 'The brand must confirm the date first.',
+    d_responses: 'See brand replies', repeat_last: "Repeat this brand's last quote", wait_client_sign: "Waiting for the brand's signature.",
+    cdata_sub: 'They go into the contract already filled in — the brand only checks and signs. They leave the phone only when you close the contract.',
+    skip_contract: 'Skip contract (simple delivery)', no_contract_sub: 'Simple delivery: the brand goes straight to the deposit Pix.', skip_contract_q: 'Continue without a contract? The brand goes straight to the deposit Pix and its page shows "No contract".',
+    start_day: 'Posting day' },
+  es: { client: 'Marca', pick_client: 'Marca', client_phone: 'WhatsApp de la marca (opcional)', deposit: 'Anticipo de la entrega', max10: 'máx. 50%',
+    h_sched_ok: 'La marca confirmó la fecha', h_sched_no: 'La marca pidió otra fecha: {d}', h_sign_client: 'La marca firmó ({n})', date_sent_wait: 'Propuesta enviada: {d}. Esperando a la marca.',
+    client_proposed: 'La marca propuso: {d}', contract: 'Contrato de publicidad', client_signed: 'La marca firmó: {n}', client_not_signed: 'La marca aún no firmó', need_date_first: 'La marca debe confirmar la fecha antes.',
+    d_responses: 'Ver respuestas de la marca', repeat_last: 'Repetir el último presupuesto de esta marca', wait_client_sign: 'Esperando la firma de la marca.',
+    cdata_sub: 'Van al contrato ya completos: la marca solo revisa y firma. Solo salen del teléfono cuando cierran el contrato.',
+    skip_contract: 'Saltar contrato (entrega simple)', no_contract_sub: 'Entrega simple: la marca va directo al Pix del anticipo.', skip_contract_q: '¿Seguir sin contrato? La marca va directo al Pix del anticipo y su página muestra "Sin contrato".',
+    start_day: 'Día de publicación' },
+  ko: { client: '브랜드', pick_client: '브랜드', client_phone: '브랜드 WhatsApp (선택)', deposit: '납품 선금', max10: '최대 50%',
+    h_sched_ok: '브랜드가 날짜를 확인했어요', h_sched_no: '브랜드가 다른 날짜를 요청: {d}', h_sign_client: '브랜드 서명 ({n})', date_sent_wait: '제안을 보냈어요: {d}. 브랜드 답변을 기다려요.',
+    client_proposed: '브랜드 제안: {d}', contract: '협찬 계약서', client_signed: '브랜드 서명: {n}', client_not_signed: '브랜드가 아직 서명하지 않았어요', need_date_first: '먼저 브랜드가 날짜를 확인해야 해요.',
+    d_responses: '브랜드 답 보기', repeat_last: '이 브랜드의 지난 견적 다시 쓰기', wait_client_sign: '브랜드 서명을 기다리고 있어요.',
+    cdata_sub: '계약서에 미리 채워져서 브랜드는 확인하고 서명만 해요. 계약할 때만 휴대폰 밖으로 나가요.',
+    skip_contract: '계약 건너뛰기 (간단한 납품)', no_contract_sub: '간단한 납품: 브랜드가 바로 선금 Pix 로 가요.', skip_contract_q: '계약 없이 진행할까요? 브랜드는 바로 선금 Pix 로 가고, 브랜드 화면에 "계약 없음" 이 보여요.',
+    start_day: '게시 날짜' },
+  zh: { client: '品牌方', pick_client: '品牌方', client_phone: '品牌方的 WhatsApp（可选）', deposit: '交付定金', max10: '最多 50%',
+    h_sched_ok: '品牌方确认了日期', h_sched_no: '品牌方要求改日期：{d}', h_sign_client: '品牌方已签名 ({n})', date_sent_wait: '已发送建议：{d}。等待品牌方回复。',
+    client_proposed: '品牌方建议：{d}', contract: '推广合作合同', client_signed: '品牌方已签名：{n}', client_not_signed: '品牌方还没签名', need_date_first: '需要品牌方先确认日期。',
+    d_responses: '查看品牌方回复', repeat_last: '重复此品牌方的上一份报价', wait_client_sign: '正在等待品牌方签名。',
+    cdata_sub: '会预先填进合同，品牌方只需核对并签名。只有在签合同时才会离开手机。',
+    skip_contract: '跳过合同（简单交付）', no_contract_sub: '简单交付：品牌方直接去付定金 Pix。', skip_contract_q: '不签合同继续吗？品牌方会直接去付定金 Pix，其页面显示“不签合同”。',
+    start_day: '发布日期' }
+};
+/* textos novos do modo criador (todas as telas) */
+(function () {
+  var N = {
+    pt: { pub_rev: 'Alterações incluídas', pub_appr: 'A marca aprova em até', pub_when: 'O resto é pago', pub_entrega: 'Na entrega', pub_after: '{n} dias após a postagem', pub_none: 'Nenhuma', fair_alt: 'Sinal combinado: {p}%', onb_criador: 'Também para criadores de conteúdo: orçamento de publi, contrato e Pix.' },
+    en: { pub_rev: 'Revisions included', pub_appr: 'The brand approves within', pub_when: 'The rest is paid', pub_entrega: 'On delivery', pub_after: '{n} days after posting', pub_none: 'None', fair_alt: 'Agreed deposit: {p}%', onb_criador: 'Also for content creators: sponsorship quotes, contract and Pix.' },
+    es: { pub_rev: 'Cambios incluidos', pub_appr: 'La marca aprueba en hasta', pub_when: 'El resto se paga', pub_entrega: 'En la entrega', pub_after: '{n} días después de publicar', pub_none: 'Ninguno', fair_alt: 'Anticipo acordado: {p}%', onb_criador: 'También para creadores de contenido: presupuesto de publicidad, contrato y Pix.' },
+    ko: { pub_rev: '포함된 수정', pub_appr: '브랜드 승인 기한', pub_when: '나머지 받는 때', pub_entrega: '납품 때', pub_after: '게시 {n}일 뒤', pub_none: '없음', fair_alt: '합의한 선금: {p}%', onb_criador: '콘텐츠 크리에이터도 쓸 수 있어요: 협찬 견적·계약서·Pix.' },
+    zh: { pub_rev: '包含修改', pub_appr: '品牌方审核期限', pub_when: '余款支付时间', pub_entrega: '交付时', pub_after: '发布后 {n} 天', pub_none: '无', fair_alt: '约定定金：{p}%', onb_criador: '内容创作者也能用：推广报价、合同和 Pix。' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

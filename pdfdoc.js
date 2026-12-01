@@ -9,7 +9,8 @@
   var fontB64 = {};
   var PROMO = true, PROMO_URL = 'https://orcapix.duriup.com.br/?src=pdf';
 
-  function T(lang) { var D = root.DOC_T || {}; return D[lang] || D.pt; }
+  var PROF = ''; // [M2.12] profissão do documento que está sendo desenhado (criador → Marca/Entrega)
+  function T(lang) { if (root.DocT) return root.DocT(lang, PROF); var D = root.DOC_T || {}; return D[lang] || D.pt; }
   function fill(s, v) { s = String(s || ''); if (v) Object.keys(v).forEach(function (k) { s = s.split('{' + k + '}').join(v[k] == null ? '' : v[k]); }); return s; }
   function langOf(doc) { var l = doc && doc.lang; return root.DOC_T && root.DOC_T[l] ? l : 'pt'; }
   function tfetch(u, o, ms) { var c = typeof AbortController !== 'undefined' ? new AbortController() : null, h = c && setTimeout(function () { c.abort(); }, ms); o = o || {}; if (c) o.signal = c.signal; return fetch(u, o).then(function (r) { clearTimeout(h); return r; }, function (e) { clearTimeout(h); throw e; }); } // [M2.10-4] rede do celular: não fica esperando para sempre
@@ -97,6 +98,7 @@
 
   /** orçamento / ordem de serviço / recibo → jsPDF (chame PdfDoc.ready(lang) antes, para ko/zh) */
   function quote(doc, opts) {
+    PROF = doc.profId || '';
     opts = opts || {};
     var L = langOf(doc), X = mk(L, (T(L).kind[doc.kind] || '') + ' ' + (doc.num || '')), pdf = X.pdf, W = X.W, H = X.H, t = X.t, y = 15;
     var tt = Calc.docTotals(doc);
@@ -174,6 +176,7 @@
     }
     pdf.setFontSize(9); pdf.setTextColor.apply(pdf, MUTED);
     if (tt.fair && doc.kind === 'orc') { pdf.setTextColor.apply(pdf, TEAL); X.font(true); pdf.text(X.c(t.fair), 15, y); X.font(false); pdf.setTextColor.apply(pdf, MUTED); y += 5; }
+    else if (doc.kind === 'orc' && t.fairAlt && (doc.depositPct || 0) > 10) { pdf.text(X.c(fill(t.fairAlt, { p: doc.depositPct })), 15, y); y += 5; } // [M2.12-4] 30·50%: sem selo, só o combinado
     if (doc.notes) { var nt = pdf.splitTextToSize(X.c(doc.notes), W - 30); if (y + nt.length * 4 > H - 30) { pdf.addPage(); y = 20; } pdf.text(nt, 15, y); y += nt.length * 4 + 2; }
     pdf.text(X.c(t.notNF), 15, y); y += 5;
     if (opts.link && doc.kind === 'orc') y = signLinkBox(X, opts.link, y);
@@ -235,6 +238,7 @@
 
   /** contrato com as duas assinaturas */
   function contract(doc, state) {
+    PROF = doc.profId || '';
     var L = langOf(doc), t0 = T(L), X = mk(L, t0.kind.ctr + ' ' + (doc.num || '')), pdf = X.pdf, W = X.W, H = X.H, y = 15;
     var tt = Calc.docTotals(doc);
     var cs = (state.signs && state.signs.client) || {}, os = (state.signs && state.signs.owner) || {};

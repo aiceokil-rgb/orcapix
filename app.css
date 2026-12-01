@@ -360,3 +360,6 @@ label.chk.big{min-height:44px;display:flex;align-items:center;gap:10px;font-weig
 .trash:active{background:#FDECEC;color:#B42318}
 .my-row{display:flex;align-items:center;border-bottom:1px solid var(--line)}.my-row .li{flex:1;min-width:0;border-bottom:0}
 .my-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.my-foot .link{white-space:nowrap;flex:none}
+/* [M2.12] criador: sinal acima de 10% = sem selo "justo", só o combinado (cinza) */
+.fair-b.alt{background:var(--line);color:var(--muted)}
+.onb-cri{margin-top:6px}

@@ -6,8 +6,13 @@
  */
 (function (root) {
   'use strict';
-  var MAX_LABOR_PERCENT = 10;
+  var MAX_LABOR_PERCENT = 10;      // "Orçamento justo": até 10% da mão de obra (vale para todos)
   var DEPOSIT_CHIPS = [0, 5, 10];
+  // [M2.12-4] teto do sinal por profissão (KIL 1130: só criador de conteúdo até 50%). O resto continua 10%.
+  var SINAL_MAX = { criador: 50 };
+  var CHIPS_BY = { criador: [0, 10, 30, 50] };
+  function sinalMax(prof) { return SINAL_MAX[prof] || MAX_LABOR_PERCENT; }
+  function chipsFor(prof) { return CHIPS_BY[prof] || DEPOSIT_CHIPS; }
 
   function z(n) { n = Number(n); return isFinite(n) && n > 0 ? n : 0; }
   /** meio para cima em valor positivo (centavos); tolera erro de ponto flutuante */
@@ -61,8 +66,8 @@
    * Sinal do documento web: materiais (pagos antes) + laborPercent% da mão de obra.
    * laborPercent fica em 0~10 (o app não deixa passar de 10%).
    */
-  function webDeposit(t, laborPercent) {
-    var p = Math.min(pctClamp(laborPercent), MAX_LABOR_PERCENT);
+  function webDeposit(t, laborPercent, prof) {
+    var p = Math.min(pctClamp(laborPercent), sinalMax(prof));
     var laborPart = Math.max(0, t.total - t.materials);
     return Math.min(t.materials, t.total) + roundHalfUp(laborPart * p / 100);
   }
@@ -73,14 +78,14 @@
       lines: doc.lines || [], discountType: doc.discountType || 'amount', discount: doc.discount || 0,
       extra: doc.extra || 0, depositPercent: 0, coupon: doc.coupon || null
     });
-    t.deposit = webDeposit(t, doc.depositPct || 0);
+    t.deposit = webDeposit(t, doc.depositPct || 0, doc.profId);
     t.balance = t.total - t.deposit;
     t.fair = t.deposit <= maxDeposit(t);
     return t;
   }
 
   var api = {
-    MAX_LABOR_PERCENT: MAX_LABOR_PERCENT, DEPOSIT_CHIPS: DEPOSIT_CHIPS,
+    MAX_LABOR_PERCENT: MAX_LABOR_PERCENT, DEPOSIT_CHIPS: DEPOSIT_CHIPS, SINAL_MAX: SINAL_MAX, sinalMax: sinalMax, chipsFor: chipsFor,
     lineAmount: lineAmount, compute: compute, maxDeposit: maxDeposit, isFair: isFair,
     webDeposit: webDeposit, docTotals: docTotals
   };
