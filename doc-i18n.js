@@ -50,7 +50,7 @@ pt: {
     youReplied: 'Você respondeu: {r}', fairPrice: 'Quanto você acha justo? (opcional)', otherValue: 'Ou outro valor', removeQ: 'Quer tirar algum item? (opcional)',
     noteLbl: 'Recado (opcional) — toque ou escreva', notePh: 'Ex.: Se eu fechar hoje, dá pra tirar a visita?',
     quick: ['Se eu fechar hoje, tem desconto?', 'Dá pra parcelar?', 'Posso comprar o material?', 'Preciso para esta semana.'],
-    back: 'Voltar', sendReply: 'Enviar resposta', haveCoupon: '🏷 Tenho um cupom', couponTitle: 'Tenho um cupom', couponSub: 'Digite o código. O profissional confirma e manda o orçamento com o desconto.', couponLbl: 'Código do cupom', sendCode: 'Enviar código',
+    back: 'Voltar', sendReply: 'Enviar resposta', haveCoupon: 'Tenho um cupom', couponTitle: 'Tenho um cupom', couponSub: 'Digite o código. O profissional confirma e manda o orçamento com o desconto.', couponLbl: 'Código do cupom', sendCode: 'Enviar código',
     acceptConfirm: 'Aceitar o orçamento de {v}? Depois vocês combinam a data e assinam o contrato.', notified: 'Pronto! {b} foi avisado.', willAnswer: '{b} foi avisado e vai te responder.', gotCoupon: '{b} recebeu o cupom e vai confirmar.',
     accepted: 'Aceito! ✓', waitDate: '{b} vai propor a data de início. Você recebe pelo WhatsApp e confirma aqui mesmo.', askedOther: 'Você pediu outra data', waitAnswer: 'Aguardando {b} responder.',
     proposed: 'Data proposta', agreed: 'Data combinada', confirmed: 'Confirmada', confirmDate: 'Confirmar data', otherDate: 'Prefiro outra data', otherDateLbl: 'Outra data', otherLbl: 'Outra', hour: 'Hora', askDate: 'Pedir essa data', tomorrow: 'Amanhã', dateOk: 'Data confirmada!', pickDay: 'Escolha o dia.',
@@ -114,7 +114,7 @@ en: {
     youReplied: "You replied: {r}", fairPrice: "What price do you think is fair? (optional)", otherValue: "Or another amount", removeQ: "Want to remove any item? (optional)",
     noteLbl: "Message (optional) · tap or write", notePh: "E.g.: If I confirm today, can the visit fee be removed?",
     quick: ["If I confirm today, is there a discount?", "Can I pay in installments?", "Can I buy the materials myself?", "I need it this week."],
-    back: "Back", sendReply: "Send reply", haveCoupon: "🏷 I have a coupon", couponTitle: "I have a coupon", couponSub: "Enter the code. The professional will confirm and send the quote with the discount.", couponLbl: "Coupon code", sendCode: "Send code",
+    back: "Back", sendReply: "Send reply", haveCoupon: "I have a coupon", couponTitle: "I have a coupon", couponSub: "Enter the code. The professional will confirm and send the quote with the discount.", couponLbl: "Coupon code", sendCode: "Send code",
     acceptConfirm: "Accept the quote of {v}? Afterwards you agree on the date and sign the contract.", notified: "Done! {b} has been notified.", willAnswer: "{b} has been notified and will reply to you.", gotCoupon: "{b} received the coupon and will confirm.",
     accepted: "Accepted! ✓", waitDate: "{b} will propose a start date. You will get it on WhatsApp and can confirm right here.", askedOther: "You asked for another date", waitAnswer: "Waiting for {b} to reply.",
     proposed: "Proposed date", agreed: "Agreed date", confirmed: "Confirmed", confirmDate: "Confirm date", otherDate: "I prefer another date", otherDateLbl: "Another date", otherLbl: "Other", hour: "Time", askDate: "Request this date", tomorrow: "Tomorrow", dateOk: "Date confirmed!", pickDay: "Choose the day.",
@@ -178,7 +178,7 @@ es: {
     youReplied: "Usted respondió: {r}", fairPrice: "¿Cuánto cree que es justo? (opcional)", otherValue: "U otro valor", removeQ: "¿Quiere quitar algún ítem? (opcional)",
     noteLbl: "Mensaje (opcional) · toque o escriba", notePh: "Ej.: Si cierro hoy, ¿se puede quitar la visita?",
     quick: ["Si cierro hoy, ¿hay descuento?", "¿Se puede pagar en cuotas?", "¿Puedo comprar el material?", "Lo necesito para esta semana."],
-    back: "Volver", sendReply: "Enviar respuesta", haveCoupon: "🏷 Tengo un cupón", couponTitle: "Tengo un cupón", couponSub: "Escriba el código. El profesional lo confirma y envía el presupuesto con el descuento.", couponLbl: "Código del cupón", sendCode: "Enviar código",
+    back: "Volver", sendReply: "Enviar respuesta", haveCoupon: "Tengo un cupón", couponTitle: "Tengo un cupón", couponSub: "Escriba el código. El profesional lo confirma y envía el presupuesto con el descuento.", couponLbl: "Código del cupón", sendCode: "Enviar código",
     acceptConfirm: "¿Aceptar el presupuesto de {v}? Después acuerdan la fecha y firman el contrato.", notified: "¡Listo! Se avisó a {b}.", willAnswer: "Se avisó a {b} y le responderá.", gotCoupon: "{b} recibió el cupón y lo confirmará.",
     accepted: "¡Aceptado! ✓", waitDate: "{b} propondrá la fecha de inicio. La recibe por WhatsApp y la confirma aquí mismo.", askedOther: "Usted pidió otra fecha", waitAnswer: "Esperando la respuesta de {b}.",
     proposed: "Fecha propuesta", agreed: "Fecha acordada", confirmed: "Confirmada", confirmDate: "Confirmar fecha", otherDate: "Prefiero otra fecha", otherDateLbl: "Otra fecha", otherLbl: "Otra", hour: "Hora", askDate: "Pedir esta fecha", tomorrow: "Mañana", dateOk: "¡Fecha confirmada!", pickDay: "Elija el día.",
@@ -241,7 +241,7 @@ ko: {
     youReplied: "회신 내용: {r}", fairPrice: "적정하다고 생각하는 금액은? (선택)", otherValue: "또는 다른 금액", removeQ: "뺄 항목이 있나요? (선택)",
     noteLbl: "메시지 (선택) · 누르거나 직접 입력", notePh: "예: 오늘 확정하면 방문비를 뺄 수 있나요?",
     quick: ["오늘 확정하면 할인이 있나요?", "할부가 가능한가요?", "자재를 제가 사도 되나요?", "이번 주에 필요해요."],
-    back: "뒤로", sendReply: "답변 보내기", haveCoupon: "🏷 쿠폰이 있어요", couponTitle: "쿠폰이 있어요", couponSub: "코드를 입력하세요. 업체가 확인한 뒤 할인이 적용된 견적서를 보내드립니다.", couponLbl: "쿠폰 코드", sendCode: "코드 보내기",
+    back: "뒤로", sendReply: "답변 보내기", haveCoupon: "쿠폰이 있어요", couponTitle: "쿠폰이 있어요", couponSub: "코드를 입력하세요. 업체가 확인한 뒤 할인이 적용된 견적서를 보내드립니다.", couponLbl: "쿠폰 코드", sendCode: "코드 보내기",
     acceptConfirm: "{v} 견적서를 수락하시겠어요? 이후 날짜를 정하고 계약서에 서명합니다.", notified: "완료! {b}에 알렸습니다.", willAnswer: "{b}에 알렸으며 곧 답변드릴 것입니다.", gotCoupon: "{b}가 쿠폰을 받았고 확인할 것입니다.",
     accepted: "수락했습니다! ✓", waitDate: "{b}가 시작 날짜를 제안합니다. WhatsApp으로 받고 여기에서 바로 확인하실 수 있습니다.", askedOther: "다른 날짜를 요청하셨습니다", waitAnswer: "{b}의 답변을 기다리는 중입니다.",
     proposed: "제안된 날짜", agreed: "확정된 날짜", confirmed: "확인됨", confirmDate: "날짜 확인", otherDate: "다른 날짜가 좋아요", otherDateLbl: "다른 날짜", otherLbl: "기타", hour: "시간", askDate: "이 날짜 요청", tomorrow: "내일", dateOk: "날짜가 확정되었습니다!", pickDay: "날짜를 선택하세요.",
@@ -304,7 +304,7 @@ zh: {
     youReplied: "您的回复：{r}", fairPrice: "您觉得多少钱合理？（可选）", otherValue: "或其他金额", removeQ: "想去掉某些项目吗？（可选）",
     noteLbl: "留言（可选）· 点选或输入", notePh: "例如：如果我今天确定，可以免上门费吗？",
     quick: ["今天确定的话有折扣吗？", "可以分期吗？", "我可以自己买材料吗？", "我这周就需要。"],
-    back: "返回", sendReply: "发送回复", haveCoupon: "🏷 我有优惠券", couponTitle: "我有优惠券", couponSub: "请输入代码。服务商确认后会发送含折扣的报价单。", couponLbl: "优惠券代码", sendCode: "发送代码",
+    back: "返回", sendReply: "发送回复", haveCoupon: "我有优惠券", couponTitle: "我有优惠券", couponSub: "请输入代码。服务商确认后会发送含折扣的报价单。", couponLbl: "优惠券代码", sendCode: "发送代码",
     acceptConfirm: "接受 {v} 的报价吗？之后双方约定日期并签署合同。", notified: "完成！已通知 {b}。", willAnswer: "已通知 {b}，对方会回复您。", gotCoupon: "{b} 已收到优惠券，将进行确认。",
     accepted: "已接受！✓", waitDate: "{b} 将提出开始日期。您会通过 WhatsApp 收到，并可在此确认。", askedOther: "您已要求其他日期", waitAnswer: "等待 {b} 回复。",
     proposed: "建议日期", agreed: "约定日期", confirmed: "已确认", confirmDate: "确认日期", otherDate: "我想改日期", otherDateLbl: "其他日期", otherLbl: "其他", hour: "时间", askDate: "申请此日期", tomorrow: "明天", dateOk: "日期已确认！", pickDay: "请选择日期。",
@@ -647,3 +647,20 @@ zh: {
   };
   Object.keys(C).forEach(function (l) { if (!DOC_T[l]) return; Object.assign(DOC_T[l].contract, C[l]); Object.assign(DOC_T[l].page, P[l]); Object.assign(DOC_T[l].msg, M[l]); });
 })();
+
+/* M2.14 (1202) — mensagens de cobrança: link no lugar do código Pix (o WhatsApp do computador não mostra o cartão de Pix que o celular cria). */
+(function () {
+  var M = {
+    pt: { depositLink: 'Olá {n}, contrato assinado! Pague o sinal de {v} do orçamento nº {num} aqui (QR e código Pix):', restLink: 'Olá {n}, serviço concluído! Pague {v} do orçamento nº {num} aqui (QR e código Pix):', pcNote: 'Se não aparecer no computador, abra no celular.' },
+    en: { depositLink: 'Hi {n}, contract signed! Pay the deposit of {v} for quote no. {num} here (QR and Pix code):', restLink: 'Hi {n}, the work is done! Pay {v} for quote no. {num} here (QR and Pix code):', pcNote: 'If it does not show on the computer, open it on your phone.' },
+    es: { depositLink: '¡Hola {n}, contrato firmado! Paga el anticipo de {v} del presupuesto n.º {num} aquí (QR y código Pix):', restLink: '¡Hola {n}, servicio terminado! Paga {v} del presupuesto n.º {num} aquí (QR y código Pix):', pcNote: 'Si no aparece en la computadora, ábrelo en el celular.' },
+    ko: { depositLink: '{n} 님, 계약서 서명이 끝났어요! {num}번 견적의 선금 {v} 은 여기서 내 주세요(QR·Pix 코드):', restLink: '{n} 님, 일이 끝났어요! {num}번 견적의 {v} 은 여기서 내 주세요(QR·Pix 코드):', pcNote: '컴퓨터에서 안 보이면 휴대폰에서 열어 주세요.' },
+    zh: { depositLink: '{n}，合同已签好！请在这里支付报价单 {num} 号的定金 {v}（二维码和 Pix 码）：', restLink: '{n}，工作已完成！请在这里支付报价单 {num} 号的 {v}（二维码和 Pix 码）：', pcNote: '如果电脑上看不到，请在手机上打开。' }
+  };
+  var R = { // criador: "entrega" no lugar de "serviço"
+    pt: 'Olá {n}, entrega concluída! Pague {v} do orçamento nº {num} aqui (QR e código Pix):', en: 'Hi {n}, delivery done! Pay {v} for quote no. {num} here (QR and Pix code):',
+    es: '¡Hola {n}, entrega terminada! Paga {v} del presupuesto n.º {num} aquí (QR y código Pix):', ko: '{n} 님, 납품이 끝났어요! {num}번 견적의 {v} 은 여기서 내 주세요(QR·Pix 코드):', zh: '{n}，交付已完成！请在这里支付报价单 {num} 号的 {v}（二维码和 Pix 码）：'
+  };
+  Object.keys(M).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].msg, M[l]); var P = (typeof DOC_PUBLI !== 'undefined' ? DOC_PUBLI : {})[l]; if (P) { P.msg = P.msg || {}; P.msg.restLink = R[l]; } });
+})();
+

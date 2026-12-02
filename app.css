@@ -399,3 +399,13 @@ label.chk.big{min-height:44px;display:flex;align-items:center;gap:10px;font-weig
 .pi-svg{display:block}
 .sheet>*{flex-shrink:0} /* [M2.13] 창이 길어지면 칸이 눌려 글자가 겹치던 것 */
 a.chip-s{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+/* [M2.14] ícones em traço no lugar de emoji */
+.pop-chip .pi{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--teal-soft);color:var(--teal);flex:none}
+.dk-m-ic svg{display:block;margin:auto;color:var(--teal)}
+.li .pi-svg{display:inline-block;vertical-align:-2px;color:#E0A100}
+.ck{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-radius:3px;vertical-align:-2px;margin-right:6px;position:relative}
+.ck.on::after{content:'';position:absolute;left:3px;top:0;width:4px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.prof .pi{display:inline-flex;vertical-align:-5px;margin-right:8px;color:var(--teal)}
+.prof-row .pi{display:inline-flex;color:var(--teal);margin-right:8px;flex:none}
+.prof{display:inline-flex;align-items:center}
+.pop-chips>*{min-width:0}.pop-chip span:last-child{min-width:0;overflow-wrap:anywhere}

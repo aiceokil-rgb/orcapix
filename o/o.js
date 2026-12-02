@@ -37,6 +37,7 @@
     pdfJob.then(function (imgs) { pdfImgs = imgs; mountPdf(); }, function () { pdfJob = null; var b2 = document.querySelector('.ct-pdf'); if (b2) b2.innerHTML = link; });
   }
   var brl = function (c) { return Pix.brl(c); }, money = function (c) { return Pix.brl(c).replace('R$ ', ''); };
+  var DL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> '; // [M2.14-1] seta de baixar desenhada (antes era um caractere de seta)
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ini(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
   function D() { return window.DocT ? DocT(L, st && st.doc && st.doc.profId) : (DOC_T[L] || DOC_T.pt); } // [M2.12] criador → Marca/Entrega
@@ -79,7 +80,7 @@
   function render() {
     if (!st) return;
     var d = st.doc, b = d.biz, t = Calc.docTotals(d), s = stage(), lr = st.lastReply, K = D();
-    var h = langBar() + '<div class="o-url"><span>orcapix.duriup.com.br/o/' + esc(T.slice(0, 4)) + '…</span><button type="button" class="o-pdf" data-a="pdf">⬇ ' + esc(P('pdfDl')) + '</button></div>';
+    var h = langBar() + '<div class="o-url"><span>orcapix.duriup.com.br/o/' + esc(T.slice(0, 4)) + '…</span><button type="button" class="o-pdf" data-a="pdf">' + DL + esc(P('pdfDl')) + '</button></div>';
     if (early()) { var sg0 = st.signs || {}, cu = !sg0.client ? 0 : !st.contractDone ? 1 : 2; h += '<ol class="steps">' + [P('stepQC'), P('stepSigns'), P('pixDeposit', { v: '' }).replace(/[·\s]+$/, '')].map(function (x, i) { return '<li class="' + (i < cu ? 'done' : i === cu ? 'on' : '') + '"><span></span>' + esc(x) + '</li>'; }).join('') + '</ol>'; }
     else if (s >= 2 && d.kind === 'orc') h += '<ol class="steps">' + [K.kindName.orc, P('start'), P('contract'), P('pixDeposit', { v: '' }).replace(/[·\s]+$/, '')].map(function (x, i) { return '<li class="' + (i + 1 < s ? 'done' : i + 1 === s ? 'on' : '') + '"><span></span>' + esc(x) + '</li>'; }).join('') + '</ol>';
     h += '<main class="scroll">';
@@ -169,7 +170,7 @@
     var sg = st.signs || {}, K = D().contract;
     var parts = Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client && sg.client.name, clientCpf: sg.client && sg.client.cpf, clientAddr: sg.client && sg.client.addr, version: st.v, lang: L });
     var sig = function (x, who) { return x ? '<div class="sig-box">' + (x.sig ? '<img src="' + esc(x.sig) + '" alt="">' : '') + '<b>' + esc(who) + ' · ' + esc(x.name || '') + '</b><span>' + esc(P('signedBy', { n: x.name || '', d: new Date(x.at).toLocaleString(D().loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })) + '</span></div>' : ''; };
-    return '<section class="card contract-full"><div class="row-b"><h2>' + esc(P('contractFull')) + '</h2><button type="button" class="pill gray" data-a="contract">⬇ PDF</button></div>' + ctHtml(parts) +
+    return '<section class="card contract-full"><div class="row-b"><h2>' + esc(P('contractFull')) + '</h2><button type="button" class="pill gray" data-a="contract">' + DL + 'PDF</button></div>' + ctHtml(parts) +
       '<div class="sig-row">' + sig(sg.client, K.client_l) + sig(sg.owner && Object.assign({}, sg.owner, { name: sg.owner.name || st.doc.biz.name }), K.contractor_l) + '</div></section>';
   }
   /** [M2.9-4] pedir alteração no contrato: chips + nota */

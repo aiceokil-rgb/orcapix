@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.14';
+  var VERSION = '1.0.15';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -228,7 +228,7 @@
   function vOnboard() {
     app.innerHTML = '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
       '<main class="scroll"><h1 class="h1">' + esc(t('onb_title')) + '</h1><p class="mut">' + esc(t('onb_sub')) + '</p><div class="profs">' +
-      S.cat.professions.map(function (p) { return '<button type="button" class="prof" data-prof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') +
+      S.cat.professions.map(function (p) { return '<button type="button" class="prof" data-prof="' + p.id + '"><span class="pi">' + profIcon(p.id) + '</span>' + esc(nm(p)) + '</button>'; }).join('') +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p><p class="mut sm onb-cri">' + esc(t('onb_criador')) + '</p></main>';
   }
 
@@ -348,7 +348,7 @@
       '<div class="p-cli"><span>' + esc(K.client) + '</span><b>' + esc(d.client.nick) + '</b>' + (d.client.phone ? '<span>' + esc(Inp.phoneText(d.client.phone)) + '</span>' : '') + '</div>' +
       (d.kind === 'os' && (o.date || o.address) ? '<div class="p-cli">' + (o.date ? '<span>' + esc(K.os.date) + ': ' + dfmt(new Date(o.date + 'T12:00').getTime()) + '</span>' : '') + (o.address ? '<span>' + esc(K.os.address) + ': ' + esc(o.address) + '</span>' : '') + '</div>' : '') +
       '<table class="p-tab"><thead><tr><th>' + esc(K.desc) + '</th><th>' + esc(K.qty) + '</th><th>' + esc(K.unit) + '</th><th>' + esc(K.total) + '</th></tr></thead><tbody>' +
-      d.lines.map(function (l, i) { return '<tr><td><button type="button" class="ne" data-ne="' + i + '">' + (d.kind === 'os' ? (o.checks && o.checks[l.id] ? '☑ ' : '☐ ') : '') + esc(PdfDoc.lineName(l, L)) + '</button>' + (l.material ? ' <small>(' + esc(K.material) + ')</small>' : '') + '</td><td>' + String(l.qty).replace('.', ',') + '</td><td>' + money(l.price) + '</td><td>' + money(Calc.lineAmount(l.qty, l.price)) + '</td></tr>'; }).join('') +
+      d.lines.map(function (l, i) { return '<tr><td><button type="button" class="ne" data-ne="' + i + '">' + (d.kind === 'os' ? '<span class="ck' + (o.checks && o.checks[l.id] ? ' on' : '') + '" aria-hidden="true"></span>' : '') + esc(PdfDoc.lineName(l, L)) + '</button>' + (l.material ? ' <small>(' + esc(K.material) + ')</small>' : '') + '</td><td>' + String(l.qty).replace('.', ',') + '</td><td>' + money(l.price) + '</td><td>' + money(Calc.lineAmount(l.qty, l.price)) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
       (tt.discount ? '<div class="p-sum"><span>' + esc(K.discount) + '</span><span>- ' + brl(tt.discount) + '</span></div>' : '') +
       (tt.coupon ? '<div class="p-sum"><span>' + esc(K.coupon) + ' ' + esc(d.coupon.code) + '</span><span>- ' + brl(tt.coupon) + '</span></div>' : '') +
@@ -620,7 +620,7 @@
       q = Inp.fold(q || '');
       return list.filter(function (i) { return !q || Inp.fold(nm(i) + ' ' + (i.names ? i.names.pt : i.name)).indexOf(q) >= 0; }).map(function (i) {
         var inDoc = E.lines.some(function (l) { return l.id === i.id; }), mine = custom.indexOf(i) >= 0;
-        return '<button type="button" class="li" data-pick="' + i.id + '"><span>' + (mine ? '★ ' : '') + esc(nm(i) || i.name) + (lang !== 'pt' && i.names && i.names.pt !== nm(i) ? '<small>' + esc(i.names.pt) + '</small>' : '') + '</span><span class="mut sm">' + (inDoc ? '✓ ' : '') + ((S.set.prices || {})[i.id] ? brl(S.set.prices[i.id]) : '') + '</span></button>';
+        return '<button type="button" class="li" data-pick="' + i.id + '"><span>' + (mine ? svgIc('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', 16) + ' ' : '') + esc(nm(i) || i.name) + (lang !== 'pt' && i.names && i.names.pt !== nm(i) ? '<small>' + esc(i.names.pt) + '</small>' : '') + '</span><span class="mut sm">' + (inDoc ? '✓ ' : '') + ((S.set.prices || {})[i.id] ? brl(S.set.prices[i.id]) : '') + '</span></button>';
       }).join('');
     }
     sheet(sheetHead(materialsOnly ? t('materials_before') : t('all_items')) + '<label class="search">' + ICON.search + '<input id="iq" placeholder="' + esc(t('search')) + '" data-nofocus="1"></label><div class="list" id="il">' + rows('') + '</div>' +
@@ -841,7 +841,7 @@
     else {
       s2 += '\n\n' + d.lines.map(function (l) { return '• ' + PdfDoc.lineName(l, L) + ' — ' + String(l.qty).replace('.', ',') + ' × ' + brl(l.price); }).join('\n');
       var plan = PdfDoc.pixPlan(p, tt), pl = plan && PdfDoc.pixPayload(p, plan.amount);
-      if (pl) s2 += '\n\n' + F(K.msg.pixCopy, { l: plan.label, v: brl(plan.amount) }) + '\n' + pl;
+      if (pl) s2 += '\n\n' + F(K.msg.pixCopy, { l: plan.label, v: brl(plan.amount) }) + '\n' + pl + '\n\n' + K.msg.pcNote; // [M2.14-2] só sem internet
     }
     return s2;
   }
@@ -1108,7 +1108,7 @@
       '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
       '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label></section>' +
       '<section class="card"><h2>' + esc(t('my_profs')) + '</h2><p class="mut sm">' + esc(t('my_profs_sub')) + '</p>' +
-      profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
+      profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><span class="pi">' + profIcon(x) + '</span><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
       '<button type="button" class="btn ghost" data-act="addProf">+ ' + esc(t('add')) + '</button></section>' +
       sigCard() +
       '<section class="card"><h2>' + esc(t('ct_model')) + '</h2><p class="mut sm">' + esc(t('ct_model_sub')) + '</p>' + profs.map(function (x) { return '<a class="pick-row" href="#/ct/m/' + x + '"><span>' + esc(nm(profOf(x))) + '</span><b class="' + (ctModelOf(x) ? '' : 'mut') + '">' + esc(t(ctModelOf(x) ? 'ct_k_model' : 'ct_k_default')) + ' ›</b></a>'; }).join('') + '</section>' +
@@ -1534,7 +1534,7 @@
   /** novo orçamento com 2+ profissões: primeiro escolhe a profissão */
   function vProfStep() {
     app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('new_quote')) + '</h1>' + helpBtn('novo') + '</header><main class="scroll"><h2 class="h1">' + esc(t('which_prof')) + '</h2><div class="profs big">' +
-      profsOf().map(function (x) { return '<button type="button" class="prof" data-pstep="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div></main>';
+      profsOf().map(function (x) { return '<button type="button" class="prof" data-pstep="' + x + '"><span class="pi">' + profIcon(x) + '</span>' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div></main>';
   }
 
   // [M2.3-5] Ordem de serviço e Recibo
@@ -1643,12 +1643,14 @@
       shareTitle: 'OrçaPix',
       notifyUrl: Api.BASE + '/v1/notify', notifyKey: 'op_notify',
       settings: [
-        { icon: '🏪', label: L5('m_business'), sub: biz().name ? { pt: biz().name, es: biz().name, en: biz().name, ko: biz().name, zh: biz().name } : L5('m_business_sub'), onClick: function () { go('#/negocio'); } },
-        { icon: '🌐', label: L5('m_lang'), sub: { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }, onClick: langSheet },
-        { icon: '📱', label: L5('m_apps'), sub: L5('m_apps_sub'), onClick: function () { DuriupKit.openApps(); } }
+        { icon: ' ', label: L5('m_business'), sub: biz().name ? { pt: biz().name, es: biz().name, en: biz().name, ko: biz().name, zh: biz().name } : L5('m_business_sub'), onClick: function () { go('#/negocio'); } },
+        { icon: ' ', label: L5('m_lang'), sub: { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }, onClick: langSheet },
+        { icon: ' ', label: L5('m_apps'), sub: L5('m_apps_sub'), onClick: function () { DuriupKit.openApps(); } }
       ],
       version: VERSION, privacyUrl: 'privacidade/', toast: function (m) { toast(m); }
     });
+    // [M2.14-1] o kit escreve o ícone como texto; aqui só trocamos o lugar do ícone das 3 linhas do OrçaPix por SVG (kit original igual)
+    ['_biz', '_lang', '_apps'].forEach(function (k, i) { var ic = document.querySelector('#dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic) ic.innerHTML = svgIc(PROF_PATH[k], 24); });
   }
 
   // ======================= M2.5 (1128) =======================
@@ -1859,8 +1861,10 @@
 
   // ======================= M2.7 (1129) =======================
   var APPROVED = ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'];
-  var PROF_ICON = { eletricista: '⚡', encanador: '🚰', pintor: '🎨', pedreiro: '🧱', ar_condicionado: '❄️', eletrodomesticos: '🔌', celular: '📱', jardinagem: '🌿', limpeza: '🧽', mudanca: '🚚', cabeleireiro: '💇', manicure: '💅', cilios: '👁️', bolos_doces: '🎂', marmitas: '🍱', fotografia: '📷', eventos: '🎉', aulas: '📚', design: '🖌️', criador: '<svg class="pi-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M11 18.5h2"/></svg>' }; // [M2.13-C] criador: ícone desenhado (celular com play) no lugar do emoji 🤳
-  function profIcon(id) { return PROF_ICON[id] || '🧰'; }
+  // [M2.14-1] ícones de profissão em traço (24×24, traço 2, pontas redondas) — antes eram emoji (cada aparelho desenha diferente)
+  var PROF_PATH = { eletricista: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', encanador: '<path d="M3 8h9a4 4 0 0 1 4 4v2"/><path d="M3 5v6"/><path d="M8 8V5h3"/><path d="M16 18v.5M14 21v.5M18 21v.5"/>', pintor: '<rect x="3" y="3" width="14" height="6" rx="1.5"/><path d="M17 6h3v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/>', pedreiro: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>', ar_condicionado: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>', eletrodomesticos: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>', celular: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="m10 7 3 3-2 2 3 3"/>', jardinagem: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 15c0-3-2-5-6-5 0 4 2 5 6 5z"/>', limpeza: '<path d="M9 8h5l2 4v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-8z"/><path d="M10 8V5h4v3M14 5h3l2 2"/>', mudanca: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', cabeleireiro: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/>', manicure: '<rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V7h4v3M11 7V3h2v4"/>', cilios: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', bolos_doces: '<path d="M4 21h16v-8H4z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0"/><path d="M12 13V9M12 6v.5"/>', marmitas: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/>', fotografia: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', eventos: '<path d="M12 2a5 5 0 0 1 5 5c0 3.5-3 7-5 7s-5-3.5-5-7a5 5 0 0 1 5-5z"/><path d="m11 16 1-2 1 2zM12 16c0 2-2 3-1 6"/>', aulas: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>', design: '<path d="m12 19 7-7 3 3-7 7z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="m2 2 7.6 7.6"/><circle cx="11" cy="11" r="2"/>', criador: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M11 18.5h2"/>', '_': '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/>', '_biz': '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9M10 20v-5h4v5"/>', '_lang': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', '_apps': '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>' };
+  function svgIc(d, sz) { return '<svg class="pi-svg" width="' + (sz || 22) + '" height="' + (sz || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  function profIcon(id) { return svgIc(PROF_PATH[id] || PROF_PATH._); }
 
   // [M2.7-9] 2+ profissões: "+ Novo orçamento" abre a escolha ali mesmo (sem trocar de tela). Voltar/tocar fora fecha.
   function profPop() {
@@ -2522,8 +2526,11 @@
   }
   function charge(d, what) {
     var p = payload(d), tt = Calc.docTotals(p), amount = what === 'deposit' ? tt.deposit : (d.paidDeposit ? tt.balance : tt.total);
-    var pl = PdfDoc.pixPayload(p, amount);
-    var K = DT(docLang(d), d), txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + pl + (what === 'deposit' && d.server ? '\n\n' + msgT(d, 'alsoHere', { l: Api.link(d.server.t) }) : '');
+    // [M2.14-2] o código Pix copia e cola NÃO vai no texto: o WhatsApp do celular o transforma num cartão de Pix que o
+    // WhatsApp do computador não mostra ("veja no celular"). Vai o link (QR, código para copiar e "Como pagar"). Sem link: código + aviso.
+    var K = DT(docLang(d), d), link = d.server && !d.canceled ? Api.link(d.server.t) : null, txt;
+    if (link) txt = msgT(d, what === 'deposit' ? 'depositLink' : 'restLink', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n' + link;
+    else txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + PdfDoc.pixPayload(p, amount) + '\n\n' + K.msg.pcNote;
     window.open(waLink(d.client.phone, txt), '_blank');
     toast('ok', t('t_charge', { c: d.client.nick, v: brl(amount) }));
   }
