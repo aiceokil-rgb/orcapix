@@ -408,4 +408,6 @@ a.chip-s{display:inline-flex;align-items:center;text-decoration:none;color:inher
 .prof .pi{display:inline-flex;vertical-align:-5px;margin-right:8px;color:var(--teal)}
 .prof-row .pi{display:inline-flex;color:var(--teal);margin-right:8px;flex:none}
 .prof{display:inline-flex;align-items:center}
-.pop-chips>*{min-width:0}.pop-chip span:last-child{min-width:0;overflow-wrap:anywhere}
+.pop-chips>*{min-width:0}.pop-chip span:last-child{min-width:0;overflow-wrap:break-word;hyphens:auto}
+.pop-chip span:last-child{word-break:keep-all}
+.pop-chip{flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:10px 8px;font-size:14px;line-height:1.25}
