@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.0.15';
+  var VERSION = '1.1.0';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -88,7 +88,7 @@
     return '';
   }
   /** [M2.12-7] contagem (GA, só o id da profissão — nada pessoal) */
-  function gaEv(name, prof) { try { if (window.gtag) window.gtag('event', name, { prof: prof || '' }); } catch (e) { /* sem GA */ } }
+  function gaEv(name, prof, extra) { try { if (window.gtag) window.gtag('event', name, Object.assign({ prof: prof || '' }, extra || {})); } catch (e) { /* sem GA */ } } // [M2.15] + {step} (sem dados pessoais)
   function setv(k, v) { S.set[k] = v; return DB.put('kv', v, k); }
   function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; return DB.put('docs', d); }
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
@@ -120,24 +120,7 @@
   function totals(d) { return Calc.docTotals(payload(d)); }
 
   /** estado do documento para filtros e cores (SPEC §3.2 fluxo) */
-  function status(d) {
-    var r = d.remote || {};
-    if (d.canceled || r.canceled) return 'canceled';
-    // [M2.9-7] antes: todo "recibo" contava como pago — um Recibo rápido enviado e só aceito pelo cliente já aparecia "Pago".
-    // Agora: recibo = dinheiro que JÁ entrou (o profissional escolheu "Sim, já recebi"); cobrança só vira paga quando ele confirma.
-    if (d.kind === 'cob') return d.paidAll ? 'paid' : !d.sentAt ? 'draft' : (r.lastPago ? 'claimed' : 'to_receive');
-    if (d.paidAll || d.kind === 'rec') return 'paid';
-    if (d.kind === 'os') return d.os && d.os.doneAt ? 'done' : 'working';
-    if (r.contractDone || r.noContract) return d.paidDeposit ? 'working' : 'deposit'; // [M2.8-3] "Pular contrato" = direto ao sinal
-    if (r.schedule && r.schedule.early && d.kind === 'orc') return 'sign'; // [M2.13-A] contrato junto: já é a vez das assinaturas
-    if (r.schedAns && r.schedAns.ok) return 'sign';
-    if (r.schedule) return 'scheduling';
-    if (r.lastReply && r.lastReply.type === 'aceito' && r.lastReply.ver === r.v) return 'accepted';
-    if (r.lastReply && r.lastReply.ver === r.v) return 'replied';
-    if (d.viewedV && d.server && d.viewedV === d.server.v) return 'viewed';
-    if (d.sentAt) return 'sent';
-    return 'draft';
-  }
+  function status(d) { return Steps.status(d); } // [M2.15] mesmo código, agora em steps.js (o próximo passo usa ele)
   var STATUS_COLOR = { draft: '#6B736E', sent: '#1D4ED8', viewed: '#1D4ED8', replied: '#1D4ED8', done: '#0E6B3E', accepted: '#0E6B3E', scheduling: '#0E6B3E', sign: '#0E6B3E', deposit: '#B45309', working: '#0E6B3E', paid: '#0E6B3E', canceled: '#6B736E', to_receive: '#B45309', claimed: '#B45309' };
   var FILTERS = { all: null, sent: ['sent', 'viewed', 'replied'], approved: ['accepted', 'scheduling', 'sign', 'working'], receivable: ['deposit', 'working', 'to_receive', 'claimed'], paid: ['paid'] };
 
@@ -159,40 +142,6 @@
   // [M2.8-3] recibo sem orçamento/contrato: um toque no Início e em Documentos
   var ICON_LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   var ICON_REC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
-  function vHome() {
-    if (!S.set.prof) return vOnboard();
-    var now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    var month = S.docs.filter(function (d) { return (d.sentAt || d.createdAt) >= m0 && d.kind !== 'rec'; });
-    var sent = month.filter(function (d) { return d.sentAt; });
-    var appr = sent.filter(function (d) { return ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'].indexOf(status(d)) >= 0; });
-    var recv = 0, toRecv = 0, toRecvN = 0;
-    S.docs.forEach(function (d) {
-      if (d.kind === 'rec') return;
-      var st = status(d), tt = totals(d);
-      if (d.paidAll && (d.paidAt || 0) >= m0) recv += tt.total;
-      else if (d.paidDeposit && (d.paidDepositAt || 0) >= m0) recv += tt.deposit;
-      if (['accepted', 'scheduling', 'sign', 'deposit', 'working', 'to_receive', 'claimed'].indexOf(st) >= 0) { toRecv += tt.total - (d.paidDeposit ? tt.deposit : 0); toRecvN++; }
-    });
-    var att = attention();
-    var monthName = now.toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang === 'pt' ? 'pt-BR' : lang, { month: 'long' });
-    var b = biz();
-    app.innerHTML =
-      '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(b.name || t('tagline')) + '</span></div></div>' +
-      '<div class="top-r"><a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
-      '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</a></div></header>' +
-      '<main class="scroll">' + pushCard() + draftBar() +
-      '<section class="card big"><div class="row-b"><span class="mut">' + esc(t('to_receive')) + ' · ' + esc(monthName) + '</span><span class="mut sm">' + esc(t('n_docs', { n: toRecvN })) + '</span></div>' +
-      '<span class="huge">' + brl(toRecv) + '</span>' +
-      '<div class="stats"><div><span>' + esc(t('st_sent')) + '</span><b>' + sent.length + '</b></div><div><span>' + esc(t('st_approved')) + '</span><b>' + appr.length + (sent.length ? ' <i>' + Math.round(appr.length * 100 / sent.length) + '%</i>' : '') + '</b></div><div><span>' + esc(t('st_received')) + '</span><b>' + brl(recv).replace(',00', '') + '</b></div></div></section>' +
-      '<section class="card"><h2>' + esc(t('attention')) + '</h2>' + (att.length ? att.map(function (a) {
-        return '<div class="att"><i style="background:' + a.color + '"></i><div class="att-t"><b>' + esc(a.title) + '</b><span>' + esc(a.sub) + '</span></div><a class="pill ' + (a.cls || '') + '" href="' + a.href + '">' + (a.wa ? ICON.wa : '') + esc(a.btn) + '</a></div>';
-      }).join('') : '<p class="empty">' + esc(S.docs.length ? t('att_empty') : t('att_first')) + '</p>') + '</section>' +
-      installTip() +
-      '</main>' +
-      '<div class="fabs"><button type="button" class="fab-s" data-act="quickRec">' + ICON_REC + esc(t('quick_rec')) + '</button>' +
-      (profsOf().length > 1 ? '<button type="button" class="fab" data-act="newq">' + ICON.plus + esc(t('new_quote')) + '</button>' : '<a class="fab" href="#/novo">' + ICON.plus + esc(t('new_quote')) + '</a>') + '</div>' +
-      adSlot() + nav('home');
-  }
   function attention() {
     var out = [];
     S.docs.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).forEach(function (d) {
@@ -266,12 +215,16 @@
     var defItems = p.items.filter(function (i) { return !i.material && !used[i.id] && myIds.indexOf(i.id) < 0; }).slice(0, 6);
     var chip = function (i) { var pr = (S.set.prices || {})[i.id]; return '<button type="button" class="chip-add" data-add="' + i.id + '">+ ' + esc(nm(i) || i.name) + (pr ? ' <small>' + money(pr) + '</small>' : '') + '</button>'; };
     var isEdit = !!getDoc(d.id) && !d.isNew, sentV = d.server ? d.server.v : 0;
+    var depRow = d.kind !== 'orc' ? '' : '<div class="r"><span>' + esc(t('deposit')) + ' <small>(' + esc(t('max10')) + ')</small></span><span class="dchips">' + Calc.chipsFor(d.prof).map(function (pc) {
+      var amt = Calc.webDeposit(Calc.compute({ lines: payload(d).lines, discountType: d.discountType, discount: d.discount }), pc, d.prof);
+      return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
+    }).join('') + '</span></div>';
     app.innerHTML =
       '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
       (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
       (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>') +
-      '<main class="scroll pad-b">' +
+      '<main class="scroll pad-b">' + guideBar() +
       (d.kind !== 'orc' ? '<p class="kind-why">' + esc(t(d.kind === 'os' ? 'os_why' : d.kind === 'cob' ? 'cob_why' : 'rec_why')) + '</p>' : '') +
       (d.isNew && (d.client.nick || d.lines.length) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
       '<section class="card client" data-act="client">' + (d.client.nick
@@ -282,25 +235,25 @@
       d.lines.filter(function (l) { return !l.material; }).map(lineRow).join('') +
       (d.lines.length && !S.set.itemHintDone ? '<p class="item-hint">' + esc(t('item_hint')) + '</p>' : '') +
       '<button type="button" class="add-big" data-act="allitems">+ ' + esc(t('add_item_big')) + '</button></section>' +
+      (d.kind === 'orc' && d.prof === 'criador' ? '<section class="card rows">' + depRow + '</section>' : '') + // [M2.15-6] criador: só o sinal fica fora
+      '<details class="opts"' + (S.set.optsOpen ? ' open' : '') + '><summary><b>' + esc(t('opts')) + '</b><small>' + esc(t('opts_sub')) + '</small></summary>' +
       '<section class="card rows">' +
       '<div class="r" data-act="discount"><span>' + esc(t('discount')) + '</span><b class="' + (d.discount ? '' : 'teal') + '">' + (d.discount ? '- ' + brl(tt.discount) + (d.discountType === 'percent' ? ' (' + String(d.discount).replace('.', ',') + '%)' : '') : esc(t('add'))) + '</b></div>' +
       (d.kind === 'orc' ? '<div class="r" data-act="valid"><span>' + esc(t('validity')) + '</span><b>' + esc(t('n_days', { n: d.validDays })) + '</b></div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="r col" data-act="materials"><div class="row-b"><span>' + esc(t('materials_before')) + '</span><b class="teal">' + (tt.materials ? brl(tt.materials) : esc(t('add'))) + '</b></div>' +
       d.lines.filter(function (l) { return l.material; }).map(lineRow).join('') + '</div>') +
-      (d.kind === 'orc' ? '<div class="r"><span>' + esc(t('deposit')) + ' <small>(' + esc(t('max10')) + ')</small></span><span class="dchips">' + Calc.chipsFor(d.prof).map(function (pc) {
-        var amt = Calc.webDeposit(Calc.compute({ lines: payload(d).lines, discountType: d.discountType, discount: d.discount }), pc, d.prof);
-        return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
-      }).join('') + '</span></div>' : '') +
+      (d.kind === 'orc' && d.prof !== 'criador' ? depRow : '') +
       '<div class="r" data-act="notes"><span>' + esc(t('notes')) + '</span><b class="' + (d.notes ? 'trunc' : 'teal') + '">' + esc(d.notes || t('add')) + '</b></div>' +
       '<div class="r" data-act="coupon"><span>' + esc(t('coupon')) + '</span><b class="' + (d.coupon ? '' : 'teal') + '">' + (d.coupon ? esc(d.coupon.code) + ' · −' + brl(tt.coupon) : esc(t('add'))) + '</b></div>' +
       '<div class="r" data-act="addPix"><span>' + esc(t('pix_key')) + '</span><b class="' + (biz().pix ? 'trunc' : 'teal') + '">' + esc(biz().pix ? t('kt_' + biz().pix.type) + ' · ' + Pix.display(biz().pix) : t('add_pix')) + '</b></div>' +
-      '</section>' +
+      '</section></details>' +
       kindCard(d) +
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
       '<button type="button" class="pill gray tb" data-act="toPdf"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + esc(t('preview_txt')) + '</button>' +
-      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + esc(sentV ? t('send_version', { v: sentV + 1 }) : t('send_short')) + '</button></footer>';
+      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + esc(!d.client.nick ? t('ed_send_nocli') : sentV ? t('ed_send_v', { v: sentV + 1, c: d.client.nick }) : t('ed_send', { c: d.client.nick })) + '</button></footer>';
+    var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
   }
   function lineRow(l) {
     var i = E.lines.indexOf(l);
@@ -384,13 +337,13 @@
     list.forEach(function (d) { var g = d.updatedAt >= today ? 'today' : d.updatedAt >= week ? 'week' : 'older'; (groups[g] = groups[g] || []).push(d); });
     app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_docs')) + '</h1><span class="grow"></span><button type="button" class="pill gray sm-p" data-act="quickRec">' + ICON_REC + esc(t('quick_rec')) + '</button>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
       '<div class="fchips" role="group">' + Object.keys(FILTERS).map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="' + (docFilter === k) + '">' + esc(t('f_' + k)) + '</button>'; }).join('') + '</div></header>' +
-      '<main class="scroll">' + (list.length ? ['today', 'week', 'older'].filter(function (g) { return groups[g]; }).map(function (g) {
+      '<main class="scroll">' + (S.docs.some(isPractice) ? '<button type="button" class="link red prac-clear" data-act="pracClear">' + esc(t('prac_clear')) + '</button>' : '') + (list.length ? ['today', 'week', 'older'].filter(function (g) { return groups[g]; }).map(function (g) {
         return '<span class="grp">' + esc(t('g_' + g)) + '</span>' + groups[g].map(docItem).join('');
       }).join('') : '<p class="empty">' + esc(S.docs.length ? t('no_match') : t('no_docs')) + '</p>') + '</main>' + adSlot() + nav('docs');
   }
   function docItem(d) {
     var st = status(d), tt = totals(d), p = profOf(d.prof);
-    return '<div class="doc-w"><a class="doc" data-did="' + d.id + '" href="#/d/' + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <i class="dot"></i>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
+    return '<div class="doc-w"><a class="doc" data-did="' + d.id + '" href="#/d/' + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <i class="dot"></i>' : '') + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
       '<div class="r"><b>' + brl(tt.total) + '</b><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span></div></a>' +
       (d.lines.length && d.client.nick && st !== 'canceled' ? '<button type="button" class="wa-b" data-wadoc="' + d.id + '" aria-label="' + esc(t('send_wa')) + '">' + ICON.wa + '</button>' : '') + '</div>';
   }
@@ -531,7 +484,7 @@
 
   // ---------- folhas (bottom sheets) ----------
   function sheet(html, onOpen) {
-    closeSheet();
+    closeSheet(); if (typeof guideOff === 'function') guideOff();
     var w = document.createElement('div'); w.className = 'sheet-w'; w.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
     w.addEventListener('click', function (e) { if (e.target === w) closeSheet(); });
     document.body.appendChild(w);
@@ -540,7 +493,7 @@
     var f = w.querySelector('input:not([type=file]),textarea'); if (f && !f.dataset.nofocus) setTimeout(function () { f.focus(); }, 120);
     return w.firstChild;
   }
-  function closeSheet() { $$('.sheet-w').forEach(function (x) { x.remove(); }); }
+  function closeSheet() { $$('.sheet-w:not(.gd-w)').forEach(function (x) { x.remove(); }); } // [M2.15] o balão do guia não é folha
   /** [M2.8-1] confirmação na própria tela (o "voltar" do celular = Cancelar), no lugar do confirm() do navegador */
   function ask(msg, okLabel, danger) {
     return new Promise(function (res) {
@@ -861,7 +814,7 @@
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
       else if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
-      if (first) { countCouponUse(d); gaEv('doc_sent', d.prof); }
+      if (first) { countCouponUse(d); if (!isPractice(d)) gaEv('doc_sent', d.prof); }
       return saveDoc(d).then(function () {
         if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushCard) setv('pushCard', 'show'); // [M2.8-5] cartão "Quer ser avisado…?"
         route();
@@ -930,6 +883,7 @@
           d.lastEventAt = Math.max(d.lastEventAt || 0, e.at);
           if (e.type === 'view') d.viewedV = Math.max(d.viewedV || 0, e.ver);
           if (((e.type === 'reply' && e.data && e.data.type === 'aceito') || (e.type === 'sign' && e.data && e.data.role === 'client' && e.data.early)) && !d.gaApproved) { d.gaApproved = true; gaEv('doc_approved', d.prof); } // [M2.13-A] assinar o contrato junto = aprovar
+          if (d.practice && !d.gaPracDone && (e.type === 'reply' || e.type === 'sign')) { d.gaPracDone = true; gaEv('practice_finish', d.prof); }
           if (OrcaEv.isNews(e)) { if (e.type !== 'view') d.unread = true; if (inboxAdd(d, e)) news.push({ d: d, e: e }); }
         });
         saveDoc(d);
@@ -1645,12 +1599,13 @@
       settings: [
         { icon: ' ', label: L5('m_business'), sub: biz().name ? { pt: biz().name, es: biz().name, en: biz().name, ko: biz().name, zh: biz().name } : L5('m_business_sub'), onClick: function () { go('#/negocio'); } },
         { icon: ' ', label: L5('m_lang'), sub: { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }, onClick: langSheet },
-        { icon: ' ', label: L5('m_apps'), sub: L5('m_apps_sub'), onClick: function () { DuriupKit.openApps(); } }
+        { icon: ' ', label: L5('m_apps'), sub: L5('m_apps_sub'), onClick: function () { DuriupKit.openApps(); } },
+        { icon: ' ', label: L5('m_guide'), sub: L5('m_guide_sub'), onClick: guideReset }
       ],
       version: VERSION, privacyUrl: 'privacidade/', toast: function (m) { toast(m); }
     });
     // [M2.14-1] o kit escreve o ícone como texto; aqui só trocamos o lugar do ícone das 3 linhas do OrçaPix por SVG (kit original igual)
-    ['_biz', '_lang', '_apps'].forEach(function (k, i) { var ic = document.querySelector('#dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic) ic.innerHTML = svgIc(PROF_PATH[k], 24); });
+    ['_biz', '_lang', '_apps', '_guide'].forEach(function (k, i) { var ic = document.querySelector('#dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic) ic.innerHTML = svgIc(PROF_PATH[k], 24); });
   }
 
   // ======================= M2.5 (1128) =======================
@@ -1658,7 +1613,7 @@
   // posição da rolagem volta junto. O app abre sempre com Início embaixo na pilha, então sair só acontece no Início.
   var navProg = false, navStack = [], scrollMem = {};
   function curHash() { return location.hash || '#/'; }
-  function sheetOpen() { return document.querySelector('.sheet-w') || kitOv(); }
+  function sheetOpen() { return document.querySelector('.sheet-w:not(.gd-w)') || kitOv(); }
   // [M2.10-2] janelas do kit (.dk-ov) são do kit 1.3.0: ele fecha com o voltar e cuida do próprio passo no histórico.
   // O app não as remove à mão (o kit ficaria achando que ainda estão abertas).
   function closeAnySheet() { closeSheet(); }
@@ -1786,29 +1741,6 @@
   }
 
   // [M2.5-6] detalhe do documento: resumo + ações grandes
-  function vDetail(id) {
-    var d = getDoc(id); if (!d) return go('#/docs');
-    var st = status(d), tt = totals(d), r = d.remote || {}, appr = d.kind === 'orc' && ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'].indexOf(st) >= 0;
-    var hist = (d.history || []).slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 6);
-    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
-      '<section class="card det-top"><div class="row-b"><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span><span class="mut sm">' + ddmm(d.createdAt) + '/' + new Date(d.createdAt).getFullYear() + '</span></div>' +
-      '<div class="row-b"><div class="det-cli"><b>' + esc(d.client.nick || '—') + '</b><span class="mut sm">' + esc(Inp.phoneText(d.client.phone || '') || '') + '</span></div><b class="big-n">' + brl(tt.total) + '</b></div>' +
-      (d.kind === 'orc' && d.validDays ? '<span class="mut sm">' + esc(t('validity')) + ': ' + esc(t('n_days', { n: d.validDays })) + '</span>' : '') + '</section>' +
-      '<section class="card"><h2>' + esc(t('d_items')) + '</h2>' + d.lines.slice(0, 6).map(function (l) { return '<div class="row-b sm-row"><span>' + esc(PdfDoc.lineName(l, lang)) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + '</span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>'; }).join('') +
-      (d.lines.length > 6 ? '<span class="mut sm">+' + (d.lines.length - 6) + '</span>' : '') + (!d.lines.length ? '<span class="mut sm">—</span>' : '') + '</section>' +
-      (hist.length ? '<section class="card hist"><h2>' + esc(t('d_history')) + '</h2>' + hist.map(function (e) { return '<div><i style="background:' + (e.type === 'reply' || e.type === 'sign' ? '#1D4ED8' : '#0F766E') + '"></i><span>' + esc(histText(e)) + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>'; }).join('') +
-        (d.sentAt ? '<a class="link" href="#/r/' + d.id + '">' + esc(t('d_responses')) + ' ›</a>' : '') + '</section>' : '') +
-      contractFull(d) +
-      '<section class="det-acts">' +
-      '<button type="button" class="btn big-b" data-dact="edit">' + esc(d.server ? t('d_edit_v', { v: (d.server.v || 1) + 1 }) : t('d_edit')) + '</button>' +
-      (d.lines.length && d.client.nick ? '<button type="button" class="btn wa big-b" data-dact="send">' + ICON.wa + esc(d.sentAt ? t('send_again') : t('send_wa')) + '</button>' : '') +
-      (d.kind === 'orc' && d.server && d.sentAt && !d.canceled && !r.canceled && !r.schedule && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ctsend">' + esc(t('ct_send_btn')) + '</button>' : '') +
-      (d.kind === 'orc' && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ct">' + esc(t('ct_edit_doc')) + ' <small class="mut">· ' + esc(t('ct_k_' + ctKind(d))) + '</small></button>' : '') +
-      '<button type="button" class="btn ghost big-b" data-dact="pdf">' + esc(t('d_view_pdf')) + '</button>' +
-      (appr ? '<div class="row"><button type="button" class="btn ghost grow" data-dact="os">' + esc(t('make_os')) + '</button><button type="button" class="btn ghost grow" data-dact="rec">' + esc(t('make_rec')) + '</button></div>' : '') +
-      '<button type="button" class="btn ghost big-b" data-dact="dup">' + esc(t('duplicate')) + '</button>' +
-      '<button type="button" class="btn danger big-b" data-dact="del">' + esc(t('d_delete')) + '</button></section></main>';
-  }
   function docAction(d, k) {
     if (!d) return;
     if (k === 'edit') { E = copy(d); return go('#/editar/' + d.id); }
@@ -1862,7 +1794,7 @@
   // ======================= M2.7 (1129) =======================
   var APPROVED = ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'];
   // [M2.14-1] ícones de profissão em traço (24×24, traço 2, pontas redondas) — antes eram emoji (cada aparelho desenha diferente)
-  var PROF_PATH = { eletricista: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', encanador: '<path d="M3 8h9a4 4 0 0 1 4 4v2"/><path d="M3 5v6"/><path d="M8 8V5h3"/><path d="M16 18v.5M14 21v.5M18 21v.5"/>', pintor: '<rect x="3" y="3" width="14" height="6" rx="1.5"/><path d="M17 6h3v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/>', pedreiro: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>', ar_condicionado: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>', eletrodomesticos: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>', celular: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="m10 7 3 3-2 2 3 3"/>', jardinagem: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 15c0-3-2-5-6-5 0 4 2 5 6 5z"/>', limpeza: '<path d="M9 8h5l2 4v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-8z"/><path d="M10 8V5h4v3M14 5h3l2 2"/>', mudanca: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', cabeleireiro: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/>', manicure: '<rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V7h4v3M11 7V3h2v4"/>', cilios: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', bolos_doces: '<path d="M4 21h16v-8H4z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0"/><path d="M12 13V9M12 6v.5"/>', marmitas: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/>', fotografia: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', eventos: '<path d="M12 2a5 5 0 0 1 5 5c0 3.5-3 7-5 7s-5-3.5-5-7a5 5 0 0 1 5-5z"/><path d="m11 16 1-2 1 2zM12 16c0 2-2 3-1 6"/>', aulas: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>', design: '<path d="m12 19 7-7 3 3-7 7z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="m2 2 7.6 7.6"/><circle cx="11" cy="11" r="2"/>', criador: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M11 18.5h2"/>', '_': '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/>', '_biz': '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9M10 20v-5h4v5"/>', '_lang': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', '_apps': '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>' };
+  var PROF_PATH = { '_guide': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>', eletricista: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', encanador: '<path d="M3 8h9a4 4 0 0 1 4 4v2"/><path d="M3 5v6"/><path d="M8 8V5h3"/><path d="M16 18v.5M14 21v.5M18 21v.5"/>', pintor: '<rect x="3" y="3" width="14" height="6" rx="1.5"/><path d="M17 6h3v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/>', pedreiro: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>', ar_condicionado: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>', eletrodomesticos: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>', celular: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="m10 7 3 3-2 2 3 3"/>', jardinagem: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 15c0-3-2-5-6-5 0 4 2 5 6 5z"/>', limpeza: '<path d="M9 8h5l2 4v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-8z"/><path d="M10 8V5h4v3M14 5h3l2 2"/>', mudanca: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', cabeleireiro: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/>', manicure: '<rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V7h4v3M11 7V3h2v4"/>', cilios: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', bolos_doces: '<path d="M4 21h16v-8H4z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0"/><path d="M12 13V9M12 6v.5"/>', marmitas: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/>', fotografia: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', eventos: '<path d="M12 2a5 5 0 0 1 5 5c0 3.5-3 7-5 7s-5-3.5-5-7a5 5 0 0 1 5-5z"/><path d="m11 16 1-2 1 2zM12 16c0 2-2 3-1 6"/>', aulas: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>', design: '<path d="m12 19 7-7 3 3-7 7z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="m2 2 7.6 7.6"/><circle cx="11" cy="11" r="2"/>', criador: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M11 18.5h2"/>', '_': '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/>', '_biz': '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9M10 20v-5h4v5"/>', '_lang': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', '_apps': '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>' };
   function svgIc(d, sz) { return '<svg class="pi-svg" width="' + (sz || 22) + '" height="' + (sz || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   function profIcon(id) { return svgIc(PROF_PATH[id] || PROF_PATH._); }
 
@@ -2324,6 +2256,211 @@
     });
   }
 
+
+  // ======================= M2.15 (1204) "fácil de usar" v2 =======================
+  // Uma regra em todas as telas: UM botão grande com o próximo passo (verbo + quem). Na vez do cliente, só "Agora é a vez de…"
+  // + "Lembrar de novo". Quem decide o passo é Steps.nextStep (steps.js) — Início, detalhe e avisos usam o mesmo.
+  function ns(d) { return Steps.nextStep(d, totals(d)); }
+  function nsT(k, v) {
+    if (!k) return '';
+    var o = {}; Object.keys(v || {}).forEach(function (x) { o[x] = x === 'v' ? brl(v[x]) : x === 'r' ? t('r_' + v[x]) : v[x]; });
+    return t(k, o);
+  }
+  /** cartão "Agora é sua vez / a vez do cliente": título, 2 linhas, um botão grande e (se houver) uma alternativa pequena */
+  function nowCard(d, x, opt) {
+    var n = x.now, me = n.who === 'me', cls = me ? 'me' : n.who === 'client' ? 'cli' : 'end';
+    var tipK = me && { resp: 'reply', deal: 'deal', depositPaid: 'dep' }[n.act];
+    var tip = opt && opt.tips && tipK && !(S.set.tips || {})[tipK] ? '<div class="ns-tip"><span>' + esc(t('tip_' + tipK)) + '</span><button type="button" class="link" data-tipok="' + tipK + '">' + esc(t('tip_ok')) + '</button></div>' : '';
+    return '<section class="ns-card ' + cls + '"><span class="ns-k">' + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : 'ns_end')) + '</span>' +
+      '<h2>' + esc(nsT(n.title, n.v)) + '</h2>' + (n.body ? '<p>' + esc(nsT(n.body, n.v)) + '</p>' : '') + tip +
+      (n.btn ? '<button type="button" class="btn big-b ns-go" data-ns="' + n.act + '" data-nid="' + d.id + '">' + esc(nsT(n.btn, n.v)) + '</button>' : '') +
+      (n.alt ? '<button type="button" class="' + (n.btn ? 'link ns-alt' : 'pill gray ns-alt') + '" data-ns="' + n.altAct + '" data-nid="' + d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</section>';
+  }
+  /** botão grande → a função que já existia para isso (nada novo por trás) */
+  function nsAct(d, act) {
+    if (!d || !act) return;
+    gaEv('step_action', d.prof, { step: ns(d).now.k });
+    if (act === 'send') return send(d);
+    if (act === 'edit') { E = copy(d); return go('#/editar/' + d.id); }
+    if (act === 'resp') return go('#/r/' + d.id);
+    if (act === 'deal') return ctSendSheet(d);
+    if (act === 'skip') return skipContract(d);
+    if (act === 'sign') return S.set.ownerSig ? ownerSign(d, true) : go('#/r/' + d.id);
+    if (act === 'remindSign') return remindSign(d);
+    if (act === 'nudge') { if (!d.server) return send(d); window.open(waLink(d.client.phone, message(d, Api.link(d.server.t))), '_blank'); return toast('ok', t('t_wa_ready')); }
+    if (act === 'chargeDeposit') return charge(d, 'deposit');
+    if (act === 'chargeRest') return charge(d, 'rest');
+    if (act === 'depositPaid') return confirmPaid(d, 'deposit');
+    if (act === 'allPaid' || act === 'cobPaid') return confirmPaid(d, 'all');
+    if (act === 'cobRemind') { window.open(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t)), '_blank'); return toast('ok', t('t_wa_ready')); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ns]'); if (b) { e.preventDefault(); return nsAct(getDoc(b.dataset.nid), b.dataset.ns); }
+    var k = e.target.closest('[data-tipok]'); if (k) { var tp = Object.assign({}, S.set.tips); tp[k.dataset.tipok] = 1; setv('tips', tp); var c = k.closest('.ns-tip'); if (c) c.remove(); }
+  });
+  var NS_PRI = { cobPaid: 1, depositPaid: 1, allPaid: 1, resp: 2, sign: 3, deal: 4, chargeRest: 5, send: 6, edit: 7 };
+  function isPractice(d) { return !!d.practice; }
+
+  // ---- Início = "Agora" ----
+  function vHome() {
+    if (!S.set.prof) return vOnboard();
+    var b = biz(), now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    var real = S.docs.filter(function (d) { return !isPractice(d); });
+    var month = real.filter(function (d) { return (d.sentAt || d.createdAt) >= m0 && d.kind !== 'rec'; }), sent = month.filter(function (d) { return d.sentAt; });
+    var appr = sent.filter(function (d) { return ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'].indexOf(status(d)) >= 0; });
+    var recv = 0, toRecv = 0, toRecvN = 0;
+    real.forEach(function (d) {
+      if (d.kind === 'rec') return;
+      var st = status(d), tt = totals(d);
+      if (d.paidAll && (d.paidAt || 0) >= m0) recv += tt.total; else if (d.paidDeposit && (d.paidDepositAt || 0) >= m0) recv += tt.deposit;
+      if (['accepted', 'scheduling', 'sign', 'deposit', 'working', 'to_receive', 'claimed'].indexOf(st) >= 0) { toRecv += tt.total - (d.paidDeposit ? tt.deposit : 0); toRecvN++; }
+    });
+    var mine = [], wait = [];
+    S.docs.forEach(function (d) {
+      if (d.isNew || d.gone) return; // rascunho pela metade: cartão próprio em cima
+      var x = ns(d); if (x.now.who === 'me') mine.push({ d: d, x: x }); else if (x.now.who === 'client') wait.push({ d: d, x: x });
+    });
+    mine.sort(function (a, c) { return (NS_PRI[a.x.now.act] || 9) - (NS_PRI[c.x.now.act] || 9) || (c.d.updatedAt || 0) - (a.d.updatedAt || 0); });
+    wait.sort(function (a, c) { return (c.d.updatedAt || 0) - (a.d.updatedAt || 0); });
+    var dr = S.docs.filter(function (d) { return d.isNew && (d.client.nick || d.lines.length); }).sort(function (a, c) { return (c.updatedAt || 0) - (a.updatedAt || 0); })[0];
+    var nMine = mine.length + (dr ? 1 : 0);
+    var head = function (d) { return '<div class="row-b hm-h"><b>' + esc(d.client.nick || '—') + ' · ' + brl(totals(d).total) + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span class="mut sm">' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(ago(d.updatedAt || d.createdAt)) + '</span></div>'; };
+    var newBtn = profsOf().length > 1 ? '<button type="button" class="fab hm-new" data-act="newq">' + ICON.plus + esc(t('hm_new')) + '</button>' : '<a class="fab hm-new" href="#/novo">' + ICON.plus + esc(t('hm_new')) + '</a>';
+    app.innerHTML =
+      '<header class="top"><div class="brand hm-brand"><span class="logo">O</span><div><span>' + esc(t('hm_hello', { b: b.name || 'OrçaPix' })) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
+      '<div class="top-r"><a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
+      '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</a></div></header>' +
+      '<main class="scroll hm">' + pushCard() +
+      (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
+      (dr ? '<article class="hm-card me draft-bar" data-dr="' + dr.id + '"><div class="row-b hm-h"><b>' + esc(t('hm_draft_t')) + '</b><span class="mut sm">nº ' + esc(dr.num) + '</span></div><p>' + esc(t('hm_draft_b', { c: dr.client.nick || t('hm_draft_nocli'), n: dr.lines.length })) + '</p><a class="btn big-b" href="#/editar/' + dr.id + '">' + esc(t('hm_draft_btn')) + '</a></article>' : '') +
+      mine.map(function (m) { return '<article class="hm-card me" data-hd="' + m.d.id + '">' + head(m.d) + nowCard(m.d, m.x) + '</article>'; }).join('') +
+      (wait.length ? '<span class="hm-sec">' + esc(t('hm_wait', { n: wait.length })) + '</span>' + wait.map(function (m) {
+        var n = m.x.now;
+        return '<article class="hm-row"><span class="hm-clock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>' +
+          '<a class="hm-row-t" href="#/d/' + m.d.id + '"><b>' + esc(m.d.client.nick) + ' · ' + brl(totals(m.d).total) + (isPractice(m.d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(nsT(n.body, n.v)) + '</span></a>' +
+          (n.alt ? '<button type="button" class="pill gray" data-ns="' + n.altAct + '" data-nid="' + m.d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</article>';
+      }).join('') : '') +
+      (!nMine && !wait.length ? '<p class="hm-empty">' + esc(t('hm_empty')) + '</p>' : '') +
+      '<div class="hm-acts">' + newBtn + '<button type="button" class="fab-s" data-act="quickRec">' + ICON_REC + esc(t('quick_rec')) + '</button></div>' +
+      '<details class="card hm-sum"><summary>' + esc(t('hm_summary', { v: brl(toRecv) })) + '</summary>' +
+      '<div class="stats"><div><span>' + esc(t('st_sent')) + '</span><b>' + sent.length + '</b></div><div><span>' + esc(t('st_approved')) + '</span><b>' + appr.length + (sent.length ? ' <i>' + Math.round(appr.length * 100 / sent.length) + '%</i>' : '') + '</b></div><div><span>' + esc(t('st_received')) + '</span><b>' + brl(recv) + '</b></div></div>' +
+      '<span class="mut sm">' + esc(t('n_docs', { n: toRecvN })) + '</span></details>' +
+      installTip() + '</main>' + adSlot() + nav('home');
+    var drc = $('.hm-card[data-dr]'); if (drc) drc.addEventListener('click', function (e) { if (!e.target.closest('a,button')) go('#/editar/' + drc.dataset.dr); }); // cartão inteiro = continuar
+    $$('.hm-card[data-hd] .ns-card').forEach(function (c) { c.addEventListener('click', function (e) { if (!e.target.closest('button,a')) go('#/d/' + c.closest('[data-hd]').dataset.hd); }); });
+  }
+
+  // ---- Documento = barra de passos + o próximo passo ----
+  function vDetail(id) {
+    var d = getDoc(id); if (!d) return go('#/docs');
+    var st = status(d), tt = totals(d), r = d.remote || {}, x = ns(d), p = profOf(d.prof);
+    var appr = d.kind === 'orc' && ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'].indexOf(st) >= 0;
+    if (d.gaStep !== x.now.k) { d.gaStep = x.now.k; DB.put('docs', d); gaEv('step_view', d.prof, { step: x.now.k }); } // updatedAt 그대로(열어 보기만 해도 목록 맨 위로 가지 않게)
+    var amt = { dep: tt.deposit, rest: d.paidDeposit ? tt.balance : tt.total, cob_ok: tt.total };
+    var hist = (d.history || []).slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 8);
+    var steps = x.steps.map(function (s, i) {
+      var lab = esc(t('sl_' + s.k)) + (amt[s.k] && s.s !== 'done' ? ' · ' + brl(amt[s.k]) : '');
+      if (s.s === 'done') return '<li class="vs done"><span class="vs-n">' + ICON_OK + '</span><a class="vs-t" href="#/r/' + d.id + '">' + lab + '</a></li>';
+      if (s.s === 'now') return '<li class="vs now"><span class="vs-n">' + (i + 1) + '</span>' + nowCard(d, x, { tips: true }) + '</li>';
+      return '<li class="vs todo"><span class="vs-n">' + (i + 1) + '</span><span class="vs-t">' + lab + '</span></li>';
+    }).join('');
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc((d.client.nick || '—') + ' · ' + brl(tt.total)) + '</h1><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + (p ? ' · ' + esc(nm(p)) : '') + (isPractice(d) ? ' · ' + esc(t('prac_tag')) : '') + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
+      (x.steps.length ? '<ol class="vsteps" aria-label="' + esc(t('d_history')) + '">' + steps + '</ol>' : nowCard(d, x, { tips: true })) +
+      '<div class="dt-foot"><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('dt_view', { k: t('k_' + d.kind) })) + '</a></div>' +
+      '<details class="dt-more"' + (S.set.dtMoreOpen ? ' open' : '') + '><summary class="pill gray">' + esc(t('dt_more')) + '</summary>' +
+      '<section class="card det-top"><div class="row-b"><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span><span class="mut sm">' + ddmm(d.createdAt) + '/' + new Date(d.createdAt).getFullYear() + '</span></div>' +
+      (d.kind === 'orc' && d.validDays ? '<span class="mut sm">' + esc(t('validity')) + ': ' + esc(t('n_days', { n: d.validDays })) + '</span>' : '') + '</section>' +
+      '<section class="card"><h2>' + esc(t('d_items')) + '</h2>' + d.lines.slice(0, 8).map(function (l) { return '<div class="row-b sm-row"><span>' + esc(PdfDoc.lineName(l, lang)) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + '</span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>'; }).join('') + (d.lines.length > 8 ? '<span class="mut sm">+' + (d.lines.length - 8) + '</span>' : '') + (!d.lines.length ? '<span class="mut sm">—</span>' : '') + '</section>' +
+      (hist.length ? '<section class="card hist"><h2>' + esc(t('d_history')) + '</h2>' + hist.map(function (e) { return '<div><i style="background:' + (e.type === 'reply' || e.type === 'sign' ? '#1D4ED8' : '#0F766E') + '"></i><span>' + esc(histText(e)) + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>'; }).join('') +
+        (d.sentAt ? '<a class="link" href="#/r/' + d.id + '">' + esc(t('d_responses')) + ' ›</a>' : '') + '</section>' : '') +
+      contractFull(d) +
+      '<section class="det-acts">' +
+      '<button type="button" class="btn ghost big-b" data-dact="edit">' + esc(d.server ? t('d_edit_v', { v: (d.server.v || 1) + 1 }) : t('d_edit')) + '</button>' +
+      (d.lines.length && d.client.nick ? '<button type="button" class="btn ghost wa big-b" data-dact="send">' + ICON.wa + esc(d.sentAt ? t('send_again') : t('send_wa')) + '</button>' : '') +
+      '<button type="button" class="btn ghost big-b" data-dact="pdf">' + esc(t('d_view_pdf')) + '</button>' +
+      (d.kind === 'orc' && d.server && d.sentAt && !d.canceled && !r.canceled && !r.schedule && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ctsend">' + esc(t('ct_send_btn')) + '</button>' : '') +
+      (d.kind === 'orc' && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ct">' + esc(t('ct_edit_doc')) + ' <small class="mut">· ' + esc(t('ct_k_' + ctKind(d))) + '</small></button>' : '') +
+      (appr ? '<div class="row"><button type="button" class="btn ghost grow" data-dact="os">' + esc(t('make_os')) + '</button><button type="button" class="btn ghost grow" data-dact="rec">' + esc(t('make_rec')) + '</button></div>' : '') +
+      '<button type="button" class="btn ghost big-b" data-dact="dup">' + esc(t('duplicate')) + '</button>' +
+      '<button type="button" class="btn danger big-b" data-dact="del">' + esc(t('d_delete')) + '</button></section></details></main>';
+    var dm = $('.dt-more'); if (dm) dm.addEventListener('toggle', function () { setv('dtMoreOpen', dm.open); });
+  }
+  var ICON_OK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+
+  // ---- Guia da primeira proposta: 4 passos, só o botão do passo aceso, balão com "Entendi"/"Pular o guia" ----
+  // O balão é uma camada (.sheet-w.gd-w): o "voltar" do celular fecha só ele (M2.8). closeSheet() comum não mexe nele.
+  var gdEl = null, gdOurs = false;
+  function guideOn() {
+    if (S.set.guideDone || !E || E.kind !== 'orc' || !E.isNew || !/^#\/editar\//.test(curHash())) return false;
+    return !S.docs.some(function (d) { return d.sentAt && !isPractice(d); });
+  }
+  function guideStep() { return !E.client.nick ? 1 : !E.lines.length ? 2 : !(S.set.gdAck || {})[3] ? 3 : 4; }
+  function guideBar() {
+    if (!guideOn()) return '';
+    var n = guideStep(), L = t('gd_steps'); if (!Array.isArray(L)) L = I18N.pt.gd_steps;
+    return '<ol class="gd-bar" aria-label="' + esc(t('gd_of', { n: n })) + '">' + L.map(function (s, i) { return '<li class="' + (i + 1 < n ? 'done' : i + 1 === n ? 'on' : '') + '"><span></span>' + (i + 1) + ' ' + esc(s) + (i + 1 < n ? ' ✓' : '') + '</li>'; }).join('') + '</ol>';
+  }
+  function guideOff() { $$('.gd-hi').forEach(function (x) { x.classList.remove('gd-hi'); }); if (gdEl && gdEl.parentNode) { gdOurs = true; gdEl.remove(); } gdEl = null; }
+  function guideTick() {
+    if (gdEl && !gdEl.parentNode && !gdOurs) { var ak = Object.assign({}, S.set.gdAck); ak[gdEl.dataset.n] = 1; setv('gdAck', ak); } // fechado com "voltar" = visto
+    gdOurs = false;
+    if (!guideOn() || $('.sheet-w:not(.gd-w)')) return guideOff();
+    var n = guideStep(), ack = (S.set.gdAck || {})[n];
+    var tg = $({ 1: '[data-act=client]', 2: '.add-big', 3: '.foot .tot', 4: '[data-act=sendNow]' }[n]);
+    $$('.gd-hi').forEach(function (x) { if (x !== tg) x.classList.remove('gd-hi'); });
+    if (!tg) return guideOff();
+    tg.classList.add('gd-hi');
+    if (ack && n !== 4) { if (gdEl && gdEl.parentNode) { gdOurs = true; gdEl.remove(); gdEl = null; } return; }
+    if (gdEl && gdEl.parentNode && gdEl.dataset.n === String(n)) return gdPlace(tg);
+    if (gdEl && gdEl.parentNode) { gdOurs = true; gdEl.remove(); }
+    var w = document.createElement('div'); w.className = 'sheet-w gd-w'; w.dataset.n = n;
+    w.innerHTML = '<div class="gd-b" role="dialog" aria-live="polite"><span class="gd-of">' + esc(t('gd_of', { n: n })) + '</span><p>' + esc(t('gd_' + n, { c: E.client.nick || '' })) + '</p>' +
+      (n === 4 ? '<button type="button" class="btn ghost gd-prac">' + esc(t('gd_practice')) + '<small>' + esc(t('gd_practice_sub')) + '</small></button>' : '') +
+      '<div class="row-b"><button type="button" class="link gd-skip">' + esc(t('gd_skip')) + '</button><button type="button" class="btn gd-ok">' + esc(t('gd_ok')) + '</button></div>' + (n === 2 ? '<p class="gd-note">' + esc(t('gd_practice_tip')) + '</p>' : '') + '</div>';
+    w.addEventListener('click', function (e) {
+      if (e.target.closest('.gd-ok')) { var ak = Object.assign({}, S.set.gdAck); ak[n] = 1; setv('gdAck', ak).then(function () { if (n === 3) vEdit(E.id); else guideOff(); if (n === 3) guideTick(); }); }
+      if (e.target.closest('.gd-skip')) { gaEv('guide_skip', E.prof, { step: 'g' + n }); setv('guideDone', true).then(function () { guideOff(); if (E) vEdit(E.id); }); }
+      if (e.target.closest('.gd-prac')) practiceStart();
+    });
+    document.body.appendChild(w); gdEl = w;
+    try { tg.scrollIntoView({ block: 'center' }); } catch (e) { tg.scrollIntoView(); }
+    gdPlace(tg);
+  }
+  function gdPlace(tg) {
+    var b = gdEl && gdEl.firstChild; if (!b) return;
+    var r = tg.getBoundingClientRect(), h = b.offsetHeight || 160, below = r.bottom + 14 + h < innerHeight - 8;
+    b.style.top = Math.max(8, below ? r.bottom + 14 : r.top - 14 - h) + 'px'; b.classList.toggle('up', !below);
+  }
+  window.addEventListener('scroll', function () { var tg = $('.gd-hi'); if (tg && gdEl) gdPlace(tg); }, { passive: true });
+  /** modo treino: este orçamento vira "treino" (não entra nas contas) e a tela do cliente abre neste celular */
+  function practiceStart() {
+    var d = E; if (!d.client.nick || !d.lines.length) return;
+    sheet(sheetHead(t('gd_practice')) + '<p class="mut sm">' + esc(t('gd_practice_sub')) + '</p><button type="button" class="btn big-b" id="pOpen">' + esc(t('prac_open')) + '</button>' +
+      (biz().wa ? '<button type="button" class="btn ghost wa big-b" id="pWa">' + ICON.wa + esc(t('prac_wa')) + '</button>' : ''), function (el) {
+      el.addEventListener('click', function (e) {
+        var o = e.target.closest('#pOpen'), wa = e.target.closest('#pWa'); if (!o && !wa) return;
+        var w = window.open('', '_blank');
+        var dd = finishEdit(); if (!dd) return; dd.practice = true; gaEv('practice_start', dd.prof);
+        saveDoc(dd).then(function () { return upload(dd); }).then(function (s) {
+          var link = Api.link(s.t); dd.sentAt = dd.sentAt || Date.now(); addHist(dd, 'sent', null, s.v);
+          var u = wa ? waLink(biz().wa, message(dd, link)) : link;
+          if (w) w.location.href = u; else window.open(u, '_blank');
+          return setv('guideDone', true).then(function () { return saveDoc(dd); });
+        }).then(function () { closeSheet(); guideOff(); go('#/d/' + dd.id); toast('ok', t('prac_done'), { ms: 6000 }); }, function (er) { if (w) w.close(); fail(er); });
+      });
+    });
+  }
+  function practiceClear() {
+    var list = S.docs.filter(isPractice);
+    ask(t('prac_clear_q', { n: list.length }), t('delete'), true).then(function (y) {
+      if (!y) return;
+      Promise.all(list.map(function (d) { if (d.server) Api.cancel(d.server.t, d.server.k).catch(function () {}); return DB.del('docs', d.id); })).then(function () {
+        S.docs = S.docs.filter(function (d) { return !isPractice(d); }); route(); toast('ok', t('doc_deleted', { n: list.length }));
+      });
+    });
+  }
+  function guideReset() { Promise.all([setv('guideDone', false), setv('gdAck', {}), setv('tips', {})]).then(function () { toast('ok', t('t_guide_reset')); }); }
+
   // ---------- rotas ----------
   function go(h) { closeAnySheet(); if (location.hash === h) route(); else { navProg = true; location.hash = h; } }
   function route(scrollY) {
@@ -2354,6 +2491,7 @@
     else if (h === '#/mais') vMore();
     else vHome();
     if (/^#\/(novo|editar)/.test(h)) bindKindCard();
+    setTimeout(guideTick, 30); // [M2.15] guia da 1ª proposta
     var i = $('#pad'); if (i) initPad(i);
     bellMount();
     window.scrollTo(0, scrollY || 0); // voltar = mesma posição
@@ -2398,6 +2536,7 @@
       case 'pushTest': return pushTest(el);
       case 'pushLater': setv('pushCard', 'no'); route(); return toast('info', t('push_later_t'));
       case 'quickRec': return recChoice();
+      case 'pracClear': return practiceClear();
       case 'skipContract': return skipContract(getDoc(location.hash.split('/')[2]));
       case 'repeatLast': var lf = lastFor(E); if (lf) { E.lines = copy(lf.lines); E.prof = lf.prof || E.prof; E.profChosen = true; toast('ok', t('repeated')); } return vEdit(E.id);
       case 'signSaved': return ownerSign(getDoc(location.hash.split('/')[2]), true);
@@ -2526,6 +2665,7 @@
   }
   function charge(d, what) {
     var p = payload(d), tt = Calc.docTotals(p), amount = what === 'deposit' ? tt.deposit : (d.paidDeposit ? tt.balance : tt.total);
+    if (what !== 'deposit' && d.kind === 'orc') { d.restAskedAt = Date.now(); saveDoc(d).then(function () { if (/^#\/(d|r)\/|^#\/$/.test(curHash())) route(window.scrollY); }); } // [M2.15] passo 'resto pedido'
     // [M2.14-2] o código Pix copia e cola NÃO vai no texto: o WhatsApp do celular o transforma num cartão de Pix que o
     // WhatsApp do computador não mostra ("veja no celular"). Vai o link (QR, código para copiar e "Como pagar"). Sem link: código + aviso.
     var K = DT(docLang(d), d), link = d.server && !d.canceled ? Api.link(d.server.t) : null, txt;

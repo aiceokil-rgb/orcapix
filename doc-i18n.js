@@ -664,3 +664,28 @@ zh: {
   Object.keys(M).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].msg, M[l]); var P = (typeof DOC_PUBLI !== 'undefined' ? DOC_PUBLI : {})[l]; if (P) { P.msg = P.msg || {}; P.msg.restLink = R[l]; } });
 })();
 
+
+/* M2.15 (1204) — página do cliente = "o que fazer agora": barra de 3 passos, cartão com 2 botões, o resto guardado. */
+(function () {
+  var P = {
+    ko: { cpNow: '지금 하실 일', cpH1: '{n} 님, 견적을 보고 하나를 골라 주세요.', cpTotal: '합계', cpYes: '좋아요, 진행할게요', cpChange: '바꾸고 싶은 게 있어요 (내용·가격)', cpThink: '아직 생각 중이에요',
+      cpNext: '다음 순서: 날짜를 정하고 계약서에 서명한 뒤에 선금 {v} 을 내요.', cpNextNoDep: '다음 순서: 날짜를 정하고 계약서에 서명해요. 선금은 없어요.', cpPick: '무엇을 바꾸고 싶으세요?', cpItems: '항목 보기 ({n})',
+      cpS1: '보고 답하기', cpS2: '날짜·계약', cpS3: '선금 내기', cpS3b: '마무리', cpWait: '지금은 {b} 차례예요', cpWaitReply: '{b} 님이 답을 보고 연락할 거예요. 답이 오면 이 화면이 바뀌어요.', cpWaitDate: '{b} 님이 날짜를 보내면 여기에 나와요.' },
+    pt: { cpNow: 'O que fazer agora', cpH1: '{n}, veja o orçamento e escolha uma opção.', cpTotal: 'Total', cpYes: 'Gostei, pode seguir', cpChange: 'Quero mudar algo (itens ou preço)', cpThink: 'Ainda estou pensando',
+      cpNext: 'Depois: vocês combinam a data, assinam o contrato e aí você paga o sinal de {v}.', cpNextNoDep: 'Depois: vocês combinam a data e assinam o contrato. Não tem sinal.', cpPick: 'O que você quer mudar?', cpItems: 'Ver itens ({n})',
+      cpS1: 'Ver e responder', cpS2: 'Data e contrato', cpS3: 'Pagar o sinal', cpS3b: 'Finalizar', cpWait: 'Agora é a vez de {b}', cpWaitReply: '{b} vai ver sua resposta e falar com você. Quando responder, esta tela muda.', cpWaitDate: 'Quando {b} enviar a data, ela aparece aqui.' },
+    en: { cpNow: 'What to do now', cpH1: '{n}, look at the quote and pick one.', cpTotal: 'Total', cpYes: 'Looks good, go ahead', cpChange: 'I want to change something (items or price)', cpThink: "I'm still thinking",
+      cpNext: 'Next: you set the date, sign the contract and then pay the {v} deposit.', cpNextNoDep: 'Next: you set the date and sign the contract. There is no deposit.', cpPick: 'What do you want to change?', cpItems: 'See items ({n})',
+      cpS1: 'See and reply', cpS2: 'Date and contract', cpS3: 'Pay the deposit', cpS3b: 'Finish', cpWait: "Now it's {b}'s turn", cpWaitReply: '{b} will see your reply and get back to you. This screen changes when they answer.', cpWaitDate: 'When {b} sends the date, it shows up here.' },
+    es: { cpNow: 'Qué hacer ahora', cpH1: '{n}, mira el presupuesto y elige una opción.', cpTotal: 'Total', cpYes: 'Me gusta, sigamos', cpChange: 'Quiero cambiar algo (ítems o precio)', cpThink: 'Todavía lo estoy pensando',
+      cpNext: 'Después: acuerdan la fecha, firman el contrato y luego pagas el anticipo de {v}.', cpNextNoDep: 'Después: acuerdan la fecha y firman el contrato. No hay anticipo.', cpPick: '¿Qué quieres cambiar?', cpItems: 'Ver ítems ({n})',
+      cpS1: 'Ver y responder', cpS2: 'Fecha y contrato', cpS3: 'Pagar el anticipo', cpS3b: 'Terminar', cpWait: 'Ahora es el turno de {b}', cpWaitReply: '{b} verá tu respuesta y te contactará. Cuando responda, esta pantalla cambia.', cpWaitDate: 'Cuando {b} envíe la fecha, aparecerá aquí.' },
+    zh: { cpNow: '现在要做的事', cpH1: '{n}，请看报价并选一项。', cpTotal: '合计', cpYes: '可以，继续', cpChange: '我想改点东西（内容·价格）', cpThink: '我还在考虑',
+      cpNext: '下一步：定好日期、签合同，然后支付 {v} 定金。', cpNextNoDep: '下一步：定好日期并签合同。没有定金。', cpPick: '你想改什么？', cpItems: '查看项目（{n}）',
+      cpS1: '查看并回复', cpS2: '日期与合同', cpS3: '支付定金', cpS3b: '完成', cpWait: '现在轮到{b}', cpWaitReply: '{b}会看你的回复并联系你。对方回复后，这个页面会更新。', cpWaitDate: '{b}发来日期后会显示在这里。' }
+  };
+  var C = { ko: { cpS2: '게시일·계약', cpNext: '다음 순서: 게시일을 정하고 계약서에 서명한 뒤에 선금 {v} 을 내요.' }, pt: { cpS2: 'Publicação e contrato', cpNext: 'Depois: vocês combinam a publicação, assinam o contrato e aí a marca paga o sinal de {v}.' },
+    en: { cpS2: 'Posting and contract', cpNext: 'Next: you set the posting date, sign the contract and then pay the {v} deposit.' }, es: { cpS2: 'Publicación y contrato', cpNext: 'Después: acuerdan la publicación, firman el contrato y luego pagan el anticipo de {v}.' },
+    zh: { cpS2: '发布与合同', cpNext: '下一步：定好发布日期、签合同，然后支付 {v} 定金。' } };
+  Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); var X = (typeof DOC_PUBLI !== 'undefined' ? DOC_PUBLI : {})[l]; if (X) { X.page = X.page || {}; Object.assign(X.page, C[l]); } });
+})();

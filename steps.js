@@ -1,0 +1,85 @@
+/* OrçaPix — [M2.15] "o que fazer agora": um lugar só que diz em que passo cada documento está, de quem é a vez
+ * e qual é o botão grande. O Início (cartões "Minha vez"), o detalhe (barra de passos) e os avisos usam isto,
+ * para nunca dizerem coisas diferentes. Sem texto aqui: só chaves (i18n.js "ns_*", "sl_*") e valores.
+ * status(d) veio do app.js (M2.9) sem mudança. nextStep(d, tt) precisa dos totais (Calc.docTotals). */
+(function (root) {
+  'use strict';
+  function status(d) {
+    var r = d.remote || {};
+    if (d.canceled || r.canceled) return 'canceled';
+    if (d.kind === 'cob') return d.paidAll ? 'paid' : !d.sentAt ? 'draft' : (r.lastPago ? 'claimed' : 'to_receive');
+    if (d.paidAll || d.kind === 'rec') return 'paid';
+    if (d.kind === 'os') return d.os && d.os.doneAt ? 'done' : 'working';
+    if (r.contractDone || r.noContract) return d.paidDeposit ? 'working' : 'deposit';
+    if (r.schedule && r.schedule.early && d.kind === 'orc') return 'sign';
+    if (r.schedAns && r.schedAns.ok) return 'sign';
+    if (r.schedule) return 'scheduling';
+    if (r.lastReply && r.lastReply.type === 'aceito' && r.lastReply.ver === r.v) return 'accepted';
+    if (r.lastReply && r.lastReply.ver === r.v) return 'replied';
+    if (d.viewedV && d.server && d.viewedV === d.server.v) return 'viewed';
+    if (d.sentAt) return 'sent';
+    return 'draft';
+  }
+  /** passos que aparecem na barra, conforme o tipo e o caminho do documento */
+  function stepsOf(d, tt) {
+    var r = d.remote || {};
+    if (d.kind === 'rec') return [];
+    if (d.kind === 'cob') return ['cob_send', 'cob_pay', 'cob_ok'];
+    if (d.kind === 'os') return ['os_plan', 'os_work', 'os_sign'];
+    var early = !!(r.schedule && r.schedule.early && !r.noContract);
+    var out = early ? ['qc', 'sign'] : r.noContract ? ['send', 'reply'] : ['send', 'reply', 'deal'];
+    if (tt.deposit > 0 || d.paidDeposit) out.push('dep');
+    return out.concat(['work', 'rest']);
+  }
+  /**
+   * → { st, steps: [{k, s:'done'|'now'|'todo'}], now: { k, who:'me'|'client'|'done'|'none', title, body, btn, act, alt, altAct, v } }
+   * title/body/btn/alt são chaves; v = valores para preencher ({c} cliente, {r} resposta, {v} valor).
+   */
+  function nextStep(d, tt) {
+    var r = d.remote || {}, st = status(d), sg = r.signs || {}, c = (d.client && d.client.nick) || '';
+    var steps = stepsOf(d, tt), early = !!(r.schedule && r.schedule.early && !r.noContract);
+    var v = { c: c }, now = { k: steps[0] || 'rec', who: 'me', v: v };
+    var set = function (k, who, title, body, btn, act, alt, altAct) { now = { k: k, who: who, title: title, body: body, btn: btn || null, act: act || null, alt: alt || null, altAct: altAct || null, v: v }; };
+    var restDue = function () { return d.paidDeposit ? tt.balance : tt.total; };
+    if (st === 'canceled') set(steps[0] || 'rec', 'none', 'ns_canceled_t', 'ns_canceled_b');
+    else if (d.kind === 'rec') { if (st === 'paid' && d.sentAt) set('rec', 'done', 'ns_rec_sent_t', 'ns_rec_sent_b'); else set('rec', 'me', 'ns_rec_t', 'ns_rec_b', 'ns_rec_btn', d.lines.length && c ? 'send' : 'edit'); }
+    else if (d.kind === 'cob') {
+      v.v = tt.total;
+      if (st === 'draft') set('cob_send', 'me', 'ns_cob_send_t', 'ns_cob_send_b', d.lines.length && c ? 'ns_cob_send_btn' : 'ns_finish_btn', d.lines.length && c ? 'send' : 'edit');
+      else if (st === 'to_receive') set('cob_pay', 'client', 'ns_wait_t', 'ns_cob_wait_b', null, null, 'ns_remind', 'cobRemind');
+      else if (st === 'claimed') set('cob_ok', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'cobPaid');
+      else set('cob_ok', 'done', 'ns_done_t', 'ns_done_b');
+    } else if (d.kind === 'os') {
+      if (st === 'done') set('os_sign', 'done', 'ns_os_done_t', 'ns_os_done_b');
+      else set('os_work', 'me', 'ns_os_t', 'ns_os_b', 'ns_os_btn', 'edit');
+    } else if (st === 'draft') set(early ? 'qc' : 'send', 'me', 'ns_send_t', 'ns_send_b', d.lines.length && c ? 'ns_send_btn' : 'ns_finish_btn', d.lines.length && c ? 'send' : 'edit');
+    else if (st === 'sent' || st === 'viewed') set('reply', 'client', 'ns_wait_t', st === 'viewed' ? 'ns_viewed_b' : 'ns_unseen_b', null, null, 'ns_remind', 'nudge');
+    else if (st === 'replied') { v.r = r.lastReply.type; set('reply', 'me', 'ns_replied_t', 'ns_replied_b', 'ns_replied_btn', 'resp'); }
+    else if (st === 'accepted') set('deal', 'me', 'ns_deal_t', 'ns_deal_b', 'ns_deal_btn', 'deal', 'ns_skip', 'skip');
+    else if (st === 'scheduling') {
+      if (r.schedAns && !r.schedAns.ok) set('deal', 'me', 'ns_altdate_t', 'ns_altdate_b', 'ns_altdate_btn', 'resp');
+      else set('deal', 'client', 'ns_wait_t', 'ns_date_wait_b', null, null, 'ns_remind', 'nudge');
+    } else if (st === 'sign') {
+      var k = early ? 'sign' : 'deal', req = r.contractReq && r.schedule && r.contractReq.at >= (r.schedule.at || 0);
+      if (req) set(k, 'me', 'ns_creq_t', 'ns_creq_b', 'ns_creq_btn', 'resp');
+      else if (sg.client && !sg.owner) set(k, 'me', 'ns_csigned_t', 'ns_csigned_b', 'ns_sign_btn', 'sign');
+      else if (sg.owner && !sg.client) set(k, 'client', 'ns_wait_t', 'ns_sign_wait_b', null, null, 'ns_remind', 'remindSign');
+      else set(k, 'me', 'ns_sign_t', 'ns_sign_b', 'ns_sign_first_btn', 'sign');
+    } else if (st === 'deposit' && tt.deposit > 0) {
+      v.v = tt.deposit;
+      if (r.lastPago && r.lastPago.part !== 'rest') set('dep', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'depositPaid');
+      else set('dep', 'client', 'ns_wait_t', 'ns_dep_wait_b', null, null, 'ns_dep_again', 'chargeDeposit');
+    } else if (st === 'deposit' || st === 'working') {
+      v.v = restDue();
+      var asked = d.restAskedAt || 0, claimed = r.lastPago && r.lastPago.at > asked && (r.lastPago.part === 'rest' || r.lastPago.part === 'all' || !tt.deposit || d.paidDeposit);
+      if (claimed && asked) set('rest', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'allPaid');
+      else if (asked) set('rest', 'client', 'ns_wait_t', 'ns_rest_wait_b', null, null, 'ns_remind', 'chargeRest');
+      else set('work', 'me', 'ns_work_t', 'ns_work_b', 'ns_work_btn', 'chargeRest', 'ns_got_alt', 'allPaid');
+    } else if (st === 'paid') set(steps[steps.length - 1] || 'rest', 'done', 'ns_done_t', 'ns_done_b');
+    var i = steps.indexOf(now.k), all = now.who === 'done';
+    return { st: st, now: now, steps: steps.map(function (k, j) { return { k: k, s: all || j < i ? 'done' : j === i ? 'now' : 'todo' }; }) };
+  }
+  var api = { status: status, nextStep: nextStep, stepsOf: stepsOf };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Steps = api;
+})(this);
