@@ -116,12 +116,65 @@
       '</section>';
     if (!orcFirst) h += act;
     if (!st.canceled && (s === 1 || s === 2) && d.kind === 'orc') h += draftBlock(t); // [M2.13-A3] "Ver minuta" (sem assinatura)
+    if (!st.canceled) h = h.replace('<!--push-->', '') + pushBlock(); // [M2.16-4a]
     h += '</main><footer class="o-foot">' + esc(P('payDirect', { b: b.name })) + '<br>' + esc(P('madeWith')) + ' · <a href="../?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a><br><a href="../privacidade/">' + esc(P('privacy')) + '</a></footer>'; // [M2.10-3] GA aqui também → link da política
     app.innerHTML = h;
     var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
     var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
     var w = document.getElementById('want'); if (w) Inp.moneyMask(w);
     mountPdf();
+    newsMark(); pushKeep();
+  }
+  // ---- [M2.16-3] "Novidade": o que o profissional mandou desde a última vez que você abriu fica em outra cor, piscando ----
+  var newsT = null;
+  function newsMark() {
+    if (!st || !window.OPush) return;
+    var now = OPush.sig(st), prev = ls('orcapix.seenSig.' + T), k = prev && OPush.what(prev, now);
+    if (!prev) return ls('orcapix.seenSig.' + T, now);
+    if (!k) return;
+    var c = document.querySelector('.cp-now') || document.querySelector('main .card');
+    if (c && !c.querySelector('.news-b')) { c.classList.add('news'); c.insertAdjacentHTML('afterbegin', '<span class="news-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>' + esc(P('cnews')) + ' · ' + esc(P(k, { v: st.v })) + '</span>'); }
+    var seen = function () { ls('orcapix.seenSig.' + T, OPush.sig(st)); var b = document.querySelector('.news-b'); if (b) b.classList.add('still'); document.removeEventListener('pointerdown', seen, true); };
+    clearTimeout(newsT); newsT = setTimeout(seen, 8000); document.addEventListener('pointerdown', seen, true);
+  }
+  // ---- [M2.16-4a] avisos no celular do cliente (opcional). O pedido de permissão só aparece depois do botão ----
+  function acted() { return !!(st && (st.lastReply || st.schedAns || (st.signs && st.signs.client) || st.lastPago)); }
+  function iosNoPush() { var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); return ios && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches); }
+  function pushBlock() {
+    if (!acted()) return '';
+    var b = st.doc.biz.name, on = ls('orcapix.cpush.' + T);
+    if (on && typeof Notification !== 'undefined' && Notification.permission === 'granted') return '<section class="card cpush on"><p class="mut sm">' + esc(P('cpushOn', { b: b })) + '</p><button type="button" class="link" data-a="cpushOff">' + esc(P('cpushOff')) + '</button></section>';
+    if (iosNoPush()) return ls('orcapix.cpushNo.' + T) ? '' : '<section class="card cpush"><p class="mut sm">' + esc(P('cpushIos')) + '</p><button type="button" class="link" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></section>';
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined' || ls('orcapix.cpushNo.' + T)) return '';
+    if (Notification.permission === 'denied') return '<section class="card cpush"><p class="mut sm">' + esc(P('cpushNo')) + '</p></section>';
+    return '<section class="card cpush"><b>' + esc(P('cpushQ', { b: b })) + '</b><p class="mut sm">' + esc(P('cpushSub')) + '</p><div class="row"><button type="button" class="btn grow" data-a="cpush">' + esc(P('cpushBtn')) + '</button><button type="button" class="pill gray" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></div></section>';
+  }
+  function b64u(x) { var p = '='.repeat((4 - x.length % 4) % 4), r = atob((x + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function pushOn(btn) {
+    if (btn) btn.disabled = true;
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw { code: 'denied' };
+      return Promise.all([navigator.serviceWorker.register('sw.js', { scope: './' }).then(function () { return navigator.serviceWorker.ready; }), Api.pushKey()]);
+    }).then(function (x) {
+      return x[0].pushManager.getSubscription().then(function (old) { return old || x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(x[1].key) }); });
+    }).then(function (sub) { return Api.csub(T, sub.toJSON()); }).then(function () {
+      ls('orcapix.cpush.' + T, 1); return pushKeep(true);
+    }).then(function () { render(); toast('ok', P('cpushOn', { b: st.doc.biz.name })); }, function (e) {
+      if (btn) btn.disabled = false;
+      toast(e && e.code === 'denied' ? 'warn' : 'err', e && e.code === 'denied' ? P('cpushNo') : P('cpushFail'));
+    });
+  }
+  function pushOff() {
+    (navigator.serviceWorker.getRegistration('./') || Promise.resolve(null)).then(function (r) { return r && r.pushManager.getSubscription(); }).then(function (sub) {
+      if (sub) Api.csub(T, sub.toJSON(), true).catch(function () {});
+      ls('orcapix.cpush.' + T, null); if (window.OPush) OPush.del(T).catch(function () {});
+      render();
+    });
+  }
+  /** com avisos ligados: guarda o "resumo" atual — o service worker só avisa do que mudar depois disto */
+  function pushKeep(force) {
+    if (!window.OPush || !(force || ls('orcapix.cpush.' + T))) return Promise.resolve();
+    return OPush.put({ t: T, b: st.doc.biz.name, L: L, base: Api.BASE, sig: OPush.sig(st) }).catch(function () {});
   }
   /** [M2.13-A3] contrato que ainda não vale: só para ler antes (sem datas combinadas, sem assinatura) */
   function draftBlock(t) {
@@ -380,6 +433,9 @@
     var el = e.target.closest('[data-r],[data-a]'); if (!el) return;
     var a = el.dataset.a, r = el.dataset.r, b = st && st.doc.biz;
     if (a === 'mine') return mySheet();
+    if (a === 'cpush') return pushOn(el);
+    if (a === 'cpushOff') return pushOff();
+    if (a === 'cpushLater') { ls('orcapix.cpushNo.' + T, 1); return render(); }
     if (r === 'aceito') {
       if (!confirm(P('acceptConfirm', { v: brl(Calc.docTotals(st.doc).total) }))) return;
       Api.reply(T, { type: 'aceito' }).then(load).then(function () { toast('ok', P('notified', { b: b.name })); }, function (x) { err(x); });

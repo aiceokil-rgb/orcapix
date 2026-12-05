@@ -44,6 +44,7 @@
     skipContract: function (t, k) { return req('POST', '/v1/docs/' + t + '/skip-contract', {}, k); },
     file: function (t, k, data, name) { return req('POST', '/v1/docs/' + t + '/file', { data: data, name: name }, k); }, // [M2.13-B3] PDF do contrato próprio (até 1 MB)
     fileUrl: function (t) { return BASE + '/v1/docs/' + t + '/file'; },
+    csub: function (t, sub, off) { return req('POST', '/v1/docs/' + t + '/csub', { sub: sub, off: off === true }); }, // [M2.16-4a] avisos do cliente
     hit: function () { /* [M2.10-3] saiu — visitas agora no GA do kit */ }
   };
 })(typeof self !== 'undefined' ? self : this);

@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.1.0';
+  var VERSION = '1.1.1';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -252,9 +252,18 @@
       '</main>' +
       '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
       '<button type="button" class="pill gray tb" data-act="toPdf"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + esc(t('preview_txt')) + '</button>' +
-      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + esc(!d.client.nick ? t('ed_send_nocli') : sentV ? t('ed_send_v', { v: sentV + 1, c: d.client.nick }) : t('ed_send', { c: d.client.nick })) + '</button></footer>';
+      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : sentV ? t('ed_send_v', { v: sentV + 1, c: d.client.nick }) : t('ed_send', { c: d.client.nick })) + '</span></button></footer>';
     var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
+    footPad();
   }
+  /** [M2.16-2] a barra fixa de baixo (total · pré-visualizar · enviar) cobria o preço do último item: o espaço embaixo
+   *  do conteúdo era fixo (110px) e a barra cresceu quando o botão virou "Enviar para João". Agora = altura real da barra. */
+  function footPad() {
+    var f = $('footer.foot'), m = $('main.scroll'); if (!f || !m) return;
+    m.style.paddingBottom = (f.offsetHeight + 24) + 'px';
+  }
+  if (window.visualViewport) visualViewport.addEventListener('resize', function () { footPad(); });
+  window.addEventListener('resize', function () { footPad(); });
   function lineRow(l) {
     var i = E.lines.indexOf(l);
     return '<div class="line" data-i="' + i + '"><div class="ln-t" data-act="price"><span>' + esc(PdfDoc.lineName(l, lang)) + '</span><span class="' + (l.price ? 'mut' : 'warn') + '">' + (l.price ? brl(l.price) + (l.unit !== 'un' ? ' / ' + esc(unitName(l.unit)) : '') : esc(t('set_price'))) + '</span></div>' +
@@ -351,20 +360,19 @@
   // Resposta / histórico do documento
   function vResp(id) {
     var d = getDoc(id); if (!d) return go('#/docs');
-    if (d.unread) { d.unread = false; saveDoc(d); }
+    var seenR = d.unread ? (d.seenAt || 0) : Date.now(); // [M2.16-3] o que chegou desde a última vez fica colorido (sem piscar) nesta vez
+    if (d.unread) { d.unread = false; d.seenAt = Date.now(); DB.put('docs', d); }
     inboxRead(d.id);
     var r = d.remote || {}, tt = totals(d), st = status(d), last = r.lastReply;
     var hist = (d.history || []).slice().sort(function (a, b) { return a.at - b.at; });
     var lineById = {}; (r.doc ? r.doc.lines : d.lines).forEach(function (l) { lineById[l.id] = l; });
     var h = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(d.client.nick) + '</h1><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('see_doc')) + '</a>' + helpBtn('resp') + '</header><main class="scroll pad-b">';
-    h += '<section class="card hist">' + hist.map(function (e) {
-      return '<div><i style="background:' + (e.type === 'reply' || e.type === 'sign' || e.type === 'sched_ans' ? '#1D4ED8' : '#0F766E') + '"></i><span>' + esc(histText(e)) + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>';
-    }).join('') + (d.server ? '' : '<p class="mut sm">' + esc(t('not_uploaded')) + '</p>') + '</section>';
+    h += '<section class="card hist chat">' + hist.map(function (e) { return histRow(e, seenR); }).join('') + (d.server ? '' : '<p class="mut sm">' + esc(t('not_uploaded')) + '</p>') + '</section>';
     if (r.canceled || d.canceled) h += '<section class="card"><b>' + esc(t('s_canceled')) + '</b></section>';
     else if (last && last.ver === r.v && last.type !== 'aceito') {
       var rm = (last.remove || []).map(function (x) { return lineById[x]; }).filter(Boolean);
       var qch = Object.keys(last.qty || {}).filter(function (x) { return lineById[x] && (last.remove || []).indexOf(x) < 0 && last.qty[x] !== lineById[x].qty; });
-      h += '<section class="card reply"><span class="tag">' + esc(t('r_' + last.type)) + '</span>' +
+      h += '<section class="card reply' + (seenR < (last.at || 0) ? ' news' : '') + '">' + (seenR < (last.at || 0) ? '<span class="news-b still">' + ICON_LEFT + esc(t('news')) + '</span>' : '') + '<span class="tag">' + esc(t('r_' + last.type)) + '</span>' +
         (last.want ? '<div class="row-b"><span>' + esc(t('wants_value')) + '</span><b class="big-n">' + brl(last.want) + '</b></div>' : '') +
         (qch.length ? '<div class="rm"><span class="mut sm">' + esc(t('qty_changes')) + '</span>' + qch.map(function (x) { var l = lineById[x]; return '<span><b>' + esc(l.name) + '</b> · ' + esc(t('qty_from_to', { a: String(l.qty).replace('.', ','), b: String(last.qty[x]).replace('.', ',') })) + '</span>'; }).join('') + '</div>' : '') +
         (rm.length ? '<div class="rm"><span class="mut sm">' + esc(t('marked_remove')) + '</span>' + rm.map(function (l) { return '<span class="strike">' + esc(l.name) + ' · ' + money(Calc.lineAmount(l.qty, l.price)) + '</span>'; }).join('') + '</div>' : '') +
@@ -391,6 +399,12 @@
       (d.server && d.dirty ? '<button type="button" class="btn grow" data-act="send">' + esc(t('send_version_v', { v: (d.server.v || 1) + 1, t: brl(tt.total) })) + '</button>'
         : '<button type="button" class="btn grow ghost" data-act="refresh">' + esc(t('refresh')) + '</button>') + '</footer>';
     app.innerHTML = h;
+  }
+  /** [M2.16-3] linha do histórico: o que o CLIENTE fez (recebido) à esquerda em outra cor; o que eu fiz à direita */
+  function isRecv(e) { var d = e.data || {}; return e.type === 'reply' || e.type === 'sched_ans' || e.type === 'view' || (e.type === 'sign' && d.role === 'client'); }
+  function histRow(e, seen) {
+    var r = isRecv(e), nw = r && e.type !== 'view' && e.at > (seen || 0);
+    return '<div class="hr ' + (r ? 'recv' : 'sent') + (nw ? ' new' : '') + '"><i style="background:' + (r ? '#B45309' : '#0F766E') + '"></i><span>' + esc(histText(e)) + (nw ? ' <b class="news-b still">' + esc(t('news')) + '</b>' : '') + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>';
   }
   function histText(e) {
     var d = e.data || {};
@@ -2007,7 +2021,7 @@
     ask(t('skip_contract_q'), t('skip_contract_ok')).then(function (y) {
       if (!y) return;
       (function run() {
-        Api.skipContract(d.server.t, d.server.k).then(function (res) { d.remote = res.state; addHist(d, 'nocontract'); return saveDoc(d); })
+        Api.skipContract(d.server.t, d.server.k).then(function (res) { d.remote = res.state; addHist(d, 'nocontract'); tellSet(d, 'skip'); return saveDoc(d); })
           .then(function () { route(); toast('ok', t('t_skipped')); }, function (e) { fail(e, run); });
       })();
     });
@@ -2020,7 +2034,7 @@
     Api.ownerSign(d.server.t, d.server.k, sig).then(function (res) {
       if (res && res.state) d.remote = res.state;
       addHist(d, 'sign', { role: 'owner' }, d.server.v);
-      drawSig = false;
+      drawSig = false; tellSet(d, 'sign');
       return saveDoc(d).then(function () { toast('ok', t('signed_ok')); route(); sync(true); });
     }, function (e) { if (btn) btn.disabled = false; (e.code === 'no_schedule' ? toast('warn', t('need_date_first')) : fail(e)); });
   }
@@ -2267,16 +2281,38 @@
     return t(k, o);
   }
   /** cartão "Agora é sua vez / a vez do cliente": título, 2 linhas, um botão grande e (se houver) uma alternativa pequena */
+  var lastWho = {}; // [M2.16-1] de quem era a vez na última vez que desenhei (para "acabou de virar minha vez")
   function nowCard(d, x, opt) {
     var n = x.now, me = n.who === 'me', cls = me ? 'me' : n.who === 'client' ? 'cli' : 'end';
+    if (me && lastWho[d.id] && lastWho[d.id] !== 'me') cls += ' arrive'; lastWho[d.id] = n.who;
+    if (d.unread && opt && opt.news) cls += ' news';
     var tipK = me && { resp: 'reply', deal: 'deal', depositPaid: 'dep' }[n.act];
     var tip = opt && opt.tips && tipK && !(S.set.tips || {})[tipK] ? '<div class="ns-tip"><span>' + esc(t('tip_' + tipK)) + '</span><button type="button" class="link" data-tipok="' + tipK + '">' + esc(t('tip_ok')) + '</button></div>' : '';
     return '<section class="ns-card ' + cls + '"><span class="ns-k">' + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : 'ns_end')) + '</span>' +
+      (me ? '<span class="ns-here" aria-hidden="true">' + ICON_HAND + esc(t('here')) + '</span>' : '') +
+      (d.unread && opt && opt.news ? '<span class="news-b' + (opt.seen ? ' still' : '') + '">' + ICON_LEFT + esc(t('news')) + '</span>' : '') +
       '<h2>' + esc(nsT(n.title, n.v)) + '</h2>' + (n.body ? '<p>' + esc(nsT(n.body, n.v)) + '</p>' : '') + tip +
       (n.btn ? '<button type="button" class="btn big-b ns-go" data-ns="' + n.act + '" data-nid="' + d.id + '">' + esc(nsT(n.btn, n.v)) + '</button>' : '') +
       (n.alt ? '<button type="button" class="' + (n.btn ? 'link ns-alt' : 'pill gray ns-alt') + '" data-ns="' + n.altAct + '" data-nid="' + d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</section>';
   }
   /** botão grande → a função que já existia para isso (nada novo por trás) */
+  /** [M2.16-4b] cartão "Avisar João pelo WhatsApp" (2 dias) — depois de assinar, pular contrato ou confirmar dinheiro */
+  function tellSet(d, k) { d.tell = { k: k, at: Date.now() }; }
+  function tellCard(d, big) {
+    var tl = d.tell, r = d.remote || {};
+    if (!tl || Date.now() - tl.at > 2 * 86400000 || !d.server || !d.client.phone) return '';
+    var push = !!r.clientPush;
+    return '<div class="tell' + (push ? ' small' : '') + '">' + (push || !big ? '' : '<p>' + esc(t('wa_tell_sub', { c: d.client.nick })) + '</p>') +
+      '<button type="button" class="' + (push || !big ? 'link tell-go' : 'btn wa big-b tell-go') + '" data-tell="' + d.id + '">' + (push || !big ? '' : ICON.wa) + esc(push ? t('wa_tell_push') : t('wa_tell', { c: d.client.nick })) + '</button>' +
+      (big ? '<button type="button" class="link tell-x" data-tellx="' + d.id + '">' + esc(t('wa_tell_close')) + '</button>' : '') + '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tell]'), x = e.target.closest('[data-tellx]');
+    if (!b && !x) return;
+    var d = getDoc((b || x).dataset.tell || (b || x).dataset.tellx); if (!d) return;
+    if (b) { var k = d.tell.k, txt = msgT(d, { sign: 'tellSign', skip: 'tellSkip', paid: 'tellPaid' }[k] || 'tellSign', { n: d.client.nick }) + '\n' + Api.link(d.server.t); window.open(waLink(d.client.phone, txt), '_blank'); toast('ok', t('t_wa_ready')); }
+    delete d.tell; saveDoc(d).then(function () { route(window.scrollY); });
+  });
   function nsAct(d, act) {
     if (!d || !act) return;
     gaEv('step_action', d.prof, { step: ns(d).now.k });
@@ -2298,6 +2334,8 @@
     var b = e.target.closest('[data-ns]'); if (b) { e.preventDefault(); return nsAct(getDoc(b.dataset.nid), b.dataset.ns); }
     var k = e.target.closest('[data-tipok]'); if (k) { var tp = Object.assign({}, S.set.tips); tp[k.dataset.tipok] = 1; setv('tips', tp); var c = k.closest('.ns-tip'); if (c) c.remove(); }
   });
+  var ICON_HAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var ICON_LEFT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   var NS_PRI = { cobPaid: 1, depositPaid: 1, allPaid: 1, resp: 2, sign: 3, deal: 4, chargeRest: 5, send: 6, edit: 7 };
   function isPractice(d) { return !!d.practice; }
 
@@ -2322,6 +2360,7 @@
     });
     mine.sort(function (a, c) { return (NS_PRI[a.x.now.act] || 9) - (NS_PRI[c.x.now.act] || 9) || (c.d.updatedAt || 0) - (a.d.updatedAt || 0); });
     wait.sort(function (a, c) { return (c.d.updatedAt || 0) - (a.d.updatedAt || 0); });
+    wait.forEach(function (m) { lastWho[m.d.id] = m.x.now.who; }); // [M2.16-1] para saber quando vira "minha vez"
     var dr = S.docs.filter(function (d) { return d.isNew && (d.client.nick || d.lines.length); }).sort(function (a, c) { return (c.updatedAt || 0) - (a.updatedAt || 0); })[0];
     var nMine = mine.length + (dr ? 1 : 0);
     var head = function (d) { return '<div class="row-b hm-h"><b>' + esc(d.client.nick || '—') + ' · ' + brl(totals(d).total) + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span class="mut sm">' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(ago(d.updatedAt || d.createdAt)) + '</span></div>'; };
@@ -2333,10 +2372,10 @@
       '<main class="scroll hm">' + pushCard() +
       (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
       (dr ? '<article class="hm-card me draft-bar" data-dr="' + dr.id + '"><div class="row-b hm-h"><b>' + esc(t('hm_draft_t')) + '</b><span class="mut sm">nº ' + esc(dr.num) + '</span></div><p>' + esc(t('hm_draft_b', { c: dr.client.nick || t('hm_draft_nocli'), n: dr.lines.length })) + '</p><a class="btn big-b" href="#/editar/' + dr.id + '">' + esc(t('hm_draft_btn')) + '</a></article>' : '') +
-      mine.map(function (m) { return '<article class="hm-card me" data-hd="' + m.d.id + '">' + head(m.d) + nowCard(m.d, m.x) + '</article>'; }).join('') +
+      mine.map(function (m) { return '<article class="hm-card me' + (m.d.unread ? ' news' : '') + '" data-hd="' + m.d.id + '">' + head(m.d) + nowCard(m.d, m.x, { news: true }) + tellCard(m.d) + '</article>'; }).join('') +
       (wait.length ? '<span class="hm-sec">' + esc(t('hm_wait', { n: wait.length })) + '</span>' + wait.map(function (m) {
         var n = m.x.now;
-        return '<article class="hm-row"><span class="hm-clock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>' +
+        return '<article class="hm-row' + (m.d.unread ? ' news' : '') + '">' + tellCard(m.d) + '<span class="hm-clock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>' +
           '<a class="hm-row-t" href="#/d/' + m.d.id + '"><b>' + esc(m.d.client.nick) + ' · ' + brl(totals(m.d).total) + (isPractice(m.d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(nsT(n.body, n.v)) + '</span></a>' +
           (n.alt ? '<button type="button" class="pill gray" data-ns="' + n.altAct + '" data-nid="' + m.d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</article>';
       }).join('') : '') +
@@ -2358,20 +2397,23 @@
     if (d.gaStep !== x.now.k) { d.gaStep = x.now.k; DB.put('docs', d); gaEv('step_view', d.prof, { step: x.now.k }); } // updatedAt 그대로(열어 보기만 해도 목록 맨 위로 가지 않게)
     var amt = { dep: tt.deposit, rest: d.paidDeposit ? tt.balance : tt.total, cob_ok: tt.total };
     var hist = (d.history || []).slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 8);
+    var wasNew = !!d.unread, seen0 = d.seenAt || 0; // [M2.16-3] abriu = lido: a cor fica nesta vez, o pisca para
+    if (wasNew) { d.unread = false; d.seenAt = Date.now(); DB.put('docs', d); inboxRead(d.id); }
     var steps = x.steps.map(function (s, i) {
       var lab = esc(t('sl_' + s.k)) + (amt[s.k] && s.s !== 'done' ? ' · ' + brl(amt[s.k]) : '');
       if (s.s === 'done') return '<li class="vs done"><span class="vs-n">' + ICON_OK + '</span><a class="vs-t" href="#/r/' + d.id + '">' + lab + '</a></li>';
-      if (s.s === 'now') return '<li class="vs now"><span class="vs-n">' + (i + 1) + '</span>' + nowCard(d, x, { tips: true }) + '</li>';
+      if (s.s === 'now') return '<li class="vs now"><span class="vs-n">' + (i + 1) + '</span>' + nowCard(Object.assign({}, d, { unread: wasNew }), x, { tips: true, news: true, seen: true }) + '</li>';
       return '<li class="vs todo"><span class="vs-n">' + (i + 1) + '</span><span class="vs-t">' + lab + '</span></li>';
     }).join('');
     app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc((d.client.nick || '—') + ' · ' + brl(tt.total)) + '</h1><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + (p ? ' · ' + esc(nm(p)) : '') + (isPractice(d) ? ' · ' + esc(t('prac_tag')) : '') + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
-      (x.steps.length ? '<ol class="vsteps" aria-label="' + esc(t('d_history')) + '">' + steps + '</ol>' : nowCard(d, x, { tips: true })) +
+      tellCard(d, true) +
+      (x.steps.length ? '<ol class="vsteps' + (wasNew ? ' seen-now' : '') + '" aria-label="' + esc(t('d_history')) + '">' + steps + '</ol>' : nowCard(d, x, { tips: true })) +
       '<div class="dt-foot"><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('dt_view', { k: t('k_' + d.kind) })) + '</a></div>' +
       '<details class="dt-more"' + (S.set.dtMoreOpen ? ' open' : '') + '><summary class="pill gray">' + esc(t('dt_more')) + '</summary>' +
       '<section class="card det-top"><div class="row-b"><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span><span class="mut sm">' + ddmm(d.createdAt) + '/' + new Date(d.createdAt).getFullYear() + '</span></div>' +
       (d.kind === 'orc' && d.validDays ? '<span class="mut sm">' + esc(t('validity')) + ': ' + esc(t('n_days', { n: d.validDays })) + '</span>' : '') + '</section>' +
       '<section class="card"><h2>' + esc(t('d_items')) + '</h2>' + d.lines.slice(0, 8).map(function (l) { return '<div class="row-b sm-row"><span>' + esc(PdfDoc.lineName(l, lang)) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + '</span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>'; }).join('') + (d.lines.length > 8 ? '<span class="mut sm">+' + (d.lines.length - 8) + '</span>' : '') + (!d.lines.length ? '<span class="mut sm">—</span>' : '') + '</section>' +
-      (hist.length ? '<section class="card hist"><h2>' + esc(t('d_history')) + '</h2>' + hist.map(function (e) { return '<div><i style="background:' + (e.type === 'reply' || e.type === 'sign' ? '#1D4ED8' : '#0F766E') + '"></i><span>' + esc(histText(e)) + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>'; }).join('') +
+      (hist.length ? '<section class="card hist"><h2>' + esc(t('d_history')) + '</h2>' + hist.map(function (e) { return histRow(e, seen0); }).join('') +
         (d.sentAt ? '<a class="link" href="#/r/' + d.id + '">' + esc(t('d_responses')) + ' ›</a>' : '') + '</section>' : '') +
       contractFull(d) +
       '<section class="det-acts">' +
@@ -2682,6 +2724,7 @@
       (function run() {
         (d.server ? Api.paid(d.server.t, d.server.k, part) : Promise.resolve(null)).then(function (res) {
           if (res && res.state) d.remote = res.state;
+          if (d.server) tellSet(d, 'paid'); // [M2.16-4b]
           if (part === 'deposit') { d.paidDeposit = true; d.paidDepositAt = Date.now(); addHist(d, 'deposit'); }
           else { d.paidAll = true; d.paidAt = Date.now(); addHist(d, 'paid'); }
           var jobs = [saveDoc(d)];

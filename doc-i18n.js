@@ -689,3 +689,32 @@ zh: {
     zh: { cpS2: '发布与合同', cpNext: '下一步：定好发布日期、签合同，然后支付 {v} 定金。' } };
   Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); var X = (typeof DOC_PUBLI !== 'undefined' ? DOC_PUBLI : {})[l]; if (X) { X.page = X.page || {}; Object.assign(X.page, C[l]); } });
 })();
+
+/* M2.16 (1204) — página do cliente: "Novidade" no que o profissional mandou + aviso no celular do cliente (web push, opcional). */
+(function () {
+  var P = {
+    ko: { cnews: '새 소식', cpushQ: '{b} 님이 답하면 알려 드릴까요?', cpushSub: '이 창을 닫아도 휴대폰에 알림이 와요. 가입은 필요 없어요.', cpushBtn: '알림 받기', cpushLater: '괜찮아요', cpushOn: '알림 켜짐 — {b} 님이 답하면 휴대폰에 알려 드려요.', cpushOff: '알림 끄기',
+      cpushIos: '아이폰은 이 페이지를 홈 화면에 추가해야 알림이 와요(공유 → 홈 화면에 추가).', cpushNo: '알림이 막혀 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요.', cpushFail: '알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요.',
+      cnVer: '새 견적({v}차)이 왔어요', cnDate: '날짜를 보냈어요', cnSign: '계약서에 서명했어요 — 선금 Pix 가 열렸어요', cnCt: '계약서가 바뀌었어요 — 확인하고 서명해 주세요', cnNoCt: '계약 없이 진행해요 — 선금 Pix 가 열렸어요', cnPaid: '입금을 확인했어요', cnCancel: '견적을 취소했어요', cnAny: '새 소식이 있어요' },
+    pt: { cnews: 'Novidade', cpushQ: 'Quer ser avisado quando {b} responder?', cpushSub: 'O aviso chega no celular mesmo com esta página fechada. Sem cadastro.', cpushBtn: 'Receber avisos', cpushLater: 'Agora não', cpushOn: 'Avisos ligados — quando {b} responder, você recebe no celular.', cpushOff: 'Desligar avisos',
+      cpushIos: 'No iPhone, os avisos só chegam se você adicionar esta página à Tela de Início (Compartilhar → Adicionar à Tela de Início).', cpushNo: 'Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador.', cpushFail: 'Não deu para ligar os avisos. Tente de novo daqui a pouco.',
+      cnVer: 'Chegou um novo orçamento (versão {v})', cnDate: 'Enviou uma data', cnSign: 'Assinou o contrato — o Pix do sinal está liberado', cnCt: 'O contrato mudou — confira e assine', cnNoCt: 'Vamos sem contrato — o Pix do sinal está liberado', cnPaid: 'Confirmou o seu pagamento', cnCancel: 'Cancelou o orçamento', cnAny: 'Tem novidade no seu orçamento' },
+    en: { cnews: 'New', cpushQ: 'Want an alert when {b} replies?', cpushSub: 'The alert reaches your phone even with this page closed. No sign-up.', cpushBtn: 'Get alerts', cpushLater: 'Not now', cpushOn: 'Alerts on — when {b} replies, you get it on your phone.', cpushOff: 'Turn off alerts',
+      cpushIos: 'On iPhone, alerts only arrive if you add this page to the Home Screen (Share → Add to Home Screen).', cpushNo: "Alerts are blocked. Allow this site's notifications in your browser settings.", cpushFail: 'Could not turn on alerts. Try again in a moment.',
+      cnVer: 'A new quote arrived (version {v})', cnDate: 'Sent a date', cnSign: 'Signed the contract — the deposit Pix is open', cnCt: 'The contract changed — check and sign', cnNoCt: 'Going ahead without a contract — the deposit Pix is open', cnPaid: 'Confirmed your payment', cnCancel: 'Canceled the quote', cnAny: 'There is news on your quote' },
+    es: { cnews: 'Novedad', cpushQ: '¿Quieres un aviso cuando {b} responda?', cpushSub: 'El aviso llega al celular aunque cierres esta página. Sin registro.', cpushBtn: 'Recibir avisos', cpushLater: 'Ahora no', cpushOn: 'Avisos activados — cuando {b} responda, te llega al celular.', cpushOff: 'Desactivar avisos',
+      cpushIos: 'En iPhone, los avisos solo llegan si agregas esta página a la pantalla de inicio (Compartir → Agregar a inicio).', cpushNo: 'Los avisos están bloqueados. Permite las notificaciones de este sitio en la configuración del navegador.', cpushFail: 'No se pudieron activar los avisos. Inténtalo de nuevo en un momento.',
+      cnVer: 'Llegó un nuevo presupuesto (versión {v})', cnDate: 'Envió una fecha', cnSign: 'Firmó el contrato — el Pix del anticipo está abierto', cnCt: 'El contrato cambió — revísalo y firma', cnNoCt: 'Seguimos sin contrato — el Pix del anticipo está abierto', cnPaid: 'Confirmó tu pago', cnCancel: 'Canceló el presupuesto', cnAny: 'Hay novedades en tu presupuesto' },
+    zh: { cnews: '新消息', cpushQ: '{b}回复时要通知你吗？', cpushSub: '即使关闭这个页面，通知也会发到手机上。无需注册。', cpushBtn: '接收通知', cpushLater: '暂时不用', cpushOn: '通知已开启 — {b}回复时会通知到你的手机。', cpushOff: '关闭通知',
+      cpushIos: 'iPhone 需要把此页面添加到主屏幕才能收到通知（分享 → 添加到主屏幕）。', cpushNo: '通知被拦截了。请在浏览器设置中允许本网站的通知。', cpushFail: '没能开启通知，请稍后再试。',
+      cnVer: '新报价到了（第 {v} 版）', cnDate: '发来了日期', cnSign: '已签合同 — 定金 Pix 已开放', cnCt: '合同已更改 — 请查看并签名', cnNoCt: '不签合同继续 — 定金 Pix 已开放', cnPaid: '已确认你的付款', cnCancel: '已取消报价', cnAny: '你的报价有新消息' }
+  };
+  var M = {
+    ko: { tellSign: '{n} 님, 계약서에 서명했어요. 이제 링크에서 선금을 낼 수 있어요:', tellSkip: '{n} 님, 계약 없이 진행할게요. 선금 Pix 는 링크에 있어요:', tellPaid: '{n} 님, 입금 확인했어요. 고맙습니다! 링크에서 확인할 수 있어요:' },
+    pt: { tellSign: 'Olá, {n}! Assinei o contrato. Já pode pagar o sinal pelo link:', tellSkip: 'Olá, {n}! Vamos seguir sem contrato. O Pix do sinal está no link:', tellPaid: 'Olá, {n}! Recebi o seu pagamento, obrigado! Está confirmado no link:' },
+    en: { tellSign: 'Hi {n}! I signed the contract. You can pay the deposit on the link:', tellSkip: "Hi {n}! We'll go ahead without a contract. The deposit Pix is on the link:", tellPaid: 'Hi {n}! I received your payment, thank you! It is confirmed on the link:' },
+    es: { tellSign: '¡Hola, {n}! Firmé el contrato. Ya puedes pagar el anticipo en el enlace:', tellSkip: '¡Hola, {n}! Seguimos sin contrato. El Pix del anticipo está en el enlace:', tellPaid: '¡Hola, {n}! Recibí tu pago, ¡gracias! Está confirmado en el enlace:' },
+    zh: { tellSign: '{n}您好！我已签合同，现在可以在链接里支付定金：', tellSkip: '{n}您好！我们不签合同直接进行，定金 Pix 在链接里：', tellPaid: '{n}您好！已收到您的付款，谢谢！可在链接里查看：' }
+  };
+  Object.keys(P).forEach(function (l) { if (!DOC_T[l]) return; Object.assign(DOC_T[l].page, P[l]); Object.assign(DOC_T[l].msg, M[l]); });
+})();

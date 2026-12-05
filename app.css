@@ -471,3 +471,46 @@ details.opts .card{box-shadow:none;margin:0}
 .cp-next{text-align:center;margin:0}
 .cp-items>summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}
 .dt-foot .pill,.dt-more>summary.pill{background:var(--card)}.hm-brand .logo{display:none}
+/* [M2.16] olhar para a minha vez + novidades */
+:root{--news-bg:#FFF4D6;--news-ink:#7A4A00;--news-bd:#E8A33D}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--news-bg:#3A2A08;--news-ink:#FFD58A;--news-bd:#C98A2A}}
+@keyframes nsPulse{0%,100%{box-shadow:inset 0 0 0 2px var(--teal),0 0 0 0 rgba(15,118,110,0)}50%{box-shadow:inset 0 0 0 2px var(--teal),0 0 0 7px rgba(15,118,110,.22)}}
+@keyframes nsNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+@keyframes nsGlow{0%,100%{filter:none}50%{filter:brightness(1.12)}}
+@keyframes nsArrive{0%{transform:translateY(18px);opacity:.3}100%{transform:none;opacity:1}}
+@keyframes newsBlink{0%,100%{opacity:1}50%{opacity:.35}}
+.ns-card{position:relative}
+.ns-card.me{animation:nsPulse 1.6s ease-in-out 4}
+.hm-card.me{animation:nsPulse 1.6s ease-in-out 4}.hm-card .ns-card.me{animation:none}
+.ns-card.me .ns-go{animation:nsGlow 1.6s ease-in-out 4}
+.ns-here{position:absolute;top:12px;right:14px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--teal);animation:nsNudge 1s ease-in-out 4;flex-direction:row-reverse}
+.hm-card .ns-here{top:-2px;right:0}
+.ns-card.arrive,.hm-card:has(.arrive){animation:nsArrive .45s ease-out 1,nsPulse 1.6s ease-in-out .45s 3}
+.news-b{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--news-bd);color:#fff;animation:newsBlink 2.4s ease-in-out infinite}
+.news-b.still{animation:none}
+.hm-card.news,.ns-card.news,.card.reply.news,.card.news,.hm-row.news{background:var(--news-bg)}
+.hm-card.news{box-shadow:inset 0 0 0 2px var(--news-bd)}
+.hm-card.news .ns-card p,.ns-card.news p,.card.news p{color:var(--news-ink)}
+.hm-row.news .hm-row-t span{color:var(--news-ink)}
+.hist .hr{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:12px;margin:2px 0}
+.hist .hr.recv{background:var(--news-bg);margin-right:18%;}
+.hist .hr.recv span:first-of-type{color:var(--news-ink)}
+.hist .hr.sent{margin-left:18%;background:var(--teal-soft)}
+.hist .hr.new{box-shadow:inset 0 0 0 2px var(--news-bd)}
+.av-i.new{background:var(--news-bg)}.av-i.new b{color:var(--news-ink)}.av-i.new .dot{animation:newsBlink 2.4s ease-in-out infinite;background:var(--news-bd)}
+.tell{display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:18px;padding:14px;box-shadow:inset 0 0 0 2px #25D366;margin-bottom:10px}
+.tell p{margin:0;font-size:14px;color:var(--muted)}.tell.small{box-shadow:none;padding:4px 0;background:none}.tell .tell-x{align-self:center;font-size:13px;color:var(--muted)}
+.hm-card .tell,.hm-row .tell{margin:4px 0 0;padding:0;box-shadow:none;background:none}
+.hm-row{flex-wrap:wrap}.hm-row .tell{order:9;width:100%}
+.cpush{display:flex;flex-direction:column;gap:8px}.cpush.on{flex-direction:row;align-items:center;justify-content:space-between}
+/* barra de baixo do editor: o total e "Pré-visualizar" não encolhem; só o botão de enviar corta o texto */
+.foot>div{flex:none}
+.foot .btn[data-act=sendNow]{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;justify-content:center}
+.foot .tb{padding:0 10px}
+@media (max-width:380px){.tot{font-size:21px}}
+@media (prefers-reduced-motion:reduce){
+  .ns-card.me,.hm-card.me,.ns-card.me .ns-go,.ns-here,.ns-card.arrive,.news-b,.av-i.new .dot,.hm-card:has(.arrive){animation:none!important}
+  .ns-card.me,.hm-card.me{box-shadow:inset 0 0 0 3px var(--teal)}
+  .ns-here{background:var(--teal-soft);padding:2px 8px;border-radius:999px}
+}
+.foot .btn[data-act=sendNow] .sn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

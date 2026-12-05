@@ -919,3 +919,15 @@ var I18N_CRI = {
     zh: { sl_work: '发布', sl_rest: '收尾款（期限）', ns_work_t: '发布', ns_work_b: '发布后给{c}发尾款请求。Pix 二维码在链接里。', ns_work_btn: '已发布 — 请求尾款 {v}' } };
   if (typeof I18N_CRI !== 'undefined') Object.keys(C).forEach(function (l) { if (I18N_CRI[l]) Object.assign(I18N_CRI[l], C[l]); });
 })();
+
+/* M2.16 (1204) — chamar a atenção para a minha vez, "novidade" no que chegou, avisar o cliente pelo WhatsApp. */
+(function () {
+  var N = {
+    ko: { here: '여기', news: '새 소식', wa_tell: '{c} 님에게 WhatsApp 으로 알리기', wa_tell_sub: '손님 화면은 이미 바뀌었어요. {c} 님이 안 보고 있을 수 있으니 한 번 알려 주세요.', wa_tell_push: '알림이 갔어요 · WhatsApp 으로도 알리기', wa_tell_close: '닫기' },
+    pt: { here: 'Aqui', news: 'Novidade', wa_tell: 'Avisar {c} pelo WhatsApp', wa_tell_sub: 'A tela do cliente já mudou. {c} pode não estar olhando — avise uma vez.', wa_tell_push: 'O aviso foi · avisar também pelo WhatsApp', wa_tell_close: 'Fechar' },
+    en: { here: 'Here', news: 'New', wa_tell: 'Tell {c} on WhatsApp', wa_tell_sub: "The client's screen already changed. {c} may not be looking — let them know once.", wa_tell_push: 'Alert sent · also tell on WhatsApp', wa_tell_close: 'Close' },
+    es: { here: 'Aquí', news: 'Novedad', wa_tell: 'Avisar a {c} por WhatsApp', wa_tell_sub: 'La pantalla del cliente ya cambió. {c} puede no estar mirando — avísale una vez.', wa_tell_push: 'El aviso llegó · avisar también por WhatsApp', wa_tell_close: 'Cerrar' },
+    zh: { here: '这里', news: '新消息', wa_tell: '通过 WhatsApp 告诉{c}', wa_tell_sub: '客户的页面已经更新了。{c}可能没在看 — 提醒一次吧。', wa_tell_push: '通知已发出 · 也用 WhatsApp 告诉', wa_tell_close: '关闭' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();
