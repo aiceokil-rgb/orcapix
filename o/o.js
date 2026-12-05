@@ -116,7 +116,9 @@
       '</section>';
     if (!orcFirst) h += act;
     if (!st.canceled && (s === 1 || s === 2) && d.kind === 'orc') h += draftBlock(t); // [M2.13-A3] "Ver minuta" (sem assinatura)
+    if (!st.canceled && st.paid && st.paid.all) h += reviewBlock(); // [M2.18-4]
     if (!st.canceled) h = h.replace('<!--push-->', '') + pushBlock(); // [M2.16-4a]
+    if (!st.canceled) h += linksBlock(); // [M2.18] página do profissional · achar profissionais · cadastrar
     h += '</main><footer class="o-foot">' + esc(P('payDirect', { b: b.name })) + '<br>' + esc(P('madeWith')) + ' · <a href="../?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a><br><a href="../privacidade/">' + esc(P('privacy')) + '</a></footer>'; // [M2.10-3] GA aqui também → link da política
     app.innerHTML = h;
     var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
@@ -341,6 +343,35 @@
     var e = document.getElementById('e_' + id); if (e) { e.textContent = msg; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     var i = document.getElementById(id === 'ok' ? 'dok' : id === 'sig' ? 'pad' : id === 'agr' ? 'agr' : id); if (i) { i.classList.add('bad'); if (id !== 'sig' && i.focus) i.focus({ preventScroll: true }); }
   }
+
+  // [M2.18-4] avaliação real: só depois do pagamento confirmado pelo profissional; 1 por orçamento, dá para mudar por 7 dias
+  var rv = null;
+  function shortNick(n) { var w = String(n || '').trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1].charAt(0).toUpperCase() + '.' : (w[0] || ''); }
+  var STAR = function (on) { return '<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" fill="' + (on ? '#F2A900' : 'none') + '" stroke="' + (on ? '#F2A900' : '#B8BEB9') + '" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>'; };
+  function reviewBlock() {
+    var b = st.doc.biz, r = st.review, edit = rv && rv.edit;
+    if (r && !edit) {
+      var canEdit = Date.now() < r.editUntil;
+      return '<section class="card rv-card done"><b>' + esc(P('rvThanks')) + '</b><div class="rv-stars">' + [1, 2, 3, 4, 5].map(function (n) { return '<span>' + STAR(n <= r.stars) + '</span>'; }).join('') + '</div>' +
+        (r.text ? '<p class="mut sm" style="margin:0">“' + esc(r.text) + '”</p>' : '') +
+        (canEdit ? '<button type="button" class="link" data-a="rvEdit">' + esc(P('rvEdit', { d: dshort(r.editUntil) })) + '</button>' : '') + '</section>';
+    }
+    if (!rv) rv = { stars: r ? r.stars : 0, chips: (r ? r.chips : []).slice(), text: r ? r.text : '', edit: !!r };
+    var CH = [['pontual', 'rvPontual'], ['limpo', 'rvLimpo'], ['preco', 'rvPreco'], ['gentil', 'rvGentil']];
+    return '<section class="card rv-card" id="rvCard"><span class="cp-k">' + esc(P('rvK')) + '</span><h2>' + esc(P('rvQ', { b: b.name })) + '</h2>' +
+      '<div class="rv-stars" role="radiogroup">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-a="rvStar" data-n="' + n + '" aria-label="' + n + '" aria-checked="' + (n === rv.stars) + '" role="radio">' + STAR(n <= rv.stars) + '</button>'; }).join('') + '</div>' +
+      '<p class="err" id="e_rvs"></p>' +
+      '<div class="rv-chips">' + CH.map(function (c) { return '<button type="button" class="chip-s' + (rv.chips.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-a="rvChip" data-v="' + c[0] + '">' + esc(P(c[1])) + '</button>'; }).join('') + '</div>' +
+      '<label>' + esc(P('rvText')) + '<input id="rvText" maxlength="200" value="' + esc(rv.text) + '"></label>' +
+      '<button type="button" class="btn full" data-a="rvSend">' + esc(P('rvSend')) + '</button>' +
+      '<span class="mut sm">' + esc(P('rvNote', { n: shortNick(st.doc.client.nick) || 'Ana S.' })) + '</span></section>';
+  }
+  function linksBlock() {
+    var paid = st.paid && st.paid.all;
+    if (!st.bizPage && !paid) return '';
+    return '<section class="card cp-links">' + (st.bizPage ? '<a class="btn ghost full" href="../p/' + encodeURIComponent(st.bizPage) + '/">' + esc(P('cpBiz')) + '</a>' : '') +
+      (paid ? '<a class="cp-find" href="../buscar/"><b>' + esc(P('cpFind')) + '</b><span class="mut sm">' + esc(P('cpFindSub')) + '</span></a><a class="link" href="../?src=orca-cliente">' + esc(P('cpReg')) + '</a>' : '') + '</section>';
+  }
   function payBlock(t) {
     var d = st.doc, b = d.biz;
     var depOk = st.paid && st.paid.deposit, claimed = st.lastPago && st.lastPago.part === 'deposit';
@@ -444,6 +475,15 @@
       if (go) { go.scrollIntoView({ block: 'center', behavior: 'smooth' }); go.classList.add('flash'); setTimeout(function () { go.classList.remove('flash'); }, 1600); }
       return;
     }
+    if (a === 'rvStar') { rv.text = (document.getElementById('rvText') || {}).value || rv.text; rv.stars = +el.dataset.n; return render(); }
+    if (a === 'rvChip') { rv.text = (document.getElementById('rvText') || {}).value || rv.text; var ci = rv.chips.indexOf(el.dataset.v); if (ci >= 0) rv.chips.splice(ci, 1); else rv.chips.push(el.dataset.v); return render(); }
+    if (a === 'rvEdit') { rv = null; rv = { stars: st.review.stars, chips: st.review.chips.slice(), text: st.review.text, edit: true }; return render(); }
+    if (a === 'rvSend') {
+      rv.text = document.getElementById('rvText').value.trim();
+      if (!rv.stars) return fieldErr('rvs', P('rvNeedStar'));
+      el.disabled = true;
+      return Api.review(T, { stars: rv.stars, chips: rv.chips, text: rv.text }).then(function (j) { st.review = j.review; rv = null; render(); toast('ok', P('rvSaved')); }, function (x) { el.disabled = false; err(x, function () { el.click(); }); });
+    }
     if (a === 'cpush') return pushOn(el);
     if (a === 'cpushOff') return pushOff();
     if (a === 'cpushLater') { ls('orcapix.cpushNo.' + T, 1); return render(); }
@@ -483,7 +523,7 @@
       el.disabled = true;
       return Api.reply(T, { type: 'pago', part: el.dataset.part || 'all' }).then(load).then(function () { toast('ok', P('paidSent', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
     }
-    if (a === 'receipt') return loadJsPdf().then(function () { var dd = Object.assign(asDoc(), { kind: 'rec', rec: { amount: Calc.docTotals(st.doc).total, date: iso((st.paid && st.paid.all) || Date.now()), part: 'all' } }); download(PdfDoc.quote(dd, { feitoCom: false }), PdfDoc.fileName(dd)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
+    if (a === 'receipt') return loadJsPdf().then(function () { var dd = Object.assign(asDoc(), { kind: 'rec', rec: { amount: Calc.docTotals(st.doc).total, date: iso((st.paid && st.paid.all) || Date.now()), part: 'all' } }); download(PdfDoc.quote(dd, { feitoCom: false, bizPage: st.bizPage ? Api.SITE + '/p/' + st.bizPage + '/' : null }), PdfDoc.fileName(dd)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
     if (a === 'sendCode') {
       var code = (document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
       if (!code) { toast('warn', P('needCode')); return document.getElementById('code').focus(); }
@@ -498,7 +538,7 @@
         .then(function () { toast('ok', P(want && +want.dataset.cents ? 'sentWant' : 'willAnswer', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
-    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines, link: st.canceled ? null : location.href.split('#')[0] }), PdfDoc.fileName(st.doc)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
+    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines, link: st.canceled ? null : location.href.split('#')[0], bizPage: st.bizPage ? Api.SITE + '/p/' + st.bizPage + '/' : null }), PdfDoc.fileName(st.doc)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
     if (a === 'contract') return loadJsPdf().then(function () { download(PdfDoc.contract(asDoc(), st), PdfDoc.fileName(st.doc, 'contrato')); toast('ok', P('pdfDone')); }, function (x) { err(x); });
     if (a === 'dateOk') return Api.schedAnswer(T, { ok: true }).then(load).then(function () { toast('ok', P('dateOk')); }, function (x) { err(x); });
     if (a === 'showAlt') { form = { alt: true }; return render(); }

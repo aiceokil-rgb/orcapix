@@ -182,6 +182,13 @@
     if (opts.link && doc.kind === 'orc') y = signLinkBox(X, opts.link, y);
     if (os) y = osBlock(X, doc, os, y);
     if (opts.feitoCom) { pdf.setFontSize(8); pdf.text('Feito com OrçaPix · orcapix.duriup.com.br', W - 15, H - 10, { align: 'right' }); }
+    if (opts.bizPage) { // [M2.18] "Ver a página deste profissional" (só se o profissional publicou a página)
+      if (y > H - 12 - 40 - 10) { pdf.addPage(); y = 20; }
+      pdf.setFontSize(9); pdf.setTextColor.apply(pdf, TEAL); X.font(true);
+      var bl = X.c((t.page && t.page.cpBiz) || '') + ': '; pdf.text(bl, 15, y); X.font(false);
+      pdf.textWithLink(opts.bizPage.replace('https://', ''), 15 + pdf.getTextWidth(bl), y, { url: opts.bizPage });
+      pdf.setTextColor.apply(pdf, INK); y += 6;
+    }
     if (opts.promo !== false && PROMO) promoBand(X, y);
     return pdf;
   }

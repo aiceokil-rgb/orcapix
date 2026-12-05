@@ -740,3 +740,45 @@ zh: {
   };
   Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
 })();
+
+/* M2.18 (1205) — página pública do profissional (/p/), avaliação do cliente depois do pagamento confirmado, links "ver página / achar profissionais / cadastrar". */
+(function () {
+  var P = {
+    ko: { pfStars: '({n}개 · 끝난 일만)', pfFair: '공정 견적 (선금 10% 이하)', pfFounder: '창립 업체 · {y}', pfQuotes: 'OrçaPix 견적 {n}건', pfReply: '보통 {t} 안에 답해요', pfH: '{n}시간', pfMin: '{n}분', pfDay: '{n}일',
+      pfWa: 'WhatsApp 으로 견적 요청하기', pfWaMsg: 'Olá, {b}! Vi sua página no OrçaPix e gostaria de um orçamento.', pfRev: '손님 후기', pfNoRev: '아직 후기가 없어요 — 첫 손님이 되어 주세요', pfItems: '자주 하는 일', pfFind: '다른 업체 찾기', pfReg: '나도 내 업체 등록',
+      pfOff: '지금은 공개하지 않아요', pfOffSub: '이 업체는 지금 페이지를 내렸어요.', pfNone: '없는 페이지예요', pfNoneSub: '주소를 다시 확인해 주세요.', pfMade: 'OrçaPix 업체 페이지',
+      rvPontual: '시간 약속 지킴', rvLimpo: '깔끔함', rvPreco: '가격 적당', rvGentil: '친절함',
+      rvK: '일이 끝났어요 · 1분이면 돼요', rvQ: '{b} 님은 어땠나요?', rvText: '한 줄 후기 (선택)', rvSend: '평점 보내기', rvNote: '이름은 "{n}"처럼 줄여서 보여요 · 끝난 일만 평점을 남길 수 있어요', rvThanks: '평점 고마워요!', rvEdit: '평점 고치기 ({d}까지)', rvSaved: '평점을 보냈어요', rvNeedStar: '별을 하나 이상 골라 주세요',
+      cpBiz: '이 업체 페이지 보기', cpFind: '다른 일도 맡기세요 (업체 찾기)', cpFindSub: '평점 좋은 근처 업체를 찾아 보세요', cpReg: '나도 내 업체 등록',
+      bsT: '업체 찾기는 곧 열려요', bsSub: '상파울루부터 시작해요. 지금은 업체들이 먼저 모이고 있어요.', bsReg: '업체라면 지금 등록하세요 — 창립 업체 혜택이 있어요', bsHome: 'OrçaPix 처음으로' },
+    pt: { pfStars: '({n} · só serviços terminados)', pfFair: 'Orçamento justo (sinal até 10%)', pfFounder: 'Fundador · {y}', pfQuotes: '{n} orçamentos no OrçaPix', pfReply: 'Costuma responder em até {t}', pfH: '{n} h', pfMin: '{n} min', pfDay: '{n} dias',
+      pfWa: 'Pedir orçamento no WhatsApp', pfWaMsg: 'Olá, {b}! Vi sua página no OrçaPix e gostaria de um orçamento.', pfRev: 'O que os clientes dizem', pfNoRev: 'Ainda não tem avaliações — seja o primeiro cliente', pfItems: 'Serviços mais feitos', pfFind: 'Achar outros profissionais', pfReg: 'Cadastrar meu negócio',
+      pfOff: 'No momento não está pública', pfOffSub: 'Este profissional tirou a página do ar por agora.', pfNone: 'Página não encontrada', pfNoneSub: 'Confira o endereço.', pfMade: 'Página de profissional no OrçaPix',
+      rvPontual: 'Chegou no horário', rvLimpo: 'Caprichoso', rvPreco: 'Preço justo', rvGentil: 'Educado',
+      rvK: 'Serviço terminado · leva 1 minuto', rvQ: 'Como foi com {b}?', rvText: 'Uma frase (opcional)', rvSend: 'Enviar avaliação', rvNote: 'Seu nome aparece curto, como "{n}" · só serviços terminados podem ser avaliados', rvThanks: 'Obrigado pela avaliação!', rvEdit: 'Mudar avaliação (até {d})', rvSaved: 'Avaliação enviada', rvNeedStar: 'Escolha pelo menos uma estrela',
+      cpBiz: 'Ver a página deste profissional', cpFind: 'Precisa de outro serviço? (achar profissionais)', cpFindSub: 'Encontre profissionais bem avaliados perto de você', cpReg: 'Cadastrar meu negócio',
+      bsT: 'A busca de profissionais abre em breve', bsSub: 'Vamos começar por São Paulo. Agora os profissionais estão se juntando primeiro.', bsReg: 'É profissional? Cadastre-se agora — vantagem de fundador', bsHome: 'Início do OrçaPix' },
+    en: { pfStars: '({n} · finished jobs only)', pfFair: 'Fair quote (deposit up to 10%)', pfFounder: 'Founder · {y}', pfQuotes: '{n} quotes on OrçaPix', pfReply: 'Usually replies within {t}', pfH: '{n} h', pfMin: '{n} min', pfDay: '{n} days',
+      pfWa: 'Ask for a quote on WhatsApp', pfWaMsg: 'Olá, {b}! Vi sua página no OrçaPix e gostaria de um orçamento.', pfRev: 'What clients say', pfNoRev: 'No reviews yet — be the first client', pfItems: 'Most done jobs', pfFind: 'Find other professionals', pfReg: 'Register my business',
+      pfOff: 'Not public right now', pfOffSub: 'This professional took the page down for now.', pfNone: 'Page not found', pfNoneSub: 'Check the address.', pfMade: 'Professional page on OrçaPix',
+      rvPontual: 'On time', rvLimpo: 'Tidy work', rvPreco: 'Fair price', rvGentil: 'Friendly',
+      rvK: 'The job is done · takes 1 minute', rvQ: 'How was {b}?', rvText: 'One line (optional)', rvSend: 'Send rating', rvNote: 'Your name shows short, like "{n}" · only finished jobs can be rated', rvThanks: 'Thanks for rating!', rvEdit: 'Change rating (until {d})', rvSaved: 'Rating sent', rvNeedStar: 'Pick at least one star',
+      cpBiz: "See this professional's page", cpFind: 'Need another job done? (find professionals)', cpFindSub: 'Find well-rated professionals near you', cpReg: 'Register my business',
+      bsT: 'Finding professionals opens soon', bsSub: 'We start with São Paulo. Right now professionals are joining first.', bsReg: 'Are you a professional? Register now — founder perk', bsHome: 'OrçaPix home' },
+    es: { pfStars: '({n} · solo trabajos terminados)', pfFair: 'Presupuesto justo (anticipo hasta 10%)', pfFounder: 'Fundador · {y}', pfQuotes: '{n} presupuestos en OrçaPix', pfReply: 'Suele responder en {t}', pfH: '{n} h', pfMin: '{n} min', pfDay: '{n} días',
+      pfWa: 'Pedir presupuesto por WhatsApp', pfWaMsg: 'Olá, {b}! Vi sua página no OrçaPix e gostaria de um orçamento.', pfRev: 'Lo que dicen los clientes', pfNoRev: 'Aún no hay reseñas — sé el primer cliente', pfItems: 'Trabajos más hechos', pfFind: 'Buscar otros profesionales', pfReg: 'Registrar mi negocio',
+      pfOff: 'Por ahora no es pública', pfOffSub: 'Este profesional quitó la página por ahora.', pfNone: 'Página no encontrada', pfNoneSub: 'Revisa la dirección.', pfMade: 'Página de profesional en OrçaPix',
+      rvPontual: 'Puntual', rvLimpo: 'Prolijo', rvPreco: 'Precio justo', rvGentil: 'Amable',
+      rvK: 'Trabajo terminado · toma 1 minuto', rvQ: '¿Qué tal fue {b}?', rvText: 'Una frase (opcional)', rvSend: 'Enviar calificación', rvNote: 'Tu nombre aparece corto, como "{n}" · solo los trabajos terminados se califican', rvThanks: '¡Gracias por calificar!', rvEdit: 'Cambiar calificación (hasta {d})', rvSaved: 'Calificación enviada', rvNeedStar: 'Elige al menos una estrella',
+      cpBiz: 'Ver la página de este profesional', cpFind: '¿Necesitas otro trabajo? (buscar profesionales)', cpFindSub: 'Encuentra profesionales bien calificados cerca', cpReg: 'Registrar mi negocio',
+      bsT: 'La búsqueda de profesionales abre pronto', bsSub: 'Empezamos por São Paulo. Ahora los profesionales se están sumando primero.', bsReg: '¿Eres profesional? Regístrate ahora — ventaja de fundador', bsHome: 'Inicio de OrçaPix' },
+    zh: { pfStars: '（{n} 条 · 仅限已完成的工作）', pfFair: '公道报价（定金不超过 10%）', pfFounder: '创始商家 · {y}', pfQuotes: 'OrçaPix 报价 {n} 份', pfReply: '通常在 {t} 内回复', pfH: '{n} 小时', pfMin: '{n} 分钟', pfDay: '{n} 天',
+      pfWa: '通过 WhatsApp 要报价', pfWaMsg: 'Olá, {b}! Vi sua página no OrçaPix e gostaria de um orçamento.', pfRev: '客户评价', pfNoRev: '还没有评价 — 成为第一位客户吧', pfItems: '常做的活', pfFind: '找其他商家', pfReg: '登记我的店',
+      pfOff: '目前未公开', pfOffSub: '这位商家暂时下线了页面。', pfNone: '找不到页面', pfNoneSub: '请检查地址。', pfMade: 'OrçaPix 商家页面',
+      rvPontual: '守时', rvLimpo: '干净利落', rvPreco: '价格合理', rvGentil: '亲切',
+      rvK: '工作完成了 · 只要 1 分钟', rvQ: '{b}做得怎么样？', rvText: '一句话评价（可选）', rvSend: '提交评分', rvNote: '名字会缩写成"{n}"这样 · 只有完成的工作才能评分', rvThanks: '谢谢你的评分！', rvEdit: '修改评分（{d} 前）', rvSaved: '评分已提交', rvNeedStar: '请至少选一颗星',
+      cpBiz: '查看这位商家的页面', cpFind: '还有其他活要找人？（找商家）', cpFindSub: '找附近评分高的商家', cpReg: '登记我的店',
+      bsT: '找商家功能即将开放', bsSub: '从圣保罗开始。现在商家们正在先加入。', bsReg: '你是商家？现在登记 — 有创始商家福利', bsHome: 'OrçaPix 首页' }
+  };
+  Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
+})();

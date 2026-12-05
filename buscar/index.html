@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Achar profissionais · OrçaPix</title>
+<meta name="description" content="Busca de profissionais bem avaliados no OrçaPix — abre em breve, começando por São Paulo.">
+<meta name="theme-color" content="#F3F4F1">
+<link rel="icon" href="/icons/favicon-48.png" sizes="48x48">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+.bs{max-width:480px;margin:0 auto;padding:40px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;text-align:center}
+.bs h1{margin:0;font:700 24px/1.25 'Inter Tight',Inter,sans-serif}.bs p{margin:0;color:var(--muted)}
+.bs .btn{text-decoration:none;display:flex;align-items:center;justify-content:center}.bs .link{color:var(--teal);font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<main class="bs" id="bs"></main>
+<script src="/doc-i18n.js"></script>
+<script>
+/* [M2.18] "Achar profissionais" — fase 2. Por enquanto: aviso + convite para o profissional se cadastrar. */
+(function () {
+  var L = (navigator.language || 'pt').slice(0, 2); if (!DOC_T[L]) L = 'pt';
+  var p = DOC_T[L].page, e = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  document.documentElement.lang = { pt: 'pt-BR', en: 'en', es: 'es', ko: 'ko', zh: 'zh-Hans' }[L];
+  document.getElementById('bs').innerHTML = '<img src="/icons/icon-192.png" alt="" width="72" height="72" style="align-self:center;border-radius:18px"><h1>' + e(p.bsT) + '</h1><p>' + e(p.bsSub) + '</p>' +
+    '<a class="btn big-b" href="/?src=orca-buscar">' + e(p.bsReg) + '</a><a class="link" href="/">' + e(p.bsHome) + '</a>';
+})();
+</script>
+<script src="/kit/duriup-kit.js"></script>
+<script>window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments);};try{DuriupKit.stats({app:'orcapix'});}catch(e){}</script>
+</body>
+</html>

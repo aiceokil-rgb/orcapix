@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.1.2';
+  var VERSION = '1.2.0';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -114,7 +114,9 @@
       profId: d.prof || '', // [M2.12] Marca/Entrega e teto do sinal seguem a profissão do documento
       depositPct: d.kind === 'orc' ? Math.min(d.depositPct || 0, Calc.sinalMax(d.prof)) : 0, notes: d.notes || '',
       coupon: d.coupon || null,
-      ct: ctOut(d) // [M2.13-B] contrato do profissional (a página do cliente mostra a minuta com ele)
+      ct: ctOut(d), // [M2.13-B] contrato do profissional (a página do cliente mostra a minuta com ele)
+      bizId: bizPub() ? bizPub().id : undefined, // [M2.18] avaliação vai para a página pública
+      bizSlug: bizPub() && bizPub().published ? bizPub().slug : undefined
     };
   }
   function totals(d) { return Calc.docTotals(payload(d)); }
@@ -832,7 +834,7 @@
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
       else if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
-      if (first) { countCouponUse(d); if (!isPractice(d)) gaEv('doc_sent', d.prof); }
+      if (first) { countCouponUse(d); if (!isPractice(d)) gaEv('doc_sent', d.prof); bizInvite('sent'); } // [M2.18] convite depois do 1º envio
       return saveDoc(d).then(function () {
         if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushCard) setv('pushCard', 'show'); // [M2.8-5] cartão "Quer ser avisado…?"
         route();
@@ -854,7 +856,7 @@
   }
   function pdfBlob(d, kind) {
     var p = payload(d);
-    var pdf = kind === 'contract' ? PdfDoc.contract(p, d.remote) : PdfDoc.quote(p, { clientPhone: d.client.phone, feitoCom: PREMIUM_ENABLED, link: d.server && !d.canceled ? Api.link(d.server.t) : null });
+    var pdf = kind === 'contract' ? PdfDoc.contract(p, d.remote) : PdfDoc.quote(p, { clientPhone: d.client.phone, feitoCom: PREMIUM_ENABLED, link: d.server && !d.canceled ? Api.link(d.server.t) : null, bizPage: bizPub() && bizPub().published ? Api.pubLink(bizPub().slug) + '/' : null });
     return { blob: pdf.output('blob'), name: PdfDoc.fileName(p, kind === 'contract' ? 'contrato' : null) };
   }
   function sharePdf(d, kind) {
@@ -1083,6 +1085,7 @@
       profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><span class="pi">' + profIcon(x) + '</span><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
       '<button type="button" class="btn ghost" data-act="addProf">+ ' + esc(t('add')) + '</button></section>' +
       sigCard() +
+      pubCard() +
       '<section class="card"><h2>' + esc(t('ct_model')) + '</h2><p class="mut sm">' + esc(t('ct_model_sub')) + '</p>' + profs.map(function (x) { return '<a class="pick-row" href="#/ct/m/' + x + '"><span>' + esc(nm(profOf(x))) + '</span><b class="' + (ctModelOf(x) ? '' : 'mut') + '">' + esc(t(ctModelOf(x) ? 'ct_k_model' : 'ct_k_default')) + ' ›</b></a>'; }).join('') + '</section>' +
       '<section class="card"><div class="row-b"><h2>' + esc(t('coupons')) + '</h2><button type="button" class="pill teal" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button></div>' +
       (cps.length ? cps.map(function (c) { return '<div class="cp-row"><div class="cp-main" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div><div class="row"><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button><a class="pill teal" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t('cp_share', { c: c.code, v: couponText(c), b: biz().name || 'OrçaPix' })) + '">' + ICON.wa + 'WhatsApp</a></div></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
@@ -2523,6 +2526,120 @@
   }
   function guideReset() { Promise.all([setv('guideDone', false), setv('gdAck', {}), setv('tips', {})]).then(function () { toast('ok', t('t_guide_reset')); }); }
 
+
+  // ======================= M2.18 (1205) registro do profissional =======================
+  // Página pública /p/<nome> só com o consentimento do profissional. Aqui: convite (1 vez), tela "Cadastrar meu negócio",
+  // cartão em Meu negócio (endereço, copiar, Instagram, mudar, tirar do ar, convidar colegas). No aparelho: kv bizPub {id, key, slug…}.
+  function bizPub() { return S.set.bizPub || null; }
+  function pubDraft() {
+    var b = biz(), d = Object.assign({ city: b.city || '', uf: b.uf || '', hoods: [], bio: '', profs: profsOf().slice(0, 3) }, S.set.pubDraft || {});
+    return d;
+  }
+  function pubData(d) {
+    var b = biz(), ps = (d.profs && d.profs.length ? d.profs : profsOf()).map(function (x) { var p = profOf(x); return p ? { id: x, names: p.names || {} } : null; }).filter(Boolean);
+    var mine = {}; S.docs.forEach(function (doc) { if (doc.kind === 'orc' && !doc.practice) doc.lines.forEach(function (l) { if (!l.material) mine[l.id] = (mine[l.id] || 0) + 1; }); });
+    var top = Object.keys(mine).sort(function (x, y) { return mine[y] - mine[x]; }).slice(0, 6).map(function (id) { var l = null; S.docs.some(function (doc) { return doc.lines.some(function (x) { if (x.id === id) { l = x; return true; } }); }); return l ? PdfDoc.lineName(l, 'pt') : ''; }).filter(Boolean);
+    return { name: b.name, logo: b.logo || null, profs: ps, profName: ps[0] ? (ps[0].names.pt || ps[0].id) : '', uf: d.uf, city: d.city, hoods: d.hoods, bio: d.bio, wa: b.wa || '', items: top, lang: lang };
+  }
+  /** convite: depois do 1º orçamento enviado ou do 1º pagamento confirmado — o que vier primeiro, uma vez só */
+  function bizInvite(kind) {
+    if (bizPub() || S.set.bizAsked) return;
+    setv('bizAsked', kind);
+    var b = biz(), p = profOf(S.set.prof), pn = p ? nm(p) : '';
+    var cri = S.set.prof === 'criador';
+    var li = function (ic, txt) { return '<li><span class="bzi">' + ic + '</span><span>' + txt + '</span></li>'; };
+    setTimeout(function () {
+      sheet('<div class="bz-inv"><span class="bz-k">' + esc(t(kind === 'paid' ? 'bz_inv_k_paid' : 'bz_inv_k_sent')) + '</span><h2>' + esc(cri ? (I18N_CRI[lang] || I18N_CRI.pt).bz_inv_t.replace('{b}', b.name || '') : t('bz_inv_t', { b: b.name || '' })) + '</h2><ul class="bz-ul">' +
+        li(svgIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', 20), esc(cri ? t('bz_inv_1_cri', { b: b.name || '' }) : t('bz_inv_1', { p: pn, b: b.name || '' }))) +
+        li(svgIc('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 20), esc(t('bz_inv_2'))) +
+        li(svgIc('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', 20), esc(t('bz_inv_3'))) + '</ul><p class="mut sm">' + esc(t('bz_inv_note')) + '</p>' +
+        '<button type="button" class="btn big-b" id="bzGo">' + esc(t('bz_inv_go')) + '</button><button type="button" class="link" id="bzLater">' + esc(t('bz_inv_later')) + '</button></div>', function (el) {
+        el.addEventListener('click', function (e) { if (e.target.closest('#bzGo')) { closeSheet(); go('#/pagina'); } if (e.target.closest('#bzLater')) closeSheet(); });
+      });
+    }, 3300); // "보냈어요" 알림(3초)이 큰 버튼을 가리지 않게 그 뒤에
+  }
+  function copyText(v) { return (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(function () { var ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* nada */ } ta.remove(); }); }
+  function inviteLink() { var bp = bizPub(); return 'https://orcapix.duriup.com.br/?src=orca-convite' + (bp ? '&ref=' + bp.id : ''); }
+  function invite() { gaEv('invite_click', S.set.prof); window.open('https://wa.me/?text=' + encodeURIComponent(t('bz_invite_msg', { l: inviteLink() })), '_blank'); }
+  /** tela "Cadastrar meu negócio" (#/pagina) — tudo já preenchido; o profissional só confere. Cada mudança fica salva (kv pubDraft). */
+  var founderCache = null;
+  function vPub() {
+    var b = biz(), bp = bizPub(), d = pubDraft(), fi = founderCache;
+    if (!bp && !S.set.regStarted) { setv('regStarted', true); gaEv('register_start', S.set.prof); }
+    if (!fi) Api.founder().then(function (x) { founderCache = x; if (curHash() === '#/pagina') vPub(); }).catch(function () {});
+    var chip = function (x) { var p = profOf(x); return '<button type="button" class="chip-s' + (d.profs.indexOf(x) >= 0 ? ' on' : '') + '" data-pubprof="' + x + '">' + esc(p ? nm(p) : x) + '</button>'; };
+    var h = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b pub-reg">' +
+      '<p class="mut">' + esc(t('bz_reg_sub')) + '</p>' +
+      '<section class="card"><div class="row" style="align-items:center;gap:12px"><span class="p-logo lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || '—') + '</b><span class="mut sm" style="display:block">' + esc(t('bz_reg_logo')) + '</span></div></div>' +
+      '<span class="mut sm">' + esc(t('bz_reg_profs')) + '</span><div class="chips">' + profsOf().map(chip).join('') + '</div></section>' +
+      '<section class="card"><span class="mut sm">' + esc(t('bz_reg_area')) + '</span>' +
+      '<div class="pick-row" id="pubCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' +
+      '<div class="chips">' + d.hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-hoodx="' + i + '">' + esc(x) + ' ×</button>'; }).join('') + (d.hoods.length < 6 ? '<label class="chip-s other">' + esc(t('bz_reg_hood_add')) + '<input id="hoodIn" maxlength="40" placeholder="' + esc(t('bz_reg_hood_ph')) + '"></label>' : '') + '</div>' +
+      '<label class="full">' + esc(t('bz_reg_bio')) + '<input id="pubBio" maxlength="140" value="' + esc(d.bio) + '" placeholder="' + esc(t('bz_reg_bio_ph')) + '"></label></section>' +
+      (bp && bp.founder ? '<section class="card fd on"><b>' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</b></section>'
+        : fi ? (fi.open ? '<section class="card fd"><b>' + esc(t('bz_fd_t', { max: fi.max, left: fi.left })) + '</b><span class="mut sm">' + esc(t('bz_fd_b', { d: fi.discount })) + '</span></section>' : '<section class="card fd"><span class="mut sm">' + esc(t('bz_fd_closed')) + '</span></section>') : '') +
+      '<section class="card pub-yn"><b>' + esc(t('bz_pub_y')) + '</b><span class="mut sm">' + esc(t('bz_pub_y_b')) + '</span><b>' + esc(t('bz_pub_n')) + '</b><span class="mut sm">' + esc(t('bz_pub_n_b')) + '</span></section>' +
+      '<button type="button" class="btn big-b" data-act="pubSave">' + esc(bp ? t('bz_save') : t('bz_reg_go')) + '</button>' +
+      '<button type="button" class="btn ghost wa big-b" data-act="pubInvite">' + ICON.wa + esc(t('bz_invite')) + '</button>' +
+      '<p class="mut sm center">' + esc(t('bz_reg_note')) + '</p></main>';
+    app.innerHTML = h;
+    var save = function (patch) { setv('pubDraft', Object.assign(pubDraft(), patch)); };
+    $('#pubBio').addEventListener('input', function () { save({ bio: this.value }); });
+    var hi = $('#hoodIn'); if (hi) hi.addEventListener('change', function () { var v = hi.value.trim(); if (!v) return; var dd = pubDraft(); if (dd.hoods.indexOf(v) < 0) dd.hoods.push(v); save({ hoods: dd.hoods }); vPub(); });
+    $('.pub-reg').addEventListener('click', function (e) {
+      var c = e.target.closest('#pubCity'); if (c) return citySheet(d.uf || b.uf || Inp.ufOfPhone(b.wa) || 'SP', d.city, function (ct, uf) { save({ city: ct, uf: uf }); closeSheet(); vPub(); });
+      var x = e.target.closest('[data-hoodx]'); if (x) { var dd = pubDraft(); dd.hoods.splice(+x.dataset.hoodx, 1); save({ hoods: dd.hoods }); return vPub(); }
+      var pp = e.target.closest('[data-pubprof]'); if (pp) { var d2 = pubDraft(), i = d2.profs.indexOf(pp.dataset.pubprof); if (i >= 0) { if (d2.profs.length > 1) d2.profs.splice(i, 1); } else d2.profs.push(pp.dataset.pubprof); save({ profs: d2.profs }); return vPub(); }
+    });
+  }
+  function pubSave(btn) {
+    var b = biz(), d = pubDraft(), bp = bizPub();
+    if (!b.wa) return fieldErr(btn, t('bz_need_wa'));
+    if (!d.city) return fieldErr($('#pubCity'), t('bz_need_city'));
+    btn.disabled = true;
+    var data = pubData(d);
+    (bp ? Api.bizSave(bp.id, bp.key, { data: data }) : Api.bizCreate(data, S.set.refBy)).then(function (r) {
+      var nb = bp ? Object.assign({}, bp, { slug: r.slug, published: r.published, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: r.slugChanged, invites: r.invites })
+        : { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 };
+      if (!bp) gaEv('register_finish', S.set.prof);
+      return setv('bizPub', nb).then(function () {
+        toast('ok', t(bp ? 't_bz_saved' : 't_bz_reg'));
+        go('#/negocio');
+        if (!bp) setTimeout(function () { window.open(Api.pubLink(nb.slug) + '/', '_blank'); }, 300);
+      });
+    }, function (e) { btn.disabled = false; fail(e, function () { pubSave(btn); }); });
+  }
+  /** cartão em Meu negócio */
+  function pubCard() {
+    var bp = bizPub();
+    if (!bp) return '<section class="card pub-card"><h2>' + esc(t('bz_card_t')) + '</h2><p class="mut sm">' + esc(t('bz_card_none')) + '</p><a class="btn big-b" href="#/pagina">' + esc(t('bz_card_reg')) + '</a></section>';
+    var url = Api.pubLink(bp.slug);
+    return '<section class="card pub-card"><div class="row-b"><h2>' + esc(t('bz_card_t')) + '</h2>' + (bp.published ? '' : '<span class="tag">' + esc(t('bz_off_note')) + '</span>') + '</div>' +
+      (bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
+      '<span class="mut sm">' + esc(t('bz_addr')) + '</span><div class="pub-url"><b>' + esc(url.replace('https://', '')) + '</b></div>' +
+      '<div class="row"><button type="button" class="btn grow" data-act="pubCopy">' + esc(t('bz_copy')) + '</button><a class="btn ghost grow" href="' + esc(url) + '/" target="_blank" rel="noopener">' + esc(t('bz_view')) + '</a></div>' +
+      '<details class="pub-insta"><summary>' + esc(t('bz_insta')) + '</summary><ol class="ig-steps"><li><span class="ig-ph">' + svgIc('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/>', 22) + '</span>' + esc(t('bz_insta_1')) + '</li><li><span class="ig-ph">' + svgIc('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 22) + '</span>' + esc(t('bz_insta_2')) + '</li><li><span class="ig-ph">' + svgIc('<path d="M5 12l5 5 9-10"/>', 22) + '</span>' + esc(t('bz_insta_3')) + '</li></ol></details>' +
+      '<div class="row"><a class="pill gray" href="#/pagina">' + esc(t('bz_edit')) + '</a><button type="button" class="pill gray" data-act="pubToggle">' + esc(bp.published ? t('bz_off') : t('bz_on')) + '</button>' + (bp.slugChanged ? '' : '<button type="button" class="pill gray" data-act="pubSlug">' + esc(t('bz_slug')) + '</button>') + '</div>' +
+      '<button type="button" class="btn ghost wa" data-act="pubInvite">' + ICON.wa + esc(t('bz_invite')) + '</button>' + (bp.invites ? '<span class="mut sm">' + esc(t('bz_invites', { n: bp.invites })) + '</span>' : '') + '</section>';
+  }
+  function pubToggle() {
+    var bp = bizPub(), on = !bp.published;
+    var run = function () { Api.bizSave(bp.id, bp.key, { published: on }).then(function (r) { return setv('bizPub', Object.assign({}, bp, { published: r.published })); }).then(function () { route(window.scrollY); toast('ok', t('t_bz_saved')); }, function (e) { fail(e, run); }); };
+    if (on) return run();
+    ask(t('bz_off_q'), t('bz_off'), true).then(function (y) { if (y) run(); });
+  }
+  function pubSlugSheet() {
+    var bp = bizPub();
+    sheet(sheetHead(t('bz_slug')) + '<label>' + esc(t('bz_slug_ph')) + '<input id="slugIn" maxlength="40" value="' + esc(bp.slug) + '" autocapitalize="none"></label>' + sheetFoot(t('bz_slug_go')), function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.target.id !== 'ok') return;
+        var v = $('#slugIn', el).value.trim();
+        Api.bizSave(bp.id, bp.key, { slug: v }).then(function (r) { return setv('bizPub', Object.assign({}, bp, { slug: r.slug, slugChanged: r.slugChanged })); }).then(function () { closeSheet(); route(); toast('ok', t('t_bz_saved')); },
+          function (er) { fieldErr($('#slugIn', el), er.code === 'slug_taken' ? t('bz_slug_taken') : er.code === 'slug_once' ? t('bz_slug_once') : t('net_error')); });
+      });
+    });
+  }
+
   // ---------- rotas ----------
   function go(h) { closeAnySheet(); if (location.hash === h) route(); else { navProg = true; location.hash = h; } }
   function route(scrollY) {
@@ -2548,6 +2665,7 @@
     else if ((m = h.match(/^#\/r\/(\w+)/))) { vResp(m[1]); syncSoon(); }
     else if (h.indexOf('#/docs') === 0) { vDocs(); if (h.indexOf('find') > 0) { var qi = $('#q'); if (qi) qi.focus(); } }
     else if ((m = h.match(/^#\/ct\/(m|d)\/(\w+)/))) vCt(m[1], m[2]);
+    else if (h === '#/pagina') vPub(); // [M2.18]
     else if (h.indexOf('#/negocio') === 0) vBiz();
     else if (h === '#/clientes') vClients();
     else if (h === '#/mais') vMore();
@@ -2598,6 +2716,11 @@
       case 'pushOn': return pushOn();
       case 'pushTest': return pushTest(el);
       case 'pushLater': setv('pushCard', 'no'); route(); return toast('info', t('push_later_t'));
+      case 'pubSave': return pubSave(el);
+      case 'pubInvite': return invite();
+      case 'pubCopy': { var bpc = bizPub(); return copyText(Api.pubLink(bpc.slug) + '/').then(function () { toast('ok', t('bz_copied')); }); }
+      case 'pubToggle': return pubToggle();
+      case 'pubSlug': return pubSlugSheet();
       case 'quickRec': return startQuick(); // [M2.17] antes: recChoice() (perguntava primeiro se já recebeu)
       case 'qkCob': return quickFinish('cob');
       case 'qkRec': return quickFinish('rec');
@@ -2758,7 +2881,7 @@
             jobs.push(saveDoc(rc), saveDoc(d));
           }
           return Promise.all(jobs);
-        }).then(function () { route(); toast('ok', t(d.kind === 'cob' ? 't_cob_paid' : part === 'deposit' ? 't_dep_paid' : 'paid_ok', { v: brl(amount) })); }, function (e) { fail(e, run); });
+        }).then(function () { route(); toast('ok', t(d.kind === 'cob' ? 't_cob_paid' : part === 'deposit' ? 't_dep_paid' : 'paid_ok', { v: brl(amount) })); bizInvite('paid'); }, function (e) { fail(e, run); });
       })();
     });
   }
@@ -2828,6 +2951,7 @@
     var nav0 = (navigator.language || 'pt').slice(0, 2).toLowerCase();
     lang = S.set.lang || (I18N[nav0] ? nav0 : 'pt');
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
+    try { var rf = new URLSearchParams(location.search).get('ref'); if (rf && /^[A-Za-z0-9]{8,32}$/.test(rf) && !S.set.refBy) setv('refBy', rf); } catch (e) { /* nada */ } // [M2.18] convite de colega
     try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
     navInit(); kitInit(); loadAds(); route(); sync(true); // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
     // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa

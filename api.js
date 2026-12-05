@@ -44,6 +44,14 @@
     skipContract: function (t, k) { return req('POST', '/v1/docs/' + t + '/skip-contract', {}, k); },
     file: function (t, k, data, name) { return req('POST', '/v1/docs/' + t + '/file', { data: data, name: name }, k); }, // [M2.13-B3] PDF do contrato próprio (até 1 MB)
     fileUrl: function (t) { return BASE + '/v1/docs/' + t + '/file'; },
+    // [M2.18] página pública do profissional · avaliação
+    founder: function () { return req('GET', '/v1/founder'); },
+    bizCreate: function (data, ref) { return req('POST', '/v1/biz', { data: data, ref: ref || undefined }); },
+    bizGet: function (id, k) { return req('GET', '/v1/biz/' + id, undefined, k); },
+    bizSave: function (id, k, body) { return req('POST', '/v1/biz/' + id, body, k); },
+    pub: function (slug) { return req('GET', '/v1/pub/' + slug); },
+    review: function (t, r) { return req('POST', '/v1/docs/' + t + '/review', r); },
+    pubLink: function (slug) { return SITE + '/p/' + slug; },
     csub: function (t, sub, off) { return req('POST', '/v1/docs/' + t + '/csub', { sub: sub, off: off === true }); }, // [M2.16-4a] avisos do cliente
     hit: function () { /* [M2.10-3] saiu — visitas agora no GA do kit */ }
   };
