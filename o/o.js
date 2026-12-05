@@ -132,8 +132,14 @@
     var now = OPush.sig(st), prev = ls('orcapix.seenSig.' + T), k = prev && OPush.what(prev, now);
     if (!prev) return ls('orcapix.seenSig.' + T, now);
     if (!k) return;
-    var c = document.querySelector('.cp-now') || document.querySelector('main .card');
-    if (c && !c.querySelector('.news-b')) { c.classList.add('news'); c.insertAdjacentHTML('afterbegin', '<span class="news-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>' + esc(P('cnews')) + ' · ' + esc(P(k, { v: st.v })) + '</span>'); }
+    // [M2.17] antes: um selinho "← Novidade" piscando de lado (parecia botão e não fazia nada). Agora a novidade é o topo do próprio
+    // cartão "O que fazer agora": título + o que mudou + seta para baixo; tocar leva ao botão do que fazer.
+    var c = document.querySelector('.cp-now') || document.querySelector('main .card'), hk = k.replace(/^cn/, 'cnh'), dk = k.replace(/^cn/, 'cnd');
+    if (c && !c.querySelector('.news-h')) {
+      c.classList.add('news');
+      c.insertAdjacentHTML('afterbegin', '<button type="button" class="news-h" data-a="newsgo"><span class="news-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' + esc(P('cnews')) + '</span>' +
+        '<b>' + esc(P(hk, { b: st.doc.biz.name, v: st.v })) + '</b><span>' + esc(P(dk)) + '</span>' + (c.querySelector('.btn') ? '<span class="news-go">' + esc(P('cnGo')) + ' ↓</span>' : '') + '</button>');
+    }
     var seen = function () { ls('orcapix.seenSig.' + T, OPush.sig(st)); var b = document.querySelector('.news-b'); if (b) b.classList.add('still'); document.removeEventListener('pointerdown', seen, true); };
     clearTimeout(newsT); newsT = setTimeout(seen, 8000); document.addEventListener('pointerdown', seen, true);
   }
@@ -433,6 +439,11 @@
     var el = e.target.closest('[data-r],[data-a]'); if (!el) return;
     var a = el.dataset.a, r = el.dataset.r, b = st && st.doc.biz;
     if (a === 'mine') return mySheet();
+    if (a === 'newsgo') { // [M2.17] a novidade leva ao botão do que fazer agora
+      var card = el.closest('.card'), go = card && [].slice.call(card.querySelectorAll('.btn, [data-r], .pix-q, #pad')).filter(function (x) { return !x.closest('.news-h'); })[0];
+      if (go) { go.scrollIntoView({ block: 'center', behavior: 'smooth' }); go.classList.add('flash'); setTimeout(function () { go.classList.remove('flash'); }, 1600); }
+      return;
+    }
     if (a === 'cpush') return pushOn(el);
     if (a === 'cpushOff') return pushOff();
     if (a === 'cpushLater') { ls('orcapix.cpushNo.' + T, 1); return render(); }

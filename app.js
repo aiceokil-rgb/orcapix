@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.1.1';
+  var VERSION = '1.1.2';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -220,18 +220,18 @@
       return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
     }).join('') + '</span></div>';
     app.innerHTML =
-      '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
-      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
+      '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(d.quick ? t('qk_title') : t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
+      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.quick ? 'quick' : d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
       (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>') +
       '<main class="scroll pad-b">' + guideBar() +
-      (d.kind !== 'orc' ? '<p class="kind-why">' + esc(t(d.kind === 'os' ? 'os_why' : d.kind === 'cob' ? 'cob_why' : 'rec_why')) + '</p>' : '') +
+      (d.kind !== 'orc' ? '<p class="kind-why">' + esc(t(d.quick ? 'qk_why' : d.kind === 'os' ? 'os_why' : d.kind === 'cob' ? 'cob_why' : 'rec_why')) + '</p>' : '') +
       (d.isNew && (d.client.nick || d.lines.length) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
       '<section class="card client" data-act="client">' + (d.client.nick
         ? '<span class="av">' + esc(initials(d.client.nick)) + '</span><div><b>' + esc(d.client.nick) + '</b><span>' + esc(Inp.phoneText(d.client.phone) || t('no_phone')) + '</span></div><button type="button" class="pill gray">' + esc(t('change')) + '</button>'
         : '<span class="av">+</span><div><b>' + esc(t('pick_client')) + '</b><span>' + esc(t('pick_client_sub')) + '</span></div>') + '</section>' +
       (d.kind === 'orc' && d.isNew && !d.lines.length && d.client.nick && lastFor(d) ? '<button type="button" class="link sm repeat" data-act="repeatLast">↻ ' + esc(t('repeat_last')) + '</button>' : '') +
-      '<section class="card"><div class="row-b"><h2>' + esc(t('items')) + '</h2><button type="button" class="link sm" data-act="prof">' + esc(nm(p)) + ' ▾</button></div>' +
+      '<section class="card"><div class="row-b"><h2>' + esc(d.quick ? t('qk_what') : t('items')) + '</h2><button type="button" class="link sm" data-act="prof">' + esc(nm(p)) + ' ▾</button></div>' +
       d.lines.filter(function (l) { return !l.material; }).map(lineRow).join('') +
       (d.lines.length && !S.set.itemHintDone ? '<p class="item-hint">' + esc(t('item_hint')) + '</p>' : '') +
       '<button type="button" class="add-big" data-act="allitems">+ ' + esc(t('add_item_big')) + '</button></section>' +
@@ -247,12 +247,16 @@
       '<div class="r" data-act="coupon"><span>' + esc(t('coupon')) + '</span><b class="' + (d.coupon ? '' : 'teal') + '">' + (d.coupon ? esc(d.coupon.code) + ' · −' + brl(tt.coupon) : esc(t('add'))) + '</b></div>' +
       '<div class="r" data-act="addPix"><span>' + esc(t('pix_key')) + '</span><b class="' + (biz().pix ? 'trunc' : 'teal') + '">' + esc(biz().pix ? t('kt_' + biz().pix.type) + ' · ' + Pix.display(biz().pix) : t('add_pix')) + '</b></div>' +
       '</section></details>' +
-      kindCard(d) +
+      (d.quick ? '' : kindCard(d)) +
+      (d.quick ? '<section class="card qk-end"><div class="row-b"><span class="mut">' + esc(t('qk_amount')) + '</span><b class="big-n">' + brl(tt.total) + '</b></div>' +
+        '<span class="mut sm">' + esc(t('qk_how_got')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((d.qkHow || 'pix') === k ? ' on' : '') + '" data-qkhow="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>' +
+        '<button type="button" class="big-choice qk-go main" data-act="qkCob"><b>' + ICON.wa + esc(t('qk_cob')) + '</b><small>' + esc(t('qk_cob_sub')) + '</small></button>' +
+        '<button type="button" class="big-choice qk-go" data-act="qkRec"><b>' + ICON_REC + esc(t('qk_rec')) + '</b><small>' + esc(t('qk_rec_sub')) + '</small></button></section>' : '') +
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
-      '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
+      (d.quick ? '' : '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
       '<button type="button" class="pill gray tb" data-act="toPdf"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + esc(t('preview_txt')) + '</button>' +
-      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : sentV ? t('ed_send_v', { v: sentV + 1, c: d.client.nick }) : t('ed_send', { c: d.client.nick })) + '</span></button></footer>';
+      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : sentV ? t('ed_send_v', { v: sentV + 1, c: d.client.nick }) : t('ed_send', { c: d.client.nick })) + '</span></button></footer>');
     var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
     footPad();
   }
@@ -344,7 +348,7 @@
     }).sort(function (a, b) { if (qn != null) { var x = parseInt(a.num, 10) === qn, y = parseInt(b.num, 10) === qn; if (x !== y) return x ? -1 : 1; } return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var today = new Date().setHours(0, 0, 0, 0), week = today - 6 * 86400000, groups = {};
     list.forEach(function (d) { var g = d.updatedAt >= today ? 'today' : d.updatedAt >= week ? 'week' : 'older'; (groups[g] = groups[g] || []).push(d); });
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_docs')) + '</h1><span class="grow"></span><button type="button" class="pill gray sm-p" data-act="quickRec">' + ICON_REC + esc(t('quick_rec')) + '</button>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_docs')) + '</h1><span class="grow"></span><button type="button" class="pill gray sm-p" data-act="quickRec">' + ICON_REC + esc(t('qk_short')) + '</button>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
       '<div class="fchips" role="group">' + Object.keys(FILTERS).map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="' + (docFilter === k) + '">' + esc(t('f_' + k)) + '</button>'; }).join('') + '</div></header>' +
       '<main class="scroll">' + (S.docs.some(isPractice) ? '<button type="button" class="link red prac-clear" data-act="pracClear">' + esc(t('prac_clear')) + '</button>' : '') + (list.length ? ['today', 'week', 'older'].filter(function (g) { return groups[g]; }).map(function (g) {
         return '<span class="grp">' + esc(t('g_' + g)) + '</span>' + groups[g].map(docItem).join('');
@@ -372,7 +376,7 @@
     else if (last && last.ver === r.v && last.type !== 'aceito') {
       var rm = (last.remove || []).map(function (x) { return lineById[x]; }).filter(Boolean);
       var qch = Object.keys(last.qty || {}).filter(function (x) { return lineById[x] && (last.remove || []).indexOf(x) < 0 && last.qty[x] !== lineById[x].qty; });
-      h += '<section class="card reply' + (seenR < (last.at || 0) ? ' news' : '') + '">' + (seenR < (last.at || 0) ? '<span class="news-b still">' + ICON_LEFT + esc(t('news')) + '</span>' : '') + '<span class="tag">' + esc(t('r_' + last.type)) + '</span>' +
+      h += '<section class="card reply' + (seenR < (last.at || 0) ? ' news' : '') + '">' + (seenR < (last.at || 0) ? '<span class="news-b still">' + ICON_DOWN + esc(t('news')) + '</span>' : '') + '<span class="tag">' + esc(t('r_' + last.type)) + '</span>' +
         (last.want ? '<div class="row-b"><span>' + esc(t('wants_value')) + '</span><b class="big-n">' + brl(last.want) + '</b></div>' : '') +
         (qch.length ? '<div class="rm"><span class="mut sm">' + esc(t('qty_changes')) + '</span>' + qch.map(function (x) { var l = lineById[x]; return '<span><b>' + esc(l.name) + '</b> · ' + esc(t('qty_from_to', { a: String(l.qty).replace('.', ','), b: String(last.qty[x]).replace('.', ',') })) + '</span>'; }).join('') + '</div>' : '') +
         (rm.length ? '<div class="rm"><span class="mut sm">' + esc(t('marked_remove')) + '</span>' + rm.map(function (l) { return '<span class="strike">' + esc(l.name) + ' · ' + money(Calc.lineAmount(l.qty, l.price)) + '</span>'; }).join('') + '</div>' : '') +
@@ -1880,6 +1884,19 @@
       });
     });
   }
+  /** [M2.17] "Cobrar sem orçamento": primeiro cliente · o que fez · valor; no fim escolhe "Cobrar por Pix" (cob) ou "Só mandar o recibo" (rec) */
+  function startQuick() { var n = newDoc('cob'); n.quick = true; n.profChosen = true; initKind(n); E = n; go('#/editar/' + n.id); }
+  function quickFinish(kind) {
+    if (!E || !E.quick) return;
+    if (!E.client.nick) return fieldErr($('.card.client'), t('qk_need'));
+    if (!E.lines.length || !totals(E).total) return fieldErr($('.add-big'), t('qk_need'));
+    var amt = totals(E).total, how = E.qkHow || 'pix';
+    E.kind = kind; delete E.quick; delete E.qkHow;
+    if (kind === 'rec') { initKind(E); E.rec.amount = amt; E.rec.method = how; }
+    var fin = finishEdit(); if (!fin) return;
+    toast('ok', t(kind === 'rec' ? 't_qk_rec' : 't_qk_cob'));
+    saveDoc(fin).then(function () { go('#/doc/' + fin.id); setTimeout(function () { send(getDoc(fin.id)); }, 60); });
+  }
   function startBlank(k) {
     var n = newDoc(k); n.profChosen = true; initKind(n); E = n;
     go('#/editar/' + n.id);
@@ -2290,7 +2307,7 @@
     var tip = opt && opt.tips && tipK && !(S.set.tips || {})[tipK] ? '<div class="ns-tip"><span>' + esc(t('tip_' + tipK)) + '</span><button type="button" class="link" data-tipok="' + tipK + '">' + esc(t('tip_ok')) + '</button></div>' : '';
     return '<section class="ns-card ' + cls + '"><span class="ns-k">' + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : 'ns_end')) + '</span>' +
       (me ? '<span class="ns-here" aria-hidden="true">' + ICON_HAND + esc(t('here')) + '</span>' : '') +
-      (d.unread && opt && opt.news ? '<span class="news-b' + (opt.seen ? ' still' : '') + '">' + ICON_LEFT + esc(t('news')) + '</span>' : '') +
+      (d.unread && opt && opt.news ? '<button type="button" class="news-b' + (opt.seen ? ' still' : '') + '" data-newsgo="' + d.id + '">' + ICON_DOWN + esc(t('news')) + '</button>' : '') +
       '<h2>' + esc(nsT(n.title, n.v)) + '</h2>' + (n.body ? '<p>' + esc(nsT(n.body, n.v)) + '</p>' : '') + tip +
       (n.btn ? '<button type="button" class="btn big-b ns-go" data-ns="' + n.act + '" data-nid="' + d.id + '">' + esc(nsT(n.btn, n.v)) + '</button>' : '') +
       (n.alt ? '<button type="button" class="' + (n.btn ? 'link ns-alt' : 'pill gray ns-alt') + '" data-ns="' + n.altAct + '" data-nid="' + d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</section>';
@@ -2331,10 +2348,13 @@
     if (act === 'cobRemind') { window.open(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t)), '_blank'); return toast('ok', t('t_wa_ready')); }
   }
   document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-newsgo]'); // [M2.17] "Novidade" responde ao toque: leva ao que chegou
+    if (g) { e.preventDefault(); var id = g.dataset.newsgo; if (curHash() === '#/d/' + id) { var t0 = $('.vs.now .ns-go') || $('.vs.now .ns-card'); if (t0) t0.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } return go('#/r/' + id); }
     var b = e.target.closest('[data-ns]'); if (b) { e.preventDefault(); return nsAct(getDoc(b.dataset.nid), b.dataset.ns); }
     var k = e.target.closest('[data-tipok]'); if (k) { var tp = Object.assign({}, S.set.tips); tp[k.dataset.tipok] = 1; setv('tips', tp); var c = k.closest('.ns-tip'); if (c) c.remove(); }
   });
   var ICON_HAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var ICON_DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
   var ICON_LEFT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   var NS_PRI = { cobPaid: 1, depositPaid: 1, allPaid: 1, resp: 2, sign: 3, deal: 4, chargeRest: 5, send: 6, edit: 7 };
   function isPractice(d) { return !!d.practice; }
@@ -2380,7 +2400,7 @@
           (n.alt ? '<button type="button" class="pill gray" data-ns="' + n.altAct + '" data-nid="' + m.d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</article>';
       }).join('') : '') +
       (!nMine && !wait.length ? '<p class="hm-empty">' + esc(t('hm_empty')) + '</p>' : '') +
-      '<div class="hm-acts">' + newBtn + '<button type="button" class="fab-s" data-act="quickRec">' + ICON_REC + esc(t('quick_rec')) + '</button></div>' +
+      '<div class="hm-acts">' + newBtn + '<button type="button" class="fab-s qk-big" data-act="quickRec"><b>' + ICON_REC + esc(t('qk_btn')) + '</b><small>' + esc(t('qk_btn_sub')) + '</small></button></div>' +
       '<details class="card hm-sum"><summary>' + esc(t('hm_summary', { v: brl(toRecv) })) + '</summary>' +
       '<div class="stats"><div><span>' + esc(t('st_sent')) + '</span><b>' + sent.length + '</b></div><div><span>' + esc(t('st_approved')) + '</span><b>' + appr.length + (sent.length ? ' <i>' + Math.round(appr.length * 100 / sent.length) + '%</i>' : '') + '</b></div><div><span>' + esc(t('st_received')) + '</span><b>' + brl(recv) + '</b></div></div>' +
       '<span class="mut sm">' + esc(t('n_docs', { n: toRecvN })) + '</span></details>' +
@@ -2541,8 +2561,9 @@
 
   // ---------- eventos ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-del],[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay],[data-eprof],[data-wadoc],[data-pstep],[data-dlang],[data-ne],[data-trn]');
+    var el = e.target.closest('[data-qkhow],[data-del],[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay],[data-eprof],[data-wadoc],[data-pstep],[data-dlang],[data-ne],[data-trn]');
     if (!el) return;
+    if (el.dataset.qkhow) { E.qkHow = el.dataset.qkhow; persistE(); return vEdit(E.id); }
     if (el.dataset.pstep) { if (!E) E = newDoc(); E.prof = el.dataset.pstep; E.profChosen = true; setv('prof', E.prof); return vEdit(E.id); }
     if (el.dataset.dlang) { var dd = getDoc(location.hash.split('/')[2]); return setDocLang(dd, el.dataset.dlang).then(route); }
     if (el.dataset.ne) { var dn = getDoc(location.hash.split('/')[2]); return nameEditSheet(dn, +el.dataset.ne, docLang(dn)); }
@@ -2577,7 +2598,9 @@
       case 'pushOn': return pushOn();
       case 'pushTest': return pushTest(el);
       case 'pushLater': setv('pushCard', 'no'); route(); return toast('info', t('push_later_t'));
-      case 'quickRec': return recChoice();
+      case 'quickRec': return startQuick(); // [M2.17] antes: recChoice() (perguntava primeiro se já recebeu)
+      case 'qkCob': return quickFinish('cob');
+      case 'qkRec': return quickFinish('rec');
       case 'pracClear': return practiceClear();
       case 'skipContract': return skipContract(getDoc(location.hash.split('/')[2]));
       case 'repeatLast': var lf = lastFor(E); if (lf) { E.lines = copy(lf.lines); E.prof = lf.prof || E.prof; E.profChosen = true; toast('ok', t('repeated')); } return vEdit(E.id);

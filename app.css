@@ -514,3 +514,14 @@ details.opts .card{box-shadow:none;margin:0}
   .ns-here{background:var(--teal-soft);padding:2px 8px;border-radius:999px}
 }
 .foot .btn[data-act=sendNow] .sn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* [M2.17] novidade = topo do cartão (não um selinho solto) · "Cobrar sem orçamento" */
+.news-h{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;background:none;border:0;padding:0 0 10px;margin:0 0 4px;border-bottom:1px solid var(--news-bd);color:var(--news-ink);font:inherit;cursor:pointer}
+.news-h b{font:700 18px "Inter Tight",sans-serif;color:var(--ink);line-height:1.3}.news-h span:not(.news-b){font-size:14px;line-height:1.4}
+.news-h .news-go{font-weight:700;color:var(--news-ink);margin-top:2px}
+button.news-b{border:0;cursor:pointer;font-family:inherit}
+@keyframes flashGo{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 6px rgba(232,163,61,.55)}}
+.flash{animation:flashGo .8s ease-in-out 2}
+.qk-big{width:100%;height:auto;min-height:58px;border-radius:18px;padding:10px 16px;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:center}
+.qk-big b{display:flex;align-items:center;gap:6px;font-size:16px}.qk-big small{font-weight:400;color:var(--muted);font-size:12.5px;text-align:center}
+.qk-end{gap:10px}.qk-go{text-align:left}.qk-go b{display:flex;align-items:center;gap:8px}.qk-go.main{border-color:var(--teal);background:var(--teal-soft)}
+@media (prefers-reduced-motion:reduce){.flash{animation:none;outline:3px solid var(--news-bd)}}

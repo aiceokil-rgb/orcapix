@@ -718,3 +718,25 @@ zh: {
   };
   Object.keys(P).forEach(function (l) { if (!DOC_T[l]) return; Object.assign(DOC_T[l].page, P[l]); Object.assign(DOC_T[l].msg, M[l]); });
 })();
+
+/* M2.17 (1205) — página do cliente: a "Novidade" vira o topo do cartão "O que fazer agora" (título + o que mudou + seta para baixo). */
+(function () {
+  var P = {
+    ko: { cnhVer: '{b} 님이 새 견적({v}차)을 보냈어요', cndVer: '바뀐 항목에는 "새로·바뀜" 표시가 있어요. 확인하고 아래에서 답해 주세요.', cnhDate: '{b} 님이 날짜를 보냈어요', cndDate: '아래에서 날짜를 확인해 주세요.',
+      cnhSign: '{b} 님이 계약서에 서명했어요', cndSign: '이제 아래에서 선금을 낼 수 있어요.', cnhCt: '{b} 님이 계약서를 고쳤어요', cndCt: '바뀐 곳을 확인하고 아래에서 다시 서명해 주세요.', cnhNoCt: '{b} 님이 계약 없이 진행해요', cndNoCt: '아래에서 선금을 낼 수 있어요.',
+      cnhPaid: '{b} 님이 입금을 확인했어요', cndPaid: '아래에서 확인할 수 있어요.', cnhCancel: '{b} 님이 견적을 취소했어요', cndCancel: '이 견적은 더 진행되지 않아요.', cnhAny: '{b} 님에게서 새 소식이 왔어요', cndAny: '아래를 확인해 주세요.', cnGo: '아래에서 확인하기' },
+    pt: { cnhVer: '{b} mandou um novo orçamento (versão {v})', cndVer: 'Os itens que mudaram estão marcados "novo · mudou". Confira e responda aqui embaixo.', cnhDate: '{b} mandou uma data', cndDate: 'Confira a data aqui embaixo.',
+      cnhSign: '{b} assinou o contrato', cndSign: 'Agora você já pode pagar o sinal aqui embaixo.', cnhCt: '{b} mudou o contrato', cndCt: 'Veja o que mudou e assine de novo aqui embaixo.', cnhNoCt: '{b} vai seguir sem contrato', cndNoCt: 'Você já pode pagar o sinal aqui embaixo.',
+      cnhPaid: '{b} confirmou o seu pagamento', cndPaid: 'Veja aqui embaixo.', cnhCancel: '{b} cancelou o orçamento', cndCancel: 'Este orçamento não segue mais.', cnhAny: 'Novidade de {b}', cndAny: 'Confira aqui embaixo.', cnGo: 'Ver aqui embaixo' },
+    en: { cnhVer: '{b} sent a new quote (version {v})', cndVer: 'Changed items are marked "new · changed". Check them and reply below.', cnhDate: '{b} sent a date', cndDate: 'Check the date below.',
+      cnhSign: '{b} signed the contract', cndSign: 'You can now pay the deposit below.', cnhCt: '{b} changed the contract', cndCt: 'See what changed and sign again below.', cnhNoCt: '{b} is going ahead without a contract', cndNoCt: 'You can pay the deposit below.',
+      cnhPaid: '{b} confirmed your payment', cndPaid: 'See it below.', cnhCancel: '{b} canceled the quote', cndCancel: 'This quote will not go ahead.', cnhAny: 'News from {b}', cndAny: 'Check below.', cnGo: 'See below' },
+    es: { cnhVer: '{b} envió un nuevo presupuesto (versión {v})', cndVer: 'Los ítems que cambiaron están marcados "nuevo · cambió". Revísalos y responde abajo.', cnhDate: '{b} envió una fecha', cndDate: 'Revisa la fecha abajo.',
+      cnhSign: '{b} firmó el contrato', cndSign: 'Ya puedes pagar el anticipo abajo.', cnhCt: '{b} cambió el contrato', cndCt: 'Mira qué cambió y firma de nuevo abajo.', cnhNoCt: '{b} sigue sin contrato', cndNoCt: 'Ya puedes pagar el anticipo abajo.',
+      cnhPaid: '{b} confirmó tu pago', cndPaid: 'Míralo abajo.', cnhCancel: '{b} canceló el presupuesto', cndCancel: 'Este presupuesto ya no sigue.', cnhAny: 'Novedad de {b}', cndAny: 'Revisa abajo.', cnGo: 'Ver abajo' },
+    zh: { cnhVer: '{b}发来了新报价（第 {v} 版）', cndVer: '有变化的项目标着"新·变"。请查看并在下面回复。', cnhDate: '{b}发来了日期', cndDate: '请在下面确认日期。',
+      cnhSign: '{b}已签合同', cndSign: '现在可以在下面支付定金了。', cnhCt: '{b}修改了合同', cndCt: '请查看改动，并在下面重新签名。', cnhNoCt: '{b}不签合同直接进行', cndNoCt: '可以在下面支付定金了。',
+      cnhPaid: '{b}已确认你的付款', cndPaid: '请在下面查看。', cnhCancel: '{b}取消了报价', cndCancel: '这份报价不再继续。', cnhAny: '{b}有新消息', cndAny: '请查看下面。', cnGo: '在下面查看' }
+  };
+  Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
+})();

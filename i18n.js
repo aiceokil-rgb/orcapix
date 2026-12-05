@@ -931,3 +931,28 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+
+/* M2.17 (1205) — "Recibo rápido" vira "Cobrar sem orçamento": primeiro cliente, o que fez e quanto; depois "Cobrar por Pix" ou "Só mandar recibo". */
+(function () {
+  var N = {
+    ko: { quick_rec: '견적 없이 바로 돈 받기', qk_btn: '견적 없이 바로 돈 받기', qk_btn_sub: '작은 일·바로 끝난 일은 견적 없이 Pix로 받으세요', qk_title: '견적 없이 바로 돈 받기', qk_why: '견적·계약 없이 바로 끝나는 일에 쓰세요.',
+      qk_what: '무엇을 했나요', qk_amount: '받을 금액', qk_how_got: '받은 방법(영수증만 보낼 때)', qk_cob: 'Pix로 청구하기', qk_cob_sub: '아직 돈을 안 받았어요. 손님에게 Pix 결제 링크를 보내요.',
+      qk_rec: '영수증만 보내기', qk_rec_sub: '이미 돈을 받았어요(현금·Pix 등). 받았다는 영수증을 보내요.', qk_need: '손님과 할 일(금액)을 먼저 넣어 주세요.', t_qk_cob: 'Pix 청구를 만들었어요 — 보내기 창이 열려요', t_qk_rec: '영수증을 만들었어요 — 보내기 창이 열려요' },
+    pt: { quick_rec: 'Cobrar sem orçamento', qk_btn: 'Cobrar sem orçamento', qk_btn_sub: 'Serviço pequeno ou já feito: receba por Pix sem orçamento', qk_title: 'Cobrar sem orçamento', qk_why: 'Use para serviços que terminam na hora, sem orçamento nem contrato.',
+      qk_what: 'O que você fez', qk_amount: 'Valor a receber', qk_how_got: 'Como recebeu (só para o recibo)', qk_cob: 'Cobrar por Pix', qk_cob_sub: 'Ainda não recebi. Manda ao cliente um link de pagamento Pix.',
+      qk_rec: 'Só mandar o recibo', qk_rec_sub: 'Já recebi (dinheiro, Pix etc.). Manda o recibo de que recebeu.', qk_need: 'Escolha o cliente e o serviço (com valor) primeiro.', t_qk_cob: 'Cobrança Pix pronta — abrindo o envio', t_qk_rec: 'Recibo pronto — abrindo o envio' },
+    en: { quick_rec: 'Get paid without a quote', qk_btn: 'Get paid without a quote', qk_btn_sub: 'Small or finished jobs: get paid by Pix without a quote', qk_title: 'Get paid without a quote', qk_why: 'Use it for jobs that end right away, without a quote or contract.',
+      qk_what: 'What you did', qk_amount: 'Amount to receive', qk_how_got: 'How you got paid (only for the receipt)', qk_cob: 'Charge by Pix', qk_cob_sub: "I haven't been paid yet. Send the client a Pix payment link.",
+      qk_rec: 'Just send the receipt', qk_rec_sub: 'I already got paid (cash, Pix etc.). Send a receipt saying so.', qk_need: 'Pick the client and the work (with a price) first.', t_qk_cob: 'Pix charge ready — opening send', t_qk_rec: 'Receipt ready — opening send' },
+    es: { quick_rec: 'Cobrar sin presupuesto', qk_btn: 'Cobrar sin presupuesto', qk_btn_sub: 'Trabajo pequeño o ya hecho: cobra por Pix sin presupuesto', qk_title: 'Cobrar sin presupuesto', qk_why: 'Úsalo para trabajos que terminan enseguida, sin presupuesto ni contrato.',
+      qk_what: 'Qué hiciste', qk_amount: 'Monto a cobrar', qk_how_got: 'Cómo te pagaron (solo para el recibo)', qk_cob: 'Cobrar por Pix', qk_cob_sub: 'Todavía no me pagaron. Envía al cliente un enlace de pago Pix.',
+      qk_rec: 'Solo enviar el recibo', qk_rec_sub: 'Ya me pagaron (efectivo, Pix, etc.). Envía el recibo de que lo recibiste.', qk_need: 'Elige primero el cliente y el trabajo (con precio).', t_qk_cob: 'Cobro Pix listo — abriendo el envío', t_qk_rec: 'Recibo listo — abriendo el envío' },
+    zh: { quick_rec: '不用报价直接收钱', qk_btn: '不用报价直接收钱', qk_btn_sub: '小活或已经做完的活：不用报价，直接用 Pix 收钱', qk_title: '不用报价直接收钱', qk_why: '用于马上就能完成、不需要报价和合同的活。',
+      qk_what: '做了什么', qk_amount: '要收的金额', qk_how_got: '收款方式（只用于收据）', qk_cob: '用 Pix 收款', qk_cob_sub: '还没收到钱。给客户发 Pix 付款链接。',
+      qk_rec: '只发收据', qk_rec_sub: '已经收到钱了（现金、Pix 等）。发一张收款收据。', qk_need: '请先选择客户和要做的事（含价格）。', t_qk_cob: 'Pix 收款单已生成 — 正在打开发送', t_qk_rec: '收据已生成 — 正在打开发送' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();
+
+/* M2.17 — rótulo curto no topo de Documentos (o longo empurrava o "?" para fora da tela de 360px) */
+(function () { var N = { ko: '견적 없이 받기', pt: 'Sem orçamento', en: 'No quote', es: 'Sin presupuesto', zh: '直接收钱' }; Object.keys(N).forEach(function (l) { if (I18N[l]) I18N[l].qk_short = N[l]; }); })();

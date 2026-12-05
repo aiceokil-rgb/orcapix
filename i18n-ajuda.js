@@ -68,3 +68,20 @@ zh: {
   };
   Object.keys(A).forEach(function (l) { if (HELP[l]) { HELP[l].os = A[l].os; HELP[l].rec = A[l].rec; } });
 })();
+
+/* M2.17 (1205) — ajuda do Início (agora "Agora") e da nova "Cobrar sem orçamento" */
+(function () {
+  var A = {
+    ko: { home: { title: '지금 할 일', lines: ['맨 위 "내 차례" 카드가 지금 할 일이에요. 카드마다 큰 버튼 하나만 누르면 돼요.', '"손님을 기다리는 중"은 손님 차례인 견적이에요. 답하면 알림이 와요 — 필요하면 "다시 알리기".', '"새 견적 만들기"로 견적을 시작하세요.', '작은 일·바로 끝난 일은 "견적 없이 바로 돈 받기"로 Pix 청구나 영수증을 보내요.'] },
+      quick: { title: '견적 없이 바로 돈 받기', lines: ['견적·계약 없이 바로 끝나는 일에 쓰세요.', '손님, 한 일, 금액을 넣어요(최근 손님·내 품목에서 고를 수 있어요).', '"Pix로 청구하기": 아직 돈을 안 받았을 때 — 손님에게 Pix 결제 링크를 보내요. 손님이 "냈어요"를 누르면 은행에서 확인하고 "받았어요"를 눌러요.', '"영수증만 보내기": 이미 받았을 때 — 받았다는 영수증을 보내요.'] } },
+    pt: { home: { title: 'O que fazer agora', lines: ['Os cartões "Minha vez" no alto são o que fazer agora. Cada um tem um botão grande só.', '"Esperando o cliente" são orçamentos na vez do cliente. Você recebe um aviso quando ele responder — se precisar, "Lembrar de novo".', 'Toque em "Novo orçamento" para começar.', 'Serviço pequeno ou já feito: "Cobrar sem orçamento" manda uma cobrança Pix ou um recibo.'] },
+      quick: { title: 'Cobrar sem orçamento', lines: ['Use para serviços que terminam na hora, sem orçamento nem contrato.', 'Coloque o cliente, o que fez e o valor (dá para escolher clientes recentes e seus itens).', '"Cobrar por Pix": quando ainda não recebeu — o cliente recebe um link de pagamento Pix. Quando ele tocar "Já paguei", confira no banco e toque "Recebi".', '"Só mandar o recibo": quando já recebeu — manda o recibo de que recebeu.'] } },
+    en: { home: { title: 'What to do now', lines: ['The "My turn" cards at the top are what to do now. Each has just one big button.', '"Waiting for the client" are quotes on the client\'s turn. You get an alert when they reply — "Remind again" if needed.', 'Tap "New quote" to start.', 'Small or finished job: "Get paid without a quote" sends a Pix charge or a receipt.'] },
+      quick: { title: 'Get paid without a quote', lines: ['Use it for jobs that end right away, without a quote or contract.', 'Add the client, what you did and the amount (you can pick recent clients and your items).', '"Charge by Pix": when you have not been paid yet — the client gets a Pix payment link. When they tap "I paid", check your bank and tap "I received".', '"Just send the receipt": when you were already paid — sends a receipt saying so.'] } },
+    es: { home: { title: 'Qué hacer ahora', lines: ['Las tarjetas "Mi turno" de arriba son lo que hay que hacer ahora. Cada una tiene un solo botón grande.', '"Esperando al cliente" son presupuestos en turno del cliente. Te llega un aviso cuando responde — "Recordar de nuevo" si hace falta.', 'Toca "Nuevo presupuesto" para empezar.', 'Trabajo pequeño o ya hecho: "Cobrar sin presupuesto" envía un cobro Pix o un recibo.'] },
+      quick: { title: 'Cobrar sin presupuesto', lines: ['Úsalo para trabajos que terminan enseguida, sin presupuesto ni contrato.', 'Pon el cliente, lo que hiciste y el monto (puedes elegir clientes recientes y tus ítems).', '"Cobrar por Pix": cuando aún no te pagaron — el cliente recibe un enlace de pago Pix. Cuando toque "Ya pagué", revisa tu banco y toca "Recibí".', '"Solo enviar el recibo": cuando ya te pagaron — envía el recibo de que lo recibiste.'] } },
+    zh: { home: { title: '现在要做的事', lines: ['最上面的"轮到我"卡片就是现在要做的事。每张卡片只有一个大按钮。', '"等客户"是轮到客户的报价。客户回复时会通知你 — 需要时点"再提醒一次"。', '点"新建报价"开始。', '小活或已经做完的活：用"不用报价直接收钱"发 Pix 收款或收据。'] },
+      quick: { title: '不用报价直接收钱', lines: ['用于马上就能完成、不需要报价和合同的活。', '填写客户、做了什么和金额（可以从最近的客户和自己的项目里选）。', '"用 Pix 收款"：还没收到钱时 — 客户会收到 Pix 付款链接。客户点"已付款"后，先在银行确认，再点"已收到"。', '"只发收据"：已经收到钱时 — 发一张收款收据。'] } }
+  };
+  Object.keys(A).forEach(function (l) { if (HELP[l]) { HELP[l].home = A[l].home; HELP[l].quick = A[l].quick; } });
+})();
