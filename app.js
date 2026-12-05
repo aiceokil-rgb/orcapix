@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.0';
+  var VERSION = '1.2.1';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -2577,7 +2577,7 @@
       '<div class="chips">' + d.hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-hoodx="' + i + '">' + esc(x) + ' ×</button>'; }).join('') + (d.hoods.length < 6 ? '<label class="chip-s other">' + esc(t('bz_reg_hood_add')) + '<input id="hoodIn" maxlength="40" placeholder="' + esc(t('bz_reg_hood_ph')) + '"></label>' : '') + '</div>' +
       '<label class="full">' + esc(t('bz_reg_bio')) + '<input id="pubBio" maxlength="140" value="' + esc(d.bio) + '" placeholder="' + esc(t('bz_reg_bio_ph')) + '"></label></section>' +
       (bp && bp.founder ? '<section class="card fd on"><b>' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</b></section>'
-        : fi ? (fi.open ? '<section class="card fd"><b>' + esc(t('bz_fd_t', { max: fi.max, left: fi.left })) + '</b><span class="mut sm">' + esc(t('bz_fd_b', { d: fi.discount })) + '</span></section>' : '<section class="card fd"><span class="mut sm">' + esc(t('bz_fd_closed')) + '</span></section>') : '') +
+        : fi ? (fi.open ? '<section class="card fd"><b>' + esc(t('bz_fd_t', { max: fi.max, left: fi.left })) + '</b><span class="mut sm">' + esc(t('bz_fd_b', { d: fi.discount })) + '</span></section>' : '<p class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>') : '') +
       '<section class="card pub-yn"><b>' + esc(t('bz_pub_y')) + '</b><span class="mut sm">' + esc(t('bz_pub_y_b')) + '</span><b>' + esc(t('bz_pub_n')) + '</b><span class="mut sm">' + esc(t('bz_pub_n_b')) + '</span></section>' +
       '<button type="button" class="btn big-b" data-act="pubSave">' + esc(bp ? t('bz_save') : t('bz_reg_go')) + '</button>' +
       '<button type="button" class="btn ghost wa big-b" data-act="pubInvite">' + ICON.wa + esc(t('bz_invite')) + '</button>' +

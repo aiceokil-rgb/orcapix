@@ -534,6 +534,7 @@ button.news-b{border:0;cursor:pointer;font-family:inherit}
 .pub-reg{display:flex;flex-direction:column;gap:12px}.pub-reg .card{display:flex;flex-direction:column;gap:10px}
 .pub-reg .chips{display:flex;flex-wrap:wrap;gap:6px}.pub-reg label.full{display:flex;flex-direction:column;gap:6px}
 .card.fd{background:var(--orange-soft);color:var(--orange);gap:4px}.card.fd .mut{color:var(--orange);opacity:.85}.card.fd.on{border:2px solid var(--orange)}
+.fd-end{margin:2px 0 12px;text-align:center}
 .pub-yn{gap:3px!important}.pub-yn b{font-size:14px}.pub-yn b+span{margin-bottom:6px}
 .pub-card{display:flex;flex-direction:column;gap:10px}.pub-card h2{margin:0}
 .pub-url{padding:12px;border-radius:12px;background:var(--bg);font-size:14px;word-break:break-all}
