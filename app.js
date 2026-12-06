@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.8';
+  var VERSION = '1.2.9';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -269,7 +269,7 @@
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       (d.quick ? '' : '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
-      '<button type="button" class="pill gray tb tb-ic" data-act="toPdf" aria-label="' + esc(t('preview_txt')) + '" title="' + esc(t('preview_txt')) + '"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + svgIc('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22) + '</button>' + // [M2.26-2] 미리 보기는 눈 아이콘(보내기 버튼 글 자리)
+      '<span class="pv-w"><span class="pv-l" aria-hidden="true">' + esc(t('pv_l')) + '</span>' + '<button type="button" class="pill gray tb tb-ic" data-act="toPdf" aria-label="' + esc(t('preview_txt')) + '" title="' + esc(t('preview_txt')) + '"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + svgIc('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22) + '</button></span>' + // [M2.27-5] 위에 작은 글 "미리 보기" · [M2.26-2] 미리 보기는 눈 아이콘(보내기 버튼 글 자리)
       '<span class="snd-w">' + (d.client.nick ? '<span class="to-l">' + esc(t('ed_to', { c: d.client.nick })) + (sentV ? ' · ' + esc(t('ed_to_v', { v: sentV + 1 })) : '') + '</span>' : '') + // [M2.26-2] 이름은 버튼 밖 작은 글로
       '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : t('ed_send')) + '</span></button></span></footer>');
     var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
@@ -401,9 +401,12 @@
         return '<span class="grp">' + esc(t('g_' + g)) + '</span>' + groups[g].map(docItem).join('');
       }).join('') : '<p class="empty">' + esc(S.docs.length ? t('no_match') : t('no_docs')) + '</p>') + '</main>' + adSlot() + nav('docs');
   }
+  /** [M2.27-2] 내가 해야 할 일(빨강): 손님이 서명했고 내 서명만 남음 — 지금 카드·문서 목록·종 목록이 같이 씀 */
+  function todoRed(d) { try { var n = ns(d).now; return n.who === 'me' && !!n.red; } catch (e) { return false; } }
+  function todoTag(d) { return todoRed(d) ? '<span class="todo-r"><i aria-hidden="true">' + ICON_HAND + '</i>' + esc(t('todo_sign')) + '</span>' : ''; }
   function docItem(d) {
     var st = status(d), tt = totals(d), p = profOf(d.prof);
-    return '<div class="doc-w' + (d.unread ? ' news' : '') + '"><a class="doc" data-did="' + d.id + '" href="#/d/' + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <span class="news-b still">' + esc(t('news')) + '</span>' : '') + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
+    return '<div class="doc-w' + (d.unread ? ' news' : '') + (todoRed(d) ? ' todo' : '') + '"><a class="doc" data-did="' + d.id + '" href="#/d/' + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <span class="news-b still">' + esc(t('news')) + '</span>' : '') + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span>' + todoTag(d) + '</div>' +
       '<div class="r"><b>' + brl(tt.total) + '</b><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span></div></a>' +
       (d.lines.length && d.client.nick && st !== 'canceled' ? '<button type="button" class="wa-b" data-wadoc="' + d.id + '" aria-label="' + esc(t('send_wa')) + '">' + ICON.wa + '</button>' : '') + '</div>';
   }
@@ -417,7 +420,7 @@
     var r = d.remote || {}, tt = totals(d), st = status(d), last = r.lastReply;
     var hist = (d.history || []).slice().sort(function (a, b) { return a.at - b.at; });
     var lineById = {}; (r.doc ? r.doc.lines : d.lines).forEach(function (l) { lineById[l.id] = l; });
-    var h = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(d.client.nick) + '</h1><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('see_doc')) + '</a>' + helpBtn('resp') + '</header><main class="scroll pad-b">';
+    var h = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(t('scr_reply')) + '</h1><span>' + esc(d.client.nick) + ' · ' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="ib see-doc" href="#/doc/' + d.id + '" aria-label="' + esc(t('see_doc')) + '" title="' + esc(t('see_doc')) + '">' + svgIc('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 22) + '</a>' + helpBtn('resp') + '</header><main class="scroll pad-b">';
     h += '<section class="card hist chat">' + hist.map(function (e) { return histRow(e, seenR); }).join('') + (d.server ? '' : '<p class="mut sm">' + esc(t('not_uploaded')) + '</p>') + '</section>';
     if (r.canceled || d.canceled) h += '<section class="card"><b>' + esc(t('s_canceled')) + '</b></section>';
     else if (last && last.ver === r.v && last.type !== 'aceito') {
@@ -1010,20 +1013,37 @@
     var b = $('.bell'); if (b) b.setAttribute('aria-label', t('avisos') + (n ? ' (' + n + ')' : ''));
     try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* sem Badging API */ }
   }
+  /** [M2.27-4] 화면 위 막대: 뒤로(왼쪽) · 화면 이름(가운데 크게) · 버튼들(오른쪽). 양쪽을 같은 폭으로 둬야 이름이 정말 가운데 */
+  function barFix() {
+    $$('header.bar, header.hd > .row-b').forEach(function (hd) {
+      var ttl = hd.querySelector(':scope > h1, :scope > .ttl'); if (!ttl) return;
+      var l = hd.querySelector(':scope > .bar-l'), r = hd.querySelector(':scope > .bar-r'), past = false;
+      if (!l) { l = document.createElement('div'); l.className = 'bar-l'; hd.insertBefore(l, hd.firstChild); }
+      if (!r) { r = document.createElement('div'); r.className = 'bar-r'; hd.appendChild(r); }
+      Array.prototype.slice.call(hd.children).forEach(function (c) { if (c === l || c === r) return; if (c === ttl) { past = true; return; } (past ? r : l).appendChild(c); });
+      hd.classList.add('bar-c');
+      var side = Math.max(l.scrollWidth, r.scrollWidth, 36); hd.style.setProperty('--side', side + 'px');
+      var th = ttl.querySelector('h1') || ttl; th.style.whiteSpace = 'nowrap'; // 좁아진 칸에서 재면 글자 하나 폭이 나옴 → 한 줄로 펴서 잼
+      var rg = document.createRange(), tn = th.firstChild && th.firstChild.nodeType === 3 ? th.firstChild : th; rg.selectNodeContents(tn); var tw = Math.min(rg.getBoundingClientRect().width, 170); th.style.whiteSpace = '';
+      var cs = getComputedStyle(hd), cw = hd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = side * 2 + tw + 6 > cw; // 한쪽 버튼이 넓으면: 뒤로가 있으면 한 줄(이름은 남은 칸 가운데), 없으면 이름 위 줄 가운데·버튼 아래 줄
+      hd.classList.toggle('bar-a', wide && !!l.children.length); hd.classList.toggle('bar-s', wide && !l.children.length);
+    });
+  }
+  if (window.MutationObserver) new MutationObserver(function () { requestAnimationFrame(barFix); }).observe(app, { childList: true }); // 화면을 route 밖에서 다시 그려도(편집기 등) 막대 정렬
   /** sino no canto de cima à direita de toda tela (posto depois de desenhar a tela) */
   function bellMount() {
     var hd = app.querySelector('header'); if (!hd || hd.querySelector('.bell') || !S.set.prof) return;
     var tg = hd.classList.contains('hd') ? (hd.querySelector('.row-b') || hd) : hd.classList.contains('top') ? (hd.lastElementChild || hd) : hd;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'bell'; b.dataset.act = 'bell';
     b.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 1.8H4.4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20.3a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><b class="bell-n" hidden></b>';
-    if (tg === hd && hd.classList.contains('top')) hd.appendChild(b); else tg.appendChild(b);
-    bellPaint();
+    if (tg === hd && hd.classList.contains('top')) hd.appendChild(b); else (tg.querySelector(':scope > .bar-r') || tg).appendChild(b);
+    bellPaint(); barFix();
   }
   function bellBody() {
     var l = inbox().filter(function (x) { return getDoc(x.did); }).slice(0, 50);
     return sheetHead(t('avisos')) + (l.length ? '<div class="av-top"><button type="button" class="link" id="allread">' + esc(t('mark_all_read')) + '</button><button type="button" class="link red" id="avclear">' + esc(t('av_clear_all')) + '</button></div><div class="list">' + l.map(function (x) {
       var d = getDoc(x.did);
-      return '<div class="av-row"><button type="button" class="li av-i' + (x.read ? '' : ' new') + '" data-av="' + esc(x.id) + '"><span><b>' + esc(evText(d, x)) + '</b><small>' + esc(t('k_' + d.kind) + ' nº ' + d.num + ' · ' + ago(x.at)) + '</small></span>' + (x.read ? '' : '<i class="dot"></i>') + '</button>' +
+      return '<div class="av-row"><button type="button" class="li av-i' + (x.read ? '' : ' new') + '" data-av="' + esc(x.id) + '"><span><b>' + esc(evText(d, x)) + '</b><small>' + esc(t('k_' + d.kind) + ' nº ' + d.num + ' · ' + ago(x.at)) + '</small>' + (x.type === 'sign' ? todoTag(d) : '') + '</span>' + (x.read ? '' : '<i class="dot"></i>') + '</button>' +
         '<button type="button" class="trash" data-avdel="' + esc(x.id) + '" aria-label="' + esc(t('av_del')) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>';
     }).join('') + '</div>' : '<p class="empty">' + esc(t('no_avisos')) + '</p>') + pushRow();
   }
@@ -2054,7 +2074,7 @@
       if (!d.paidDeposit && tt.deposit > 0) h += '<button type="button" class="btn wa big-b" data-act="chargeDeposit">' + ICON.wa + esc(t('send_deposit', { v: brl(tt.deposit) })) + '</button><button type="button" class="pill gray" data-act="depositPaid">' + esc(t('mark_received')) + '</button>';
       if (!nc) h += '<button type="button" class="btn ghost big-b" data-act="contractPdf">' + esc(t('see_contract_pdf')) + '</button>';
       h += '<div class="row"><button type="button" class="btn ghost grow" data-act="chargeRest">' + esc(t('charge_rest', { v: brl(d.paidDeposit ? tt.balance : tt.total) })) + '</button><button type="button" class="pill gray" data-act="allPaid">' + esc(t('mark_paid')) + '</button></div>';
-      return h + (nc ? '' : '<button type="button" class="link skip-c" data-act="editContract">' + esc(t('edit_contract')) + '</button>') + '</section>' + (nc ? '' : contractFull(d));
+      return h + (nc ? '' : ctNewVer()) + '</section>' + (nc ? '' : contractFull(d));
     }
     h += contractReqBox(d) + '<div class="signs"><div class="' + (sg.client ? 'ok' : '') + '">' + (sg.client ? '✓ ' + esc(t('client_signed', { n: sg.client.name })) : esc(t('client_not_signed'))) + '</div>' +
       '<div class="' + (sg.owner ? 'ok' : '') + '">' + (sg.owner ? '✓ ' + esc(t('you_signed')) : esc(t('you_not_signed'))) + '</div></div>';
@@ -2068,8 +2088,10 @@
         '<label class="check big"><input type="checkbox" id="savesig" checked> ' + esc(t('save_sig_next')) + '</label>' +
         '<div class="row"><button type="button" class="pill gray" data-act="clearPad">' + esc(t('clear')) + '</button><button type="button" class="btn grow" data-act="ownerSign">' + esc(t('sign_contract')) + '</button></div>';
     }
-    return h + '<button type="button" class="pill gray" data-act="editContract">' + esc(t('edit_contract')) + '</button>' + skipLink(d) + '</section>';
+    return h + (sg.client || sg.owner ? ctNewVer() : '<button type="button" class="pill gray" data-act="editContract">' + esc(t('edit_contract')) + '</button>') + skipLink(d) + '</section>';
   }
+  /** [M2.27-1] 서명한 계약서는 본문을 못 고침 — 꼭 바꿔야 하면 "새 판 만들기"(양쪽 다시 서명)만, 더 보기 안에 작게 */
+  function ctNewVer() { return '<details class="ct-more"><summary>' + esc(t('ct_more')) + '</summary><p class="mut sm">' + esc(t('ct_locked')) + '</p><button type="button" class="link" data-act="editContract">' + esc(t('ct_newver')) + '</button></details>'; }
   /** [M2.9-4] pedido de alteração do cliente (chips + nota), se veio depois da última versão */
   function contractReqBox(d) {
     var r = d.remote || {}, q = r.contractReq;
@@ -2090,7 +2112,7 @@
   function contractEdit(d) {
     var r = d.remote || {}, s0 = r.schedule || {}, signed = r.signs && (r.signs.client || r.signs.owner);
     var day = (s0.start || '').split('T');
-    sheet(sheetHead(t('edit_contract')) + contractReqBox(d) +
+    sheet(sheetHead(signed ? t('ct_newver_t') : t('edit_contract')) + contractReqBox(d) +
       dayChips('ced', day[0] || isoDay(Date.now() + 86400000)) + timeChips('cet', day[1] || '08:00') +
       '<span class="mut sm">' + esc(t('duration')) + '</span><div class="chips">' + [1, 2, 3, 5, 7, 15, 30].map(function (n) { return '<button type="button" class="chip-s' + ((s0.days || 1) === n ? ' on' : '') + '" data-pv="cedays" data-v="' + n + '">' + esc(t('n_days', { n: n })) + '</button>'; }).join('') + '</div><input type="hidden" id="cedays" value="' + (s0.days || 1) + '">' +
       '<span class="mut sm">' + esc(t('pay_rest')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((s0.pay || 'pix') === k ? ' on' : '') + '" data-pv="cepay" data-v="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div><input type="hidden" id="cepay" value="' + esc(s0.pay || 'pix') + '">' +
@@ -2148,8 +2170,21 @@
       if (res && res.state) d.remote = res.state;
       addHist(d, 'sign', { role: 'owner' }, d.server.v);
       drawSig = false; tellSet(d, 'sign');
-      return saveDoc(d).then(function () { toast('ok', t('signed_ok')); route(); sync(true); });
+      return saveDoc(d).then(function () { toast('ok', t('signed_ok')); route(); sync(true); signedSend(d); });
     }, function (e) { if (btn) btn.disabled = false; (e.code === 'no_schedule' ? toast('warn', t('need_date_first')) : fail(e)); });
+  }
+  /** [M2.27-2] 서명 끝 → 같은 흐름으로 "손님에게 보내기"(WhatsApp: 서명했다는 글 + 링크). 닫아도 알리기 카드는 2일 남음 */
+  function signedSend(d) {
+    if (!d.server || !d.client.phone) return toast('ok', t('signed_ok'));
+    sheet('<div class="sg-done"><h2>' + esc(t('sg_done_t')) + '</h2><p class="mut">' + esc(t('sg_done_b', { c: d.client.nick })) + '</p>' +
+      '<button type="button" class="btn wa big-b" id="sgSend">' + ICON.wa + esc(t('ed_send')) + '</button><button type="button" class="link" id="sgLater">' + esc(t('sg_later')) + '</button></div>', function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.target.closest('#sgSend')) {
+          window.open(waLink(d.client.phone, msgT(d, 'tellSign', { n: d.client.nick }) + '\n' + Api.link(d.server.t)), '_blank');
+          delete d.tell; closeSheet(); toast('ok', t('t_wa_ready')); saveDoc(d).then(function () { route(window.scrollY); });
+        } else if (e.target.closest('#sgLater')) closeSheet();
+      });
+    });
   }
   function remindSign(d) {
     window.open(waLink(d.client.phone, msgT(d, 'remind', { n: d.client.nick, num: d.num }) + '\n' + Api.link(d.server.t)), '_blank');
@@ -2401,7 +2436,8 @@
     if (d.unread && opt && opt.news) cls += ' news';
     var tipK = me && { resp: 'reply', deal: 'deal', depositPaid: 'dep' }[n.act];
     var tip = opt && opt.tips && tipK && !(S.set.tips || {})[tipK] ? '<div class="ns-tip"><span>' + esc(t('tip_' + tipK)) + '</span><button type="button" class="link" data-tipok="' + tipK + '">' + esc(t('tip_ok')) + '</button></div>' : '';
-    return '<section class="ns-card ' + cls + '"><span class="ns-k">' + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : 'ns_end')) + '</span>' +
+    if (me && n.red) cls += ' urgent'; // [M2.27-2] 손님이 서명함 → 내가 서명하고 보낼 차례 = 빨강
+    return '<section class="ns-card ' + cls + '">' + (me && n.red ? '<div class="ns-urg" role="note"><span class="ns-arr" aria-hidden="true">' + ICON_HAND + '</span><b>' + esc(t('ns_urg')) + '</b></div>' : '') + '<span class="ns-k">' + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : 'ns_end')) + '</span>' +
       (d.unread && opt && opt.news ? '<button type="button" class="news-b' + (opt.seen ? ' still' : '') + '" data-newsgo="' + d.id + '">' + ICON_DOWN + esc(t('news')) + '</button>' : '') +
       '<h2>' + esc(nsT(n.title, n.v)) + '</h2>' + (n.body ? '<p>' + esc(nsT(n.body, n.v)) + '</p>' : '') + tip +
       (me && n.btn ? '<span class="ns-here" aria-hidden="true">' + esc(t('here')) + ICON_DOWN + '</span>' : '') + // [M2.20] 버튼 바로 위에서 ↓ 로 가리킴(KIL 1205)
@@ -2528,7 +2564,7 @@
       if (s.s === 'now') return '<li class="vs now"><span class="vs-n">' + (i + 1) + '</span>' + nowCard(Object.assign({}, d, { unread: wasNew }), x, { tips: true, news: true, seen: true }) + '</li>';
       return '<li class="vs todo"><span class="vs-n">' + (i + 1) + '</span><span class="vs-t">' + lab + '</span></li>';
     }).join('');
-    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc((d.client.nick || '—') + ' · ' + brl(tt.total)) + '</h1><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + (p ? ' · ' + esc(nm(p)) : '') + (isPractice(d) ? ' · ' + esc(t('prac_tag')) : '') + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(t('k_' + d.kind)) + '</h1><span>' + esc((d.client.nick || '—') + ' · ' + brl(tt.total)) + ' · nº ' + esc(d.num) + (p ? ' · ' + esc(nm(p)) : '') + (isPractice(d) ? ' · ' + esc(t('prac_tag')) : '') + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
       tellCard(d, true) +
       (x.steps.length ? '<ol class="vsteps' + (wasNew ? ' seen-now' : '') + '" aria-label="' + esc(t('d_history')) + '">' + steps + '</ol>' : nowCard(d, x, { tips: true })) +
       '<div class="dt-foot"><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('dt_view', { k: t('k_' + d.kind) })) + '</a></div>' +
@@ -3122,7 +3158,7 @@
     if (/^#\/(novo|editar)/.test(h)) bindKindCard();
     setTimeout(guideTick, 30); // [M2.15] guia da 1ª proposta
     var i = $('#pad'); if (i) initPad(i);
-    bellMount();
+    bellMount(); barFix();
     window.scrollTo(0, scrollY || 0); // voltar = mesma posição
   }
 
@@ -3225,7 +3261,7 @@
       case 'allPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'all');
       case 'cobPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'all');
       case 'cobRemind': d = getDoc(location.hash.split('/')[2]); window.open(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t)), '_blank'); return toast('ok', t('t_wa_ready'));
-      case 'editContract': return contractEdit(getDoc(location.hash.split('/')[2]));
+      case 'editContract': d = getDoc(location.hash.split('/')[2]); if (d && d.remote && d.remote.signs && (d.remote.signs.client || d.remote.signs.owner)) return ask(t('ct_newver_q'), t('ct_newver_t')).then(function (y) { if (y) contractEdit(d); }); return contractEdit(d); // [M2.27-1]
     }
   });
   app.addEventListener('input', function (e) { if (e.target.id === 'q') { docQuery = e.target.value; var p = e.target.selectionStart; vDocs(); var q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
@@ -3311,6 +3347,7 @@
     if (link) txt = msgT(d, what === 'deposit' ? 'depositLink' : 'restLink', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n' + link;
     else txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + PdfDoc.pixPayload(p, amount) + '\n\n' + K.msg.pcNote;
     window.open(waLink(d.client.phone, txt), '_blank');
+    if (what !== 'deposit' && link && d.server.k) Api.askRest(d.server.t, d.server.k, amount).then(function (r) { if (r && r.state) { d.remote = r.state; saveDoc(d); } }, function () {}); // [M2.27-3] 손님 페이지가 잔금 QR 을 맨 위에
     toast('ok', t('t_charge', { c: d.client.nick, v: brl(amount) }));
   }
   /** [M2.9-7] o profissional viu o dinheiro no banco → Pago. Cobrança vira também um recibo (PAGO) que o cliente vê no link */

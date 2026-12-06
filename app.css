@@ -706,3 +706,51 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .foot{gap:8px}.foot .tot{font-size:22px}
 .foot .btn[data-act=sendNow]{padding:0 10px}
 .foot .btn[data-act=sendNow] .sn{overflow:visible;text-overflow:clip;flex:none} /* 글은 고정이라 줄이지 않고, 넘치면 typo.js FIT 가 글자 크기를 맞춤 */
+/* [M2.27] 내가 해야 할 일 = 빨강 · 화면 이름 가운데 크게 · 손님 화면 Pix 카드·서명 잠금 · 미리 보기 글 */
+:root{--todo-bg:#FEE2E2;--todo-bd:#DC2626;--todo-ink:#991B1B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--todo-bg:#3B1212;--todo-bd:#F87171;--todo-ink:#FCA5A5}}
+@keyframes nsPulseR{0%,100%{box-shadow:inset 0 0 0 3px var(--todo-bd),0 0 0 0 rgba(220,38,38,0)}50%{box-shadow:inset 0 0 0 3px var(--todo-bd),0 0 0 7px rgba(220,38,38,.22)}}
+@keyframes urgArr{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+.ns-card.urgent{box-shadow:inset 0 0 0 3px var(--todo-bd);animation:nsPulseR 1.6s ease-in-out 4}
+.hm-card:has(.ns-card.urgent){box-shadow:inset 0 0 0 3px var(--todo-bd);animation:nsPulseR 1.6s ease-in-out 4}
+.hm-card .ns-card.urgent{box-shadow:none;animation:none}
+.ns-urg{display:flex;align-items:center;gap:8px;margin:-4px -4px 2px;padding:10px 12px;border-radius:12px;background:var(--todo-bd);color:#fff;font-size:16px;line-height:1.25}
+.ns-urg b{font-weight:700}
+.ns-arr{display:inline-flex;flex:none;animation:urgArr 1s ease-in-out infinite}.ns-arr svg{width:22px;height:22px}
+.ns-card.urgent .ns-k{color:var(--todo-ink)}.ns-card.urgent .ns-here{color:var(--todo-bd)}
+.ns-card.urgent .ns-go{background:var(--todo-bd);border-color:var(--todo-bd);color:#fff}
+.todo-r{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:4px;padding:3px 9px;border-radius:999px;background:var(--todo-bg);color:var(--todo-ink);border:1.5px solid var(--todo-bd);font-size:12px;font-weight:700;white-space:nowrap}
+.todo-r i{display:inline-flex}.todo-r svg{width:13px;height:13px;animation:urgArr 1s ease-in-out infinite}
+.doc-w.todo{box-shadow:inset 4px 0 0 var(--todo-bd);border-radius:14px;padding-left:6px}
+.doc-w.todo.news{box-shadow:inset 0 0 0 2px var(--news-bd),inset 6px 0 0 var(--todo-bd)}
+.doc .todo-r,.av-i .todo-r{display:flex;width:max-content}
+.sg-done{display:flex;flex-direction:column;gap:12px;text-align:center}.sg-done h2{margin:0;font-size:22px;color:var(--done-ink,#0E6B3E)}.sg-done p{margin:0}
+.ct-more{margin-top:6px}.ct-more summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600;list-style:none}.ct-more summary::after{content:' ▾'}
+.ct-more[open] summary::after{content:' ▴'}.ct-more p{margin:8px 0 4px}
+@media (prefers-reduced-motion:reduce){.ns-card.urgent,.hm-card:has(.ns-card.urgent),.ns-arr,.todo-r svg{animation:none!important}}
+/* 화면 위 막대: 뒤로는 왼쪽, 화면 이름은 가운데 크게, 번호·상태는 그 아래 작게 (app.js barFix 가 양쪽 폭을 맞춤) */
+.bar-c{display:grid!important;grid-template-columns:var(--side,44px) minmax(0,1fr) var(--side,44px);align-items:center;column-gap:6px}
+.bar-l,.bar-r{display:flex;align-items:center;gap:6px;width:max-content;min-width:0}
+.bar-l{justify-self:start}.bar-r{justify-self:end}.bar-r .grow{display:none}
+.bar-c>h1,.bar-c>.ttl{text-align:center;min-width:0;justify-self:stretch}
+.bar-c>h1,.bar-c>.ttl h1{font:700 19px "Inter Tight",Inter,sans-serif;line-height:1.2;margin:0;text-wrap:balance}
+.bar-c>h1 span,.bar-c>.ttl span{display:block;font:500 12.5px Inter,sans-serif;color:var(--muted);margin-top:2px;text-wrap:balance}
+.bar-c>.ttl{display:flex;flex-direction:column;align-items:center}
+.hd .bar-c{margin:0}.hd .bar-c>h1{font-size:20px}
+/* 미리 보기: 눈 아이콘 위 작은 글 */
+.foot .pv-w{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;align-self:flex-end}
+.foot .pv-l{font-size:12px;line-height:1.2;color:var(--muted);text-align:center;white-space:nowrap;max-width:64px}
+.foot .pv-w .tb-ic{align-self:center}
+/* 손님 화면 */
+.o-ttl{text-align:center;padding:4px 16px 2px}.o-ttl h1{margin:0;font:700 20px "Inter Tight",Inter,sans-serif;line-height:1.2;text-wrap:balance}.o-ttl span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.pix-q .pq-from{font-size:15px}.pix-q .pq-amt{display:block}
+.pix-q.quiet{box-shadow:inset 0 0 0 2px var(--line)}.pix-q.quiet .cp-k{color:var(--muted)}
+.sent-line{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--teal-soft);color:var(--teal);border:1.5px solid var(--teal);font-weight:700}
+.bar-c.bar-s{grid-template-columns:auto 1fr;grid-template-areas:"t t" "l r";row-gap:6px}
+.bar-c.bar-s>h1,.bar-c.bar-s>.ttl{grid-area:t}.bar-c.bar-s>.bar-l{grid-area:l}.bar-c.bar-s>.bar-r{grid-area:r;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+.bar-c.bar-a{grid-template-columns:max-content minmax(0,1fr) max-content}
+.row-b.bar-c>h1,.row-b.bar-c>.ttl{margin:0!important;text-align:center!important;flex:none} /* M2.20 .row-b 둘째 칸 오른쪽 정렬 규칙(:not 여러 개라 더 셈)을 이김 */
+.bar-c>h1,.bar-c>.ttl h1{word-break:keep-all;overflow-wrap:normal;hyphens:manual}
+.bar-c{column-gap:2px}
+.bar-c .bar-r,.bar-c .bar-l{gap:4px}.bar-c .bar-r>.ib,.bar-c .bar-r>.help,.bar-c .bar-r>.bell,.bar-c .bar-l>.ib{width:44px;height:44px;min-width:44px;margin:0 -3px} /* 누르는 곳은 44px 그대로, 옆 칸과 3px 겹쳐 자리만 줄임 */
+.bar-c{position:sticky}.bar-c .bar-r>.saved-tag{position:absolute;right:12px;top:calc(100% - 6px)}

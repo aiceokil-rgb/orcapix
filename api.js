@@ -41,6 +41,7 @@
     pushTest: function (device) { return req('POST', '/v1/push/test', { device: device }); },
     paid: function (t, k, part) { return req('POST', '/v1/docs/' + t + '/paid', { part: part }, k); },
     contract: function (t, k, c) { return req('POST', '/v1/docs/' + t + '/contract', c, k); },
+    askRest: function (t, k, amount) { return req('POST', '/v1/docs/' + t + '/ask-rest', { amount: amount }, k); }, // [M2.27-3]
     skipContract: function (t, k) { return req('POST', '/v1/docs/' + t + '/skip-contract', {}, k); },
     file: function (t, k, data, name) { return req('POST', '/v1/docs/' + t + '/file', { data: data, name: name }, k); }, // [M2.13-B3] PDF do contrato próprio (até 1 MB)
     fileUrl: function (t) { return BASE + '/v1/docs/' + t + '/file'; },

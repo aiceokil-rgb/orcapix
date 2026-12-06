@@ -809,3 +809,29 @@ zh: {
   var P = { ko: { pfCall: '담당 {c}', cnSee: '보기' }, pt: { pfCall: 'Atendimento: {c}', cnSee: 'Ver' }, en: { pfCall: 'Contact: {c}', cnSee: 'View' }, es: { pfCall: 'Atención: {c}', cnSee: 'Ver' }, zh: { pfCall: '负责人 {c}', cnSee: '查看' } };
   Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
 })();
+// [M2.27] 손님 화면: 맨 위 가운데 화면 이름 · 서명 뒤 잠금 · 잔금 Pix · Pix 청구 카드
+(function () {
+  var P = {
+    ko: { ttlOrc: '견적서', ttlRec: '영수증', ttlCob: 'Pix 청구', ttlCt: '계약서', ttlOs: '작업 지시서',
+      signedLock: '서명했어요. {b} 의 서명을 기다리고 있어요', signedLockSub: '서명한 계약서는 바뀌지 않아요. 바꿀 게 있으면 {b} 가 새 판을 보내요.',
+      restT: '잔금 (Pix)', restAskSub: '{b} 가 잔금을 요청했어요.', restLaterSub: '일이 끝나면 내세요. 미리 내도 돼요.', cobFrom: '{b} 가 보낸 Pix 청구',
+      cnRest: '잔금을 요청했어요', cnhRest: '{b} 님이 잔금을 요청했어요', cndRest: '아래 QR 이나 Pix 코드로 내세요.' },
+    pt: { ttlOrc: 'Orçamento', ttlRec: 'Recibo', ttlCob: 'Cobrança Pix', ttlCt: 'Contrato', ttlOs: 'Ordem de serviço',
+      signedLock: 'Você assinou. Aguardando a assinatura de {b}', signedLockSub: 'O contrato assinado não muda. Se precisar mudar algo, {b} envia uma versão nova.',
+      restT: 'Restante (Pix)', restAskSub: '{b} pediu o restante.', restLaterSub: 'Pague no fim do serviço (ou antes, se quiser).', cobFrom: 'Cobrança Pix de {b}',
+      cnRest: 'Pediu o restante', cnhRest: '{b} pediu o restante', cndRest: 'Pague pelo QR ou pelo código Pix abaixo.' },
+    en: { ttlOrc: 'Quote', ttlRec: 'Receipt', ttlCob: 'Pix charge', ttlCt: 'Contract', ttlOs: 'Work order',
+      signedLock: 'You signed. Waiting for {b} to sign', signedLockSub: 'A signed contract doesn\'t change. If something must change, {b} sends a new version.',
+      restT: 'Remaining (Pix)', restAskSub: '{b} asked for the rest.', restLaterSub: 'Pay when the job is done (or earlier if you like).', cobFrom: 'Pix charge from {b}',
+      cnRest: 'Asked for the rest', cnhRest: '{b} asked for the rest', cndRest: 'Pay with the QR or the Pix code below.' },
+    es: { ttlOrc: 'Presupuesto', ttlRec: 'Recibo', ttlCob: 'Cobro Pix', ttlCt: 'Contrato', ttlOs: 'Orden de servicio',
+      signedLock: 'Usted firmó. Esperando la firma de {b}', signedLockSub: 'El contrato firmado no cambia. Si hay que cambiar algo, {b} envía una versión nueva.',
+      restT: 'Resto (Pix)', restAskSub: '{b} pidió el resto.', restLaterSub: 'Paga al terminar el trabajo (o antes, si quieres).', cobFrom: 'Cobro Pix de {b}',
+      cnRest: 'Pidió el resto', cnhRest: '{b} pidió el resto', cndRest: 'Paga con el QR o el código Pix de abajo.' },
+    zh: { ttlOrc: '报价单', ttlRec: '收据', ttlCob: 'Pix 收款', ttlCt: '合同', ttlOs: '工单',
+      signedLock: '您已签名。正在等待{b}签名', signedLockSub: '已签的合同不会再改。如需修改，{b}会发送新版本。',
+      restT: '余款（Pix）', restAskSub: '{b}请求支付余款。', restLaterSub: '完工后支付（也可以提前付）。', cobFrom: '{b}发来的 Pix 收款',
+      cnRest: '请求支付余款', cnhRest: '{b}请求支付余款', cndRest: '请用下面的二维码或 Pix 代码支付。' }
+  };
+  Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
+})();

@@ -15,7 +15,7 @@
   /** o que importa para o cliente na resposta do servidor (para comparar depois) */
   function sig(j) {
     var s = j.schedule || {}, g = j.signs || {};
-    return { v: j.v, sat: s.at || 0, cv: s.cv || 1, own: g.owner ? 1 : 0, done: j.contractDone ? 1 : 0, nc: j.noContract ? 1 : 0, paid: JSON.stringify(j.paid || null), cancel: j.canceled ? 1 : 0 };
+    return { v: j.v, sat: s.at || 0, cv: s.cv || 1, own: g.owner ? 1 : 0, done: j.contractDone ? 1 : 0, nc: j.noContract ? 1 : 0, paid: JSON.stringify(j.paid || null), cancel: j.canceled ? 1 : 0, ra: (j.restAsk && j.restAsk.at) || 0 }; // [M2.27] ra = 잔금 요청
   }
   /** o que mudou de a para b → chave do texto (DOC_T[L].page.cn*) */
   function what(a, b) {
@@ -25,6 +25,7 @@
     if (b.cv > a.cv) return 'cnCt';
     if (b.own && !a.own) return 'cnSign';
     if (b.nc && !a.nc) return 'cnNoCt';
+    if ((b.ra || 0) > (a.ra || 0) && b.paid.indexOf('"all"') < 0) return 'cnRest'; // 잔금 요청이 입금 확인(선금)보다 나중 일
     if (b.paid !== a.paid) return 'cnPaid';
     if (b.sat !== a.sat) return 'cnDate';
     return null;

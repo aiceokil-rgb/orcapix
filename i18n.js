@@ -1193,3 +1193,24 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+// [M2.27] 서명 뒤 잠금 · 손님 서명 → 빨간 할 일 · 화면 이름 · 미리 보기 글
+(function () {
+  var N = {
+    ko: { ns_urg: '서명하고 손님에게 보내세요', todo_sign: '할 일: 서명하고 보내기', ct_more: '더 보기', ct_newver: '새 판 만들기 (양쪽 다시 서명)', ct_newver_t: '새 판 만들기',
+      ct_locked: '서명한 계약서는 고칠 수 없어요. 꼭 바꿔야 하면 새 판을 만들어요 — 두 사람 모두 다시 서명해요.', ct_newver_q: '새 판을 만들까요? 지금 서명은 지워지고 두 사람 모두 다시 서명해야 해요.',
+      sg_done_t: '서명했어요 ✓', sg_done_b: '이제 {c} 님에게 보내서 알려 주세요. 손님은 링크에서 선금을 낼 수 있어요.', sg_later: '나중에', scr_reply: '손님 답', pv_l: '미리 보기' },
+    pt: { ns_urg: 'Assine e envie ao cliente', todo_sign: 'Fazer: assinar e enviar', ct_more: 'Mais', ct_newver: 'Fazer nova versão (os dois assinam de novo)', ct_newver_t: 'Nova versão',
+      ct_locked: 'Contrato assinado não se edita. Se precisar mudar, faça uma versão nova — os dois assinam de novo.', ct_newver_q: 'Fazer uma versão nova? As assinaturas atuais caem e os dois precisam assinar de novo.',
+      sg_done_t: 'Assinado ✓', sg_done_b: 'Agora envie para {c} saber. No link, o cliente já pode pagar o sinal.', sg_later: 'Depois', scr_reply: 'Resposta', pv_l: 'Prévia' },
+    en: { ns_urg: 'Sign and send to the client', todo_sign: 'To do: sign and send', ct_more: 'More', ct_newver: 'Make a new version (both sign again)', ct_newver_t: 'New version',
+      ct_locked: 'A signed contract can\'t be edited. If it must change, make a new version — both of you sign again.', ct_newver_q: 'Make a new version? The current signatures are removed and both of you must sign again.',
+      sg_done_t: 'Signed ✓', sg_done_b: 'Now send it so {c} knows. On the link, the client can already pay the deposit.', sg_later: 'Later', scr_reply: 'Reply', pv_l: 'Preview' },
+    es: { ns_urg: 'Firma y envía al cliente', todo_sign: 'Pendiente: firmar y enviar', ct_more: 'Más', ct_newver: 'Hacer nueva versión (ambos firman de nuevo)', ct_newver_t: 'Nueva versión',
+      ct_locked: 'Un contrato firmado no se edita. Si hay que cambiarlo, haz una versión nueva — ambos firman de nuevo.', ct_newver_q: '¿Hacer una versión nueva? Las firmas actuales se borran y ambos deben firmar de nuevo.',
+      sg_done_t: 'Firmado ✓', sg_done_b: 'Ahora envíalo para que {c} lo sepa. En el enlace, el cliente ya puede pagar el anticipo.', sg_later: 'Después', scr_reply: 'Respuesta', pv_l: 'Vista' },
+    zh: { ns_urg: '签名并发给客户', todo_sign: '待办：签名并发送', ct_more: '更多', ct_newver: '制作新版本（双方重新签名）', ct_newver_t: '新版本',
+      ct_locked: '已签的合同不能修改。如必须修改，请制作新版本 — 双方都要重新签名。', ct_newver_q: '要制作新版本吗？现有签名会被删除，双方都需要重新签名。',
+      sg_done_t: '已签名 ✓', sg_done_b: '现在发给{c}告诉一声。客户在链接里就能付定金。', sg_later: '稍后', scr_reply: '客户回复', pv_l: '预览' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

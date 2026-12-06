@@ -62,7 +62,7 @@
     } else if (st === 'sign') {
       var k = early ? 'sign' : 'deal', req = r.contractReq && r.schedule && r.contractReq.at >= (r.schedule.at || 0);
       if (req) set(k, 'me', 'ns_creq_t', 'ns_creq_b', 'ns_creq_btn', 'resp');
-      else if (sg.client && !sg.owner) set(k, 'me', 'ns_csigned_t', 'ns_csigned_b', 'ns_sign_btn', 'sign');
+      else if (sg.client && !sg.owner) { set(k, 'me', 'ns_csigned_t', 'ns_csigned_b', 'ns_sign_btn', 'sign'); now.red = true; } // [M2.27-2] 급한 일 = 빨강
       else if (sg.owner && !sg.client) set(k, 'client', 'ns_wait_t', 'ns_sign_wait_b', null, null, 'ns_remind', 'remindSign');
       else set(k, 'me', 'ns_sign_t', 'ns_sign_b', 'ns_sign_first_btn', 'sign');
     } else if (st === 'deposit' && tt.deposit > 0) {

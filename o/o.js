@@ -89,6 +89,12 @@
       '<select class="o-lang" id="olang" aria-label="' + esc(P('lang')) + '">' + ['pt', 'en', 'es', 'ko', 'zh'].map(function (l) { return '<option value="' + l + '"' + (l === L ? ' selected' : '') + '>' + esc((DOC_T[l] || DOC_T.pt).name) + '</option>'; }).join('') + '</select></div>';
   }
 
+  /** [M2.27-4] 화면 이름(견적서·영수증·Pix 청구·계약서)을 맨 위 가운데 크게, 번호·판은 그 아래 작게 */
+  function pageTitle(s) {
+    var d = st.doc, paid = st.paid && st.paid.all;
+    var k = d.kind === 'rec' || (d.kind === 'cob' && paid) ? 'ttlRec' : d.kind === 'cob' ? 'ttlCob' : d.kind === 'os' ? 'ttlOs' : !st.canceled && s === 3 ? 'ttlCt' : 'ttlOrc';
+    return '<div class="o-ttl"><h1>' + esc(P(k)) + '</h1><span>' + esc(D().no) + ' ' + esc(d.num) + (st.v > 1 ? ' · ' + esc(P('version', { v: st.v })) : '') + '</span></div>';
+  }
   function render() {
     if (!st) return;
     var d = st.doc, b = d.biz, t = Calc.docTotals(d), s = stage(), lr = st.lastReply, K = D();
@@ -98,6 +104,7 @@
     if (early()) { var sg0 = st.signs || {}; cu = !sg0.client ? 0 : !st.contractDone ? 1 : 2; bar = [P('stepQC'), P('stepSigns'), last]; }
     else if (d.kind === 'orc' && st.noContract) { bar = [P('cpS1'), last]; cu = s >= 4 ? 1 : 0; }
     else if (d.kind === 'orc') { bar = [P('cpS1'), P('cpS2'), last]; cu = s === 1 ? 0 : s < 4 ? 1 : 2; }
+    h += pageTitle(s); // [M2.27-4] 맨 위 가운데 화면 이름
     if (bar && !st.canceled) h += '<ol class="steps cp-steps">' + bar.map(function (x, i) { return '<li class="' + (i < cu ? 'done' : i === cu ? 'on' : '') + '"><span></span>' + (i + 1) + ' ' + esc(x) + '</li>'; }).join('') + '</ol>';
     h += '<main class="scroll">';
     if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: who(b) })) + '</p></section>';
@@ -109,21 +116,21 @@
       if (s === 3) act = early() && form && form.type ? answerBlock(lr) : signBlock(t);
       if (s === 4) act = payBlock(t);
     }
-    var orcFirst = d.kind === 'orc' && !st.canceled; // [M2.15] orçamento: "o que fazer agora" em cima, o orçamento embaixo
+    var orcFirst = !st.canceled; // [M2.15] orçamento / [M2.27-3] cobrança também: QR em cima (antes ficava embaixo dos itens, fora da tela) orçamento: "o que fazer agora" em cima, o orçamento embaixo
     if (orcFirst) h += act;
     var prev = st.prev ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
     var now = d.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {});
     h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b>' + (b.call && b.call !== b.name ? '<span class="q-call">' + esc(P('pfCall', { c: b.call })) + '</span>' : '') + '<span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : d.kind === 'orc' && (d.depositPct || 0) > 10 && K.page.fairAlt ? '<span class="fair-b alt">' + esc(PdfDoc.fill(K.page.fairAlt, { p: d.depositPct })) + '</span>' : '') + '</div>' +
       '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + '<span class="q-meta"><span class="nw">' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + '</span>' + (st.v > 1 ? ' · <span class="nw">' + esc(P('version', { v: st.v })) + '</span>' : '') + '</span></span><span class="huge">' + brl(t.total) + '</span>' +
       (d.kind === 'cob' || d.kind === 'rec' ? '' : '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span>') + '</div>' +
-      (orcFirst && s === 1 && !prev ? '<details class="cp-items"><summary>' + esc(P('cpItems', { n: d.lines.length })) + '</summary>' : '') +
+      (orcFirst && d.kind === 'orc' && s === 1 && !prev ? '<details class="cp-items"><summary>' + esc(P('cpItems', { n: d.lines.length })) + '</summary>' : '') +
       '<div class="q-lines">' + d.lines.map(function (l) {
         var p = prev && prev[l.id], tag = prev ? (!p ? P('new') : (p.qty !== l.qty || p.price !== l.price) ? P('lineChanged') : '') : ''; // [M2.9] antes P('changed') — a mesma chave virou o aviso de "assine de novo" no M2.7
         return '<div class="' + (tag ? 'chg' : '') + '"><span>' + esc(name(l)) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>';
       }).join('') + (prev ? st.prev.lines.filter(function (l) { return !now[l.id]; }).map(function (l) { return '<div class="gone"><span>' + esc(name(l)) + ' <small>' + esc(P('removed')) + '</small></span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>'; }).join('') : '') +
       (t.discount ? '<div><span>' + esc(K.discount) + '</span><span>- ' + money(t.discount) + '</span></div>' : '') +
       (t.coupon ? '<div class="cpn"><span>' + esc(K.coupon) + ' ' + esc(d.coupon.code) + '</span><span>- ' + money(t.coupon) + '</span></div>' : '') + '</div>' +
-      (orcFirst && s === 1 && !prev ? '</details>' : '') +
+      (orcFirst && d.kind === 'orc' && s === 1 && !prev ? '</details>' : '') +
       (d.notes ? '<p class="mut sm" style="margin:0;white-space:pre-line">' + esc(d.notes) + '</p>' : '') +
       '</section>';
     if (!orcFirst) h += act;
@@ -171,6 +178,7 @@
   /** [M2.24-3] 처음 여는 링크: 전에는 처음 연 화면은 늘 "본 것"으로 쳐서, 영수증·입금 확인 링크를 처음 열면 초록으로만 보였음.
    * 업체가 보낸 소식(영수증·입금 확인·업체 서명·계약 변경·새 판)이 이미 있으면 처음 열 때도 주황 */
   function firstNews(n) {
+    if (n.ra && n.paid.indexOf('"all"') < 0) return 'cnRest'; // [M2.27-3] 잔금 요청 링크를 처음 열 때
     if (st.doc.kind === 'rec' || n.paid !== 'null') return 'cnPaid';
     if (n.own) return 'cnSign';
     if (n.cv > 1) return 'cnCt';
@@ -270,10 +278,16 @@
   function moneyBlock(t) {
     var d = st.doc, b = d.biz, paid = st.paid && st.paid.all, claimed = st.lastPago && st.lastPago.ver === st.v;
     if (d.kind === 'rec' || paid) return '<section class="card"><div class="row-b"><h2>' + esc(P('recTitle')) + '</h2><span class="ok-b">' + esc(D().paid || 'PAGO') + '</span></div><p class="ok-big">✓ ' + esc(P(d.kind === 'rec' ? 'recPaid' : 'paidOk', { b: who(b), v: brl(t.total) })) + '</p><button type="button" class="btn ghost" data-a="receipt">' + esc(P('receiptDl')) + '</button></section>';
-    var pl = PdfDoc.pixPayload(d, t.total);
-    return '<section class="card pix-q"><h2>' + esc(P('cobTitle')) + ' · ' + brl(t.total) + '</h2>' + (pl ? '<img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button>' : '') + '</section>' +
-      '<section class="card how"><h2>' + esc(P('howPay')) + '</h2><ol><li>' + esc(P('howPay1')) + '</li><li>' + esc(P('howPay2')) + '</li><li>' + esc(P('howPay3')) + '</li></ol></section>' +
-      '<section class="card">' + (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: who(b) })) + '</p>' : '<p class="mut sm">' + esc(P('iPaidSub', { b: who(b) })) + '</p><button type="button" class="btn full" data-a="ipaid" data-part="all">' + esc(P('iPaid')) + '</button>') + '</section>';
+    return pixCard({ k: claimed ? P('cpWait', { b: who(b) }) : P('cpNow'), from: P('cobFrom', { b: who(b) }), title: P('cobTitle'), amount: t.total, part: 'all', claimed: claimed }) +
+      '<section class="card how"><h2>' + esc(P('howPay')) + '</h2><ol><li>' + esc(P('howPay1')) + '</li><li>' + esc(P('howPay2')) + '</li><li>' + esc(P('howPay3')) + '</li></ol></section>';
+  }
+  /** [M2.27-3] 낼 돈 카드 하나: 누구에게 · 금액 크게 · QR · Pix 코드 복사 · "이미 냈어요" (빠른 청구·잔금이 같이 씀) */
+  function pixCard(o) {
+    var d = st.doc, b = d.biz, pl = PdfDoc.pixPayload(d, o.amount);
+    return '<section class="card pix-q cp-now' + (o.quiet ? ' quiet' : '') + '"><span class="cp-k">' + esc(o.k) + '</span>' + (o.from ? '<b class="pq-from">' + esc(o.from) + '</b>' : '') +
+      '<h2>' + esc(o.title) + '</h2><span class="huge pq-amt">' + brl(o.amount) + '</span>' + (o.sub ? '<p class="mut sm" style="margin:0">' + esc(o.sub) + '</p>' : '') +
+      (pl ? '<img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button>' : '') +
+      (o.claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: who(b) })) + '</p>' : '<span class="mut sm">' + esc(P('iPaidSub', { b: who(b) })) + '</span><button type="button" class="btn ghost full" data-a="ipaid" data-part="' + o.part + '">' + esc(P('iPaid')) + '</button>') + '</section>';
   }
   /** [M2.9-5] contrato inteiro na página quando os dois assinaram (PDF fica num botão pequeno em cima) */
   function contractFull(t) {
@@ -346,7 +360,7 @@
     if (rd) h += ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: st.v, lang: L }));
     if (form && form.ask) return h + '</section>' + askBlock();
     var askBtn = '<button type="button" class="link" data-a="askOpen">' + esc(P('askContract')) + '</button>';
-    if (sg.client) return h + '<p class="ok-big">' + esc(P('signedWait', { b: who(b) })) + '</p><p class="mut">' + esc(P('signedWaitSub', { b: who(b) })) + '</p>' + askBtn + '</section>';
+    if (sg.client) return h + '<p class="sent-line">✓ ' + esc(P('signedLock', { b: who(b) })) + '</p><p class="mut sm">' + esc(P('signedLockSub', { b: who(b) })) + ' ' + esc(P('signedWaitSub', { b: who(b) })) + '</p></section>'; // [M2.27-1] 서명 = 잠금: "바꿔 달라고 하기" 없음
     if (isOwn()) h += '<label class="chk big agree"><input type="checkbox" id="agr"' + (f.agr ? ' checked' : '') + '> ' + esc(P('agree')) + '</label><p class="err" id="e_agr"></p>'; // [M2.13-B3] contrato do profissional: "Li e concordo" 
     h += cvChanges();
     if (ls('orcapix.signed.' + T)) h += '<p class="warn-box">' + esc(P('changed')) + '</p>';
@@ -410,7 +424,14 @@
     var depOk = st.paid && st.paid.deposit, claimed = st.lastPago && st.lastPago.part === 'deposit';
     var pl = t.deposit > 0 && !depOk ? PdfDoc.pixPayload(d, t.deposit) : null;
     var nc = st.noContract && !st.contractDone;
-    if (depOk) return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') + '<section class="card"><p class="ok-big">' + esc(P('depPaidOk', { b: who(b) })) + '</p><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span></section>' + (nc ? '' : contractFull(t));
+    // [M2.27-3] 전에는 선금을 낸 뒤(또는 선금이 없을 때) "나머지는 납품 때" 글만 있고 QR·코드·"이미 냈어요"가 없어서, 잔금 청구 링크를 열어도 낼 곳이 없었음
+    var ra = st.restAsk, restClaimed = st.lastPago && (st.lastPago.part === 'rest' || st.lastPago.part === 'all') && (!ra || st.lastPago.at > ra.at);
+    if (depOk || !(t.deposit > 0) || ra) {
+      var amt = depOk ? t.balance : t.total;
+      var card = pixCard({ k: restClaimed ? P('cpWait', { b: who(b) }) : ra ? P('cpNow') : P('restLaterSub'), title: depOk ? P('restT') : P('cobTitle'), amount: amt, part: depOk ? 'rest' : 'all', claimed: restClaimed, sub: ra ? P('restAskSub', { b: who(b) }) : '', quiet: !ra && !restClaimed });
+      var pre = depOk ? '<section class="card"><p class="ok-big">' + esc(P('depPaidOk', { b: who(b) })) + '</p></section>' : nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: who(b) })) + '</p></section>' : '';
+      return (ra && !restClaimed ? card + pre : pre + card) + (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') + (nc ? '' : contractFull(t));
+    }
     return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') +
       (nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: who(b) })) + '</p></section>'
         : '') +
@@ -495,7 +516,7 @@
   }
 
   app.addEventListener('input', function (e) { if (e.target.id === 'nm') nameHint(); });
-  app.addEventListener('change', function (e) { if (e.target.id === 'olang') { L = e.target.value; ls('orcapix.olang.' + T, L); render(); } });
+  app.addEventListener('change', function (e) { if (e.target.id === 'olang') { L = e.target.value; ls('orcapix.olang.' + T, L); document.documentElement.lang = D().loc || 'pt-BR'; render(); } }); // [M2.27] lang 도 바꿔야 한국어 낱말 단위 줄바꿈(M2.20)이 먹음
   app.addEventListener('click', function (e) {
     var pv = e.target.closest('[data-pv]'); if (pv) { Array.prototype.forEach.call(pv.parentNode.querySelectorAll('.chip-s'), function (x) { x.classList.toggle('on', x === pv); }); document.getElementById(pv.dataset.pv).value = pv.dataset.v; return; }
     var wt = e.target.closest('[data-want]'); if (wt) { Array.prototype.forEach.call(wt.parentNode.querySelectorAll('.chip-s'), function (x) { x.classList.toggle('on', x === wt); }); var wi = document.getElementById('want'); wi.value = Inp.moneyText(+wt.dataset.want); wi.dataset.cents = wt.dataset.want; return; }
@@ -636,7 +657,7 @@
   load().catch(function () {});
   // [M2.10-3] visitas = GA do kit (index.html); o contador próprio /v1/hit saiu
   /** [M2.7] depois de cada passo, a tela vai sozinha até o que mudou (assinou → aviso; Pix do sinal → QR) */
-  function showNext() { var x = document.querySelector('.pix-q') || document.querySelector('.ok-big'); if (x) x.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  function showNext() { var x = document.querySelector('.pix-q') || document.querySelector('.ok-big') || document.querySelector('.sent-line'); if (x) x.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns)) || !!(st.lastPago && !(st.paid && (st.paid.all || st.paid.deposit)))); }
   function poll() {
     if (!st || document.visibilityState !== 'visible' || (form && !waiting()) || document.activeElement.matches('input,textarea,select') || padOk) return;
