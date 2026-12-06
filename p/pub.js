@@ -36,13 +36,15 @@
     if (d.fair) badges.push('<span class="pf-b fair">' + esc(p.pfFair) + '</span>');
     if (d.quotes) badges.push('<span class="pf-b">' + esc(fill(p.pfQuotes, { n: d.quotes })) + '</span>');
     if (d.replyMs) badges.push('<span class="pf-b">' + esc(replyTxt(d.replyMs, L)) + '</span>');
-    var wa = waNum(d), msg = fill(p.pfWaMsg, { b: d.name || '' });
+    var wa = waNum(d), msg = fill(p.pfWaMsg, { b: d.name || '' }), cpn = root.PUB_CUPOM || ''; // [M2.24-2] 쿠폰 링크(?c=)로 왔으면 견적 요청 글에 코드
+    if (cpn) msg += ' Tenho o cupom ' + cpn + '.';
     var h = '<main class="pf-main" itemscope>' +
       '<section class="card pf-head"><div class="pf-id"><span class="p-logo lg pf-logo">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="">' : esc(initials(d.name))) + '</span>' +
       '<div><h1>' + esc(d.name) + '</h1><span class="pf-prof">' + esc(profNames(d, L)) + '</span>' + (area(d) ? '<span class="pf-area">' + esc(area(d)) + '</span>' : '') + '</div></div>' +
       (d.ratingCount ? '<div class="pf-rate">' + stars(d.rating, 20) + '<b>' + esc(String(d.rating).replace('.', L === 'pt' || L === 'es' ? ',' : '.')) + '</b><span class="mut sm">' + esc(fill(p.pfStars, { n: d.ratingCount })) + '</span></div>' : '') +
       (badges.length ? '<div class="pf-bs">' + badges.join('') + '</div>' : '') +
       (d.bio ? '<p class="pf-bio">' + esc(d.bio) + '</p>' : '') +
+      (cpn && wa ? '<p class="pf-cp"><b class="cp-code">' + esc(cpn) + '</b>' + esc(fill(p.pfCp || '', { c: cpn })) + '</p>' : '') +
       (wa ? '<a class="btn big-b pf-wa" id="pfWa" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">' + ICW + esc(p.pfWa) + '</a>' : '') + '</section>';
     if (d.items && d.items.length) h += '<section class="card"><h2>' + esc(p.pfItems) + '</h2><div class="chips">' + d.items.map(function (x) { return '<span class="chip-s">' + esc(x) + '</span>'; }).join('') + '</div></section>';
     h += '<section class="card pf-revs"><h2>' + esc(p.pfRev) + (d.ratingCount ? ' <span class="mut">(' + d.ratingCount + ')</span>' : '') + '</h2>' +
@@ -84,6 +86,7 @@
 
   // ---------- navegador ----------
   if (typeof document === 'undefined' || !document.getElementById('pf')) return;
+  try { var cq = new URLSearchParams(location.search).get('c'); if (cq) root.PUB_CUPOM = cq.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20); } catch (e) { /* nada */ }
   var box = document.getElementById('pf'), L = pickLang(), slug = slugOf(location), data = root.PUB_DATA || null, viewed = false;
   function langSel() {
     return '<header class="pf-top"><a class="pf-brand" href="/"><img src="/icons/favicon-48.png" alt="" width="24" height="24">OrçaPix</a><select class="o-lang" id="pfLang" aria-label="Idioma">' +

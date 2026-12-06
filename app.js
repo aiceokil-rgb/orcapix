@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.5';
+  var VERSION = '1.2.6';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -32,7 +32,8 @@
     ok: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#12B886"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     err: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#E03131"/><path d="M12 6.5v7M12 17.2v.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F08C00"/><path d="M12 6.5v7M12 17.2v.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
-    info: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1C7ED6"/><path d="M12 11v6M12 7.3v.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'
+    info: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1C7ED6"/><path d="M12 11v6M12 7.3v.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    news: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M8 10a4 4 0 0 1 8 0c0 4 2 5 2 5H6s2-1 2-5M10.5 18a1.6 1.6 0 0 0 3 0" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' // [M2.24-6] 새 소식 = 주황 큰 알림창
   };
   function toast(kind, m, opt) {
     if (!TOAST_IC[kind] || m === undefined || (m && typeof m === 'object')) { opt = m && typeof m === 'object' ? m : opt; m = kind; kind = 'info'; }
@@ -45,12 +46,23 @@
       e.setAttribute('role', kind === 'err' ? 'alert' : 'status');
       e.innerHTML = TOAST_IC[kind] + '<span></span>' + (opt.retry ? '<button type="button">' + esc(t('retry')) + '</button>' : opt.go ? '<b class="t-go">›</b>' : '');
       e.querySelector('span').textContent = m;
-      e.onclick = function (ev) { e.classList.remove('on'); if (opt.retry && ev.target.closest('button')) opt.retry(); else if (opt.go) opt.go(); };
+      toastSwipe(e);
+      e.onclick = function (ev) { if (e.dataset.swiped) return; e.classList.remove('on'); if (opt.retry && ev.target.closest('button')) opt.retry(); else if (opt.go) opt.go(); };
       void e.offsetWidth; e.classList.add('on');
     }
     toast.last = { kind: kind, m: m, at: Date.now() }; (toast.log = toast.log || []).push(toast.last); // (testes)
-    toast.h = setTimeout(function () { e.classList.remove('on'); }, opt.ms || (kind === 'err' ? 6000 : 3000));
+    toast.h = setTimeout(function () { e.classList.remove('on'); }, opt.ms || (kind === 'news' ? 7000 : kind === 'err' ? 6000 : 3000));
   }
+  /** [M2.24-6] 알림창을 옆이나 아래로 밀면 닫힘 */
+  function toastSwipe(e) {
+    if (e.dataset.sw) return; e.dataset.sw = 1;
+    var x0 = null, y0 = 0, dx = 0, dy = 0;
+    e.addEventListener('pointerdown', function (ev) { x0 = ev.clientX; y0 = ev.clientY; dx = dy = 0; e.style.transition = 'none'; });
+    e.addEventListener('pointermove', function (ev) { if (x0 == null) return; dx = ev.clientX - x0; dy = Math.max(0, ev.clientY - y0); e.style.transform = 'translate(calc(-50% + ' + dx + 'px),' + dy + 'px)'; e.style.opacity = String(Math.max(.2, 1 - (Math.abs(dx) + dy) / 220)); });
+    var end = function () { if (x0 == null) return; x0 = null; e.style.transition = ''; e.style.transform = ''; e.style.opacity = ''; if (Math.abs(dx) > 70 || dy > 40) { e.dataset.swiped = 1; e.classList.remove('on'); setTimeout(function () { delete e.dataset.swiped; }, 50); } };
+    e.addEventListener('pointerup', end); e.addEventListener('pointercancel', end);
+  }
+
   document.addEventListener('visibilitychange', function () { if (!document.hidden && toast.later) { var l = toast.later; toast.later = null; setTimeout(function () { toast(l[0], l[1], l[2]); }, 300); } });
   /** falha de rede/servidor → aviso vermelho com o motivo e "Tentar de novo" (nunca falhar calado) */
   function fail(e, retry) {
@@ -218,7 +230,7 @@
     var chip = function (i) { var pr = (S.set.prices || {})[i.id]; return '<button type="button" class="chip-add" data-add="' + i.id + '">+ ' + esc(nm(i) || i.name) + (pr ? ' <small>' + money(pr) + '</small>' : '') + '</button>'; };
     var isEdit = !!getDoc(d.id) && !d.isNew, sentV = d.server ? d.server.v : 0;
     var depRow = d.kind !== 'orc' ? '' : '<div class="r"><span>' + esc(t('deposit')) + ' <small>(' + esc(t('max10')) + ')</small></span><span class="dchips">' + Calc.chipsFor(d.prof).map(function (pc) {
-      var amt = Calc.webDeposit(Calc.compute({ lines: payload(d).lines, discountType: d.discountType, discount: d.discount }), pc, d.prof);
+      var amt = Calc.webDeposit(Calc.compute({ lines: payload(d).lines, discountType: d.discountType, discount: d.discount, extra: d.extra || 0, coupon: d.coupon || null }) /* [M2.24-2] 선금은 할인·쿠폰 뒤 금액 */, pc, d.prof);
       return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
     }).join('') + '</span></div>';
     app.innerHTML =
@@ -240,7 +252,7 @@
       (d.kind === 'orc' && d.prof === 'criador' ? '<section class="card rows">' + depRow + '</section>' : '') + // [M2.15-6] criador: só o sinal fica fora
       '<details class="opts"' + (S.set.optsOpen ? ' open' : '') + '><summary><b>' + esc(t('opts')) + '</b><small>' + esc(t('opts_sub')) + '</small></summary>' +
       '<section class="card rows">' +
-      '<div class="r" data-act="discount"><span>' + esc(t('discount')) + '</span><b class="' + (d.discount ? '' : 'teal') + '">' + (d.discount ? '- ' + brl(tt.discount) + (d.discountType === 'percent' ? ' (' + String(d.discount).replace('.', ',') + '%)' : '') : esc(t('add'))) + '</b></div>' +
+      '<div class="r" data-act="discount"><span>' + esc(t('discount')) + '</span><b class="' + (d.discount ? '' : 'teal') + '">' + (d.discount ? '- ' + brl(tt.discount) + (d.discountType === 'percent' ? ' (' + String(d.discount).replace('.', ',') + '%)' : '') : d.coupon ? esc(t('coupon') + ' ' + d.coupon.code) : esc(t('add'))) + '</b></div>' +
       (d.kind === 'orc' ? '<div class="r" data-act="valid"><span>' + esc(t('validity')) + '</span><b>' + esc(t('n_days', { n: d.validDays })) + '</b></div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="r col" data-act="materials"><div class="row-b"><span>' + esc(t('materials_before')) + '</span><b class="teal">' + (tt.materials ? brl(tt.materials) : esc(t('add'))) + '</b></div>' +
       d.lines.filter(function (l) { return l.material; }).map(lineRow).join('') + '</div>') +
@@ -261,6 +273,27 @@
       '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : sentV ? t('ed_send_v', { v: sentV + 1, c: d.client.nick }) : t('ed_send', { c: d.client.nick })) + '</span></button></footer>');
     var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
     footPad();
+    setTimeout(function () { edHint(d, tt); }, 350);
+  }
+  /** [M2.24-4] 품목을 넣어 금액이 생기면 한 번: "다 넣었으면 … ↓" 말풍선 + 버튼까지 스크롤 + 버튼이 2~3번 은은히 빛남.
+   *  칸에 입력 중이면 칸을 벗어난 뒤에. 문서마다 한 번(kv nhSeen). 움직임 줄이기 설정이면 빛남 없이 테두리만(app.css) */
+  function edHint(d, tt) {
+    if (!d || !d.lines.length || !(tt.total > 0) || (S.set.nhSeen || {})[d.id] || !/^#\/(novo|editar)/.test(curHash()) || sheetOpen() || $('.gd-w')) return;
+    var bt = d.quick ? $('.qk-go.main') : $('footer.foot [data-act=sendNow]');
+    if (!bt || bt.disabled || $('.nh-tip')) return;
+    var ae = document.activeElement;
+    if (ae && ae.matches && ae.matches('input,textarea') && $('#app').contains(ae)) { ae.addEventListener('blur', function () { setTimeout(function () { edHint(E || d, totals(E || d)); }, 300); }, { once: true }); return; }
+    var seen = Object.assign({}, S.set.nhSeen || {}); seen[d.id] = Date.now();
+    var ks = Object.keys(seen); if (ks.length > 60) ks.sort(function (a, b) { return seen[a] - seen[b]; }).slice(0, ks.length - 60).forEach(function (k) { delete seen[k]; });
+    setv('nhSeen', seen);
+    var tip = document.createElement('div'); tip.className = 'nh-tip' + (d.quick ? '' : ' fixed'); tip.setAttribute('role', 'status');
+    tip.textContent = d.quick ? t('nh_qk') : t('nh_send', { c: d.client.nick || '' });
+    if (d.quick) { bt.parentNode.insertBefore(tip, bt); bt.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    else { document.body.appendChild(tip); var f = $('footer.foot'); tip.style.bottom = ((f ? f.offsetHeight : 80) + 10) + 'px'; }
+    bt.classList.add('nh-glow');
+    var off = function () { tip.remove(); bt.classList.remove('nh-glow'); document.removeEventListener('pointerdown', off, true); window.removeEventListener('hashchange', off); };
+    setTimeout(function () { document.addEventListener('pointerdown', off, true); }, 600); window.addEventListener('hashchange', off); setTimeout(off, 9000);
+    gaEv('next_hint', d.prof, { step: d.quick ? 'qk' : 'send' });
   }
   /** [M2.16-2] a barra fixa de baixo (total · pré-visualizar · enviar) cobria o preço do último item: o espaço embaixo
    *  do conteúdo era fixo (110px) e a barra cresceu quando o botão virou "Enviar para João". Agora = altura real da barra. */
@@ -358,7 +391,7 @@
   }
   function docItem(d) {
     var st = status(d), tt = totals(d), p = profOf(d.prof);
-    return '<div class="doc-w"><a class="doc" data-did="' + d.id + '" href="#/d/' + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <i class="dot"></i>' : '') + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
+    return '<div class="doc-w' + (d.unread ? ' news' : '') + '"><a class="doc" data-did="' + d.id + '" href="#/d/' + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <span class="news-b still">' + esc(t('news')) + '</span>' : '') + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span></div>' +
       '<div class="r"><b>' + brl(tt.total) + '</b><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span></div></a>' +
       (d.lines.length && d.client.nick && st !== 'canceled' ? '<button type="button" class="wa-b" data-wadoc="' + d.id + '" aria-label="' + esc(t('send_wa')) + '">' + ICON.wa + '</button>' : '') + '</div>';
   }
@@ -630,11 +663,13 @@
       return '<button type="button" class="chip-s' + (E.discountType === 'percent' && E.discount === p ? ' on' : '') + '" data-dp="' + p + '">' + p + '% · ' + brl(Math.round(tt.subtotal * p / 100)) + '</button>';
     }).join('') + '</div>' +
       '<label>' + esc(t('discount_value')) + '<input id="dv" value="' + (E.discount && E.discountType === 'amount' ? money(E.discount) : '') + '" placeholder="0,00"></label>' +
+      '<button type="button" class="pick-row" id="dcp"><span>' + esc(t('coupon')) + '</span><b class="' + (E.coupon ? '' : 'teal') + '">' + esc(E.coupon ? t('coupon') + ' ' + E.coupon.code : t('cp_pick')) + ' ›</b></button>' + // [M2.24-2] 할인 줄에서 쿠폰 고르기
       sheetFoot(t('ok'), E.discount ? '<button type="button" class="pill gray" id="rm">' + esc(t('remove')) + '</button>' : ''), function (el) {
       var cents = Inp.moneyMask($('#dv', el));
       el.addEventListener('click', function (e) {
         var b = e.target.closest('[data-dp]'); if (b) { E.discountType = 'percent'; E.discount = +b.dataset.dp; closeSheet(); return vEdit(E.id); }
         if (e.target.id === 'rm') { E.discount = 0; closeSheet(); vEdit(E.id); }
+        if (e.target.closest('#dcp')) { if (cents()) { E.discountType = 'amount'; E.discount = cents(); } closeSheet(); return setTimeout(docCouponSheet, 0); }
         if (e.target.id === 'ok') { if (cents()) { E.discountType = 'amount'; E.discount = cents(); } closeSheet(); vEdit(E.id); }
       });
     });
@@ -736,22 +771,28 @@
       '<label>' + esc(t('biz_wa')) + '<input id="bw" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="wh"></div>' +
       '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
       '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
+      hoodBlock('bzHood', 'bzhoodx') + // [M2.24-1] 처음 정보 창에도 동네 칸(전에는 #/pagina·등록 3단계에만 있었음)
       '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label>' +
       sheetFoot(t('save')), function (el) {
       Inp.phoneMask($('#bw', el), function (v) { phoneHint($('#wh', el), v); });
       Inp.maskWith($('#bd', el), Inp.docText);
       function keep2() { b.name = $('#bn', el).value.trim(); b.wa = Inp.phoneE164($('#bw', el).value) || $('#bw', el).value; b.docid = $('#bd', el).value.trim(); }
       $('#lgf', el).addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { b.logo = url; $('#lg', el).innerHTML = '<img src="' + url + '" alt="">'; }); });
+      hoodWire('bzHood', function () { return { uf: b.uf, city: b.city, hoods: pubDraft().hoods }; },
+        function (v) { keep2(); hoodAdd(v, b); bizSheet(after, true); hoodRefocus('bzHood'); },
+        function (ct, uf) { keep2(); b.city = ct; b.uf = uf; hoodCity(ct, uf); bizSheet(after, true); });
       el.addEventListener('click', function (e) {
+        var hx = e.target.closest('[data-bzhoodx]'); if (hx) { keep2(); hoodDel(+hx.dataset.bzhoodx); return bizSheet(after, true); }
         if (e.target.id === 'lgb') $('#lgf', el).click();
         if (e.target.id === 'lgx') { b.logo = null; $('#lg', el).textContent = initials($('#bn', el).value || 'O'); }
         if (e.target.closest('#bk')) { keep2(); return pixSheet(b.pix, b.wa, function (k) { b.pix = k; bizSheet(after, true); }); }
-        if (e.target.closest('#bc')) { keep2(); return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { b.city = c; b.uf = uf; bizSheet(after, true); }); }
+        if (e.target.closest('#bc')) { keep2(); return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { b.city = c; b.uf = uf; hoodCity(c, uf); bizSheet(after, true); }); }
         if (e.target.id === 'ok') {
           keep2();
           if (!b.name) return $('#bn', el).focus();
           if (!b.pix) return fieldErr(el.querySelector('#bk'), t('need_pix'));
           if (!b.city) return fieldErr(el.querySelector('#bc'), t('pick_city'));
+          var hd0 = pubDraft(); if (hoodFlush('bzHood', hd0)) { setv('pubDraft', hd0); hoodSync(); }
           setv('biz', b).then(function () { B = null; closeSheet(); afterBiz(); if (after) after(); else route(); });
         }
       });
@@ -913,7 +954,7 @@
       // o mais importante primeiro (assinatura > resposta > data > abriu), depois o mais novo
       var PRI = { sign: 4, reply: 3, sched_ans: 2, view: 1 };
       news.sort(function (a, b) { return (PRI[a.e.type] || 0) - (PRI[b.e.type] || 0) || a.e.at - b.e.at; });
-      if (news.length && quiet !== true && quiet !== 'manual') { var nw = news[news.length - 1]; toast('info', evText(nw.d, nw.e), { go: function () { go('#/r/' + nw.d.id); }, ms: 5000 }); }
+      if (news.length && quiet !== true && quiet !== 'manual') { var nw = news[news.length - 1]; toast('news', evText(nw.d, nw.e), { go: function () { go('#/d/' + nw.d.id); } }); } // [M2.24-6] 주황 큰 알림창 7초, 누르면 그 문서
       lastNews = news.length;
       if (news.length || quiet === false || quiet === undefined || quiet === 'manual') rerenderSoft(); else bellPaint();
     });
@@ -1080,6 +1121,7 @@
       '<label>' + esc(t('biz_wa')) + '<input id="bw" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="wh"></div>' +
       '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
       '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
+      hoodBlock('nbHood', 'nbhoodx') + // [M2.24-1] 내 업체(프로필 고치기)에도 동네 칸
       '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label></section>' +
       '<section class="card"><h2>' + esc(t('my_profs')) + '</h2><p class="mut sm">' + esc(t('my_profs_sub')) + '</p>' +
       profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><span class="pi">' + profIcon(x) + '</span><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
@@ -1087,8 +1129,7 @@
       sigCard() +
       pubCard() +
       '<section class="card"><h2>' + esc(t('ct_model')) + '</h2><p class="mut sm">' + esc(t('ct_model_sub')) + '</p>' + profs.map(function (x) { return '<a class="pick-row" href="#/ct/m/' + x + '"><span>' + esc(nm(profOf(x))) + '</span><b class="' + (ctModelOf(x) ? '' : 'mut') + '">' + esc(t(ctModelOf(x) ? 'ct_k_model' : 'ct_k_default')) + ' ›</b></a>'; }).join('') + '</section>' +
-      '<section class="card"><div class="row-b"><h2>' + esc(t('coupons')) + '</h2><button type="button" class="pill teal" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button></div>' +
-      (cps.length ? cps.map(function (c) { return '<div class="cp-row"><div class="cp-main" data-cp="' + c.id + '"><b class="cp-code">' + esc(c.code) + '</b><span>' + esc(couponText(c)) + '</span><span class="mut sm">' + esc(couponState(c)) + '</span></div><div class="row"><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button><a class="pill teal" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t('cp_share', { c: c.code, v: couponText(c), b: biz().name || 'OrçaPix' })) + '">' + ICON.wa + 'WhatsApp</a></div></div>'; }).join('') : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') + '</section>' +
+      '<section class="card"><a class="pick-row" href="#/cupons"><span>' + esc(t('coupons')) + '</span><b class="teal">' + esc(cps.length ? t('cp_n', { n: cps.filter(couponValid).length }) : t('new_coupon')) + ' ›</b></a></section>' + // [M2.24-2] 쿠폰은 자기 화면(#/cupons)
       '<section class="card rows">' +
       '<div class="r r-push">' + pushRow() + '</div>' +
       '<div class="r" data-more="backup"><span>' + esc(t('m_backup')) + '</span><b class="mut">' + esc(t('m_backup_sub')) + ' ›</b></div>' +
@@ -1104,6 +1145,9 @@
     Inp.maskWith(bd, Inp.docText);
     bd.addEventListener('input', deb(function () { setBiz({ docid: bd.value.trim() }); }));
     $('#lgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { setBiz({ logo: url }).then(function () { $('#lgb').innerHTML = '<img src="' + url + '" alt="">'; }); }); });
+    hoodWire('nbHood', function () { var bb = biz(); return { uf: bb.uf, city: bb.city, hoods: pubDraft().hoods }; },
+      function (v) { hoodAdd(v, biz()); route(window.scrollY); hoodRefocus('nbHood'); flashSaved(); },
+      function (ct, uf) { hoodCity(ct, uf); setBiz({ city: ct, uf: uf }).then(function () { route(window.scrollY); }); });
   }
   function refreshSendBtn() { var b = $('[data-act=continueSend]'); if (b) b.disabled = !bizReady(); }
   app.addEventListener('click', function (e) {
@@ -1112,7 +1156,8 @@
     if (e.target.closest('#lgb,#lgb2')) return $('#lgf').click();
     if (e.target.closest('#lgx')) return setBiz({ logo: null }).then(route);
     if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); });
-    if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
+    if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { hoodCity(c, uf); setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
+    var nx = e.target.closest('[data-nbhoodx]'); if (nx) { hoodDel(+nx.dataset.nbhoodx); flashSaved(); return route(window.scrollY); }
     var cc = e.target.closest('[data-cpcopy]'); if (cc) return (navigator.clipboard ? navigator.clipboard.writeText(cc.dataset.cpcopy) : Promise.reject()).then(function () { toast('ok', t('copied')); }, function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
     if (e.target.closest('[data-act=addProf]')) return addProfSheet(function (id) { addProf(id); route(); });
     var rp = e.target.closest('[data-rmprof]'); if (rp) { var ps2 = profsOf().filter(function (x) { return x !== rp.dataset.rmprof; }); setv('profs', ps2); if (ps2.indexOf(S.set.prof) < 0) setv('prof', ps2[0]); return route(); }
@@ -1131,6 +1176,35 @@
   // [M2.2-5] cupons
   function couponText(c) { return c.type === 'percent' ? '−' + String(c.value).replace('.', ',') + '%' : '−' + brl(c.value); }
   function couponValid(c) { return !(c.until && c.until < isoDay(Date.now())) && !(c.max && (c.used || 0) >= c.max) && !c.off; }
+  /** [M2.24-2] 쿠폰 공유 글: 이름·할인·코드 + 내 공개 페이지 링크(?src=orca-cupom&c=코드 — 받은 손님이 견적 요청 때 코드가 같이 감) */
+  function couponLink(c) { var bp = bizPub(); return bp && bp.published ? Api.pubLink(bp.slug) + '/?src=orca-cupom&c=' + encodeURIComponent(c.code) : ''; }
+  function couponMsg(c) {
+    var l = couponLink(c), b = biz().name || 'OrçaPix';
+    return t('cp_share2', { n: c.name || t('coupon'), b: b, v: couponText(c), c: c.code }) + (c.min ? '\n' + t('cp_min_s', { v: brl(c.min) }) : '') + (c.until ? '\n' + t('cp_until', { d: c.until.split('-').reverse().slice(0, 2).join('/') }) : '') + (l ? '\n' + t('cp_share_l') + '\n' + l : '');
+  }
+  function couponRow(c) {
+    var ok = couponValid(c);
+    return '<div class="cp-row' + (ok ? '' : ' off') + '"><div class="cp-main" data-cp="' + c.id + '"><div class="row-b"><b class="cp-code">' + esc(c.code) + '</b><b class="cp-v">' + esc(couponText(c)) + '</b></div>' + (c.name ? '<span>' + esc(c.name) + '</span>' : '') +
+      '<span class="mut sm">' + esc(couponState(c)) + (c.min ? ' · ' + esc(t('cp_min_s', { v: brl(c.min) })) : '') + '</span></div>' +
+      '<div class="row"><button type="button" class="pill gray" data-cptog="' + c.id + '">' + esc(c.off ? t('cp_on') : t('cp_off_b')) + '</button><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button>' +
+      (ok ? '<a class="pill teal" target="_blank" rel="noopener" data-cpwa="' + c.id + '" href="https://wa.me/?text=' + encodeURIComponent(couponMsg(c)) + '">' + ICON.wa + esc(t('cp_send')) + '</a>' : '') + '</div></div>';
+  }
+  /** [M2.24-2] 쿠폰 화면 — Mais·내 업체에서 들어옴 */
+  function vCoupons() {
+    var cps = S.set.coupons || [], bp = bizPub();
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('coupons')) + '</h1></header><main class="scroll pad-b cp-scr">' +
+      '<p class="mut">' + esc(t('cp_intro')) + '</p><button type="button" class="btn big-b" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button>' +
+      (cps.length ? '<section class="card">' + cps.map(couponRow).join('') + '</section>' : '<p class="mut sm center">' + esc(t('no_coupons')) + '</p>') +
+      (bp && bp.published ? '' : '<p class="mut sm">' + esc(t('cp_nopage')) + ' <a class="link" href="#/pagina">' + esc(t('bz_card_reg')) + '</a></p>') + '</main>';
+  }
+  app.addEventListener('click', function (e) {
+    if (!/^#\/cupons/.test(location.hash)) return;
+    var cp = e.target.closest('[data-cp]'); if (cp) return couponSheet((S.set.coupons || []).find(function (c) { return c.id === cp.dataset.cp; }));
+    if (e.target.closest('[data-act=newCoupon]')) return couponSheet(null);
+    var tg = e.target.closest('[data-cptog]'); if (tg) { var list = (S.set.coupons || []).map(function (c) { return c.id === tg.dataset.cptog ? Object.assign({}, c, { off: !c.off }) : c; }); return setv('coupons', list).then(function () { route(window.scrollY); toast('ok', t('t_bz_saved')); }); }
+    var cc = e.target.closest('[data-cpcopy]'); if (cc) return copyText(cc.dataset.cpcopy).then(function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
+    if (e.target.closest('[data-cpwa]')) gaEv('coupon_share', S.set.prof);
+  });
   function couponState(c) {
     if (c.off) return t('cp_off');
     if (c.until && c.until < isoDay(Date.now())) return t('cp_expired');
@@ -1138,9 +1212,10 @@
   }
   function newCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '', b = crypto.getRandomValues(new Uint8Array(4)); for (var i = 0; i < 4; i++) s += a[b[i] % a.length]; return 'ORCA' + s; }
   function couponSheet(c) {
-    var x = c ? copy(c) : { id: rid(8), code: newCode(), type: 'percent', value: 10, until: isoDay(Date.now() + 30 * 86400000), max: 0, used: 0 };
+    var x = c ? copy(c) : { id: rid(8), name: '', code: newCode(), type: 'percent', value: 10, until: isoDay(Date.now() + 30 * 86400000), max: 0, used: 0, min: 0 };
     function body() {
       return sheetHead(c ? t('coupon') : t('new_coupon')) +
+        '<label>' + esc(t('cp_name')) + '<input id="cn" maxlength="30" value="' + esc(x.name || '') + '" placeholder="' + esc(t('cp_name_ph')) + '" data-nofocus="1"></label>' +
         '<label>' + esc(t('cp_code')) + '<input id="cc" maxlength="20" value="' + esc(x.code) + '" autocapitalize="characters" data-nofocus="1"></label>' +
         '<div class="seg in-sheet">' + ['percent', 'amount'].map(function (k) { return '<button type="button" data-cpt="' + k + '" aria-pressed="' + (x.type === k) + '">' + (k === 'percent' ? '%' : 'R$') + '</button>'; }).join('') + '</div>' +
         (x.type === 'percent' ? '<div class="chips">' + [5, 10, 15, 20, 25].map(function (v) { return '<button type="button" class="chip-s' + (x.value === v ? ' on' : '') + '" data-cpv="' + v + '">' + v + '%</button>'; }).join('') + '</div>'
@@ -1148,16 +1223,18 @@
         '<span class="mut sm">' + esc(t('cp_valid')) + '</span><div class="chips">' + [[7, '7 ' + t('days')], [15, '15 ' + t('days')], [30, '30 ' + t('days')], [0, t('cp_no_limit')]].map(function (o) {
           var v = o[0] ? isoDay(Date.now() + o[0] * 86400000) : ''; return '<button type="button" class="chip-s' + (x.until === v ? ' on' : '') + '" data-cpu="' + v + '">' + esc(o[1]) + '</button>';
         }).join('') + '</div>' +
-        '<span class="mut sm">' + esc(t('cp_max')) + '</span><div class="chips">' + [1, 5, 10, 0].map(function (n) { return '<button type="button" class="chip-s' + (x.max === n ? ' on' : '') + '" data-cpm="' + n + '">' + esc(n ? String(n) : t('cp_unlimited')) + '</button>'; }).join('') + '</div>' +
+        '<span class="mut sm">' + esc(t('cp_max')) + '</span><div class="chips">' + [1, 5, 10, 0].map(function (n) { return '<button type="button" class="chip-s' + (x.max === n ? ' on' : '') + '" data-cpm="' + n + '">' + esc(n === 1 ? t('cp_once') : n ? String(n) : t('cp_unlimited')) + '</button>'; }).join('') + '</div>' +
+        '<label>' + esc(t('cp_min')) + '<input id="cmin" inputmode="numeric" value="' + (x.min ? money(x.min) : '') + '" placeholder="' + esc(t('cp_min_ph')) + '"></label>' +
         (c ? '<label class="check"><input type="checkbox" id="coff"' + (x.off ? ' checked' : '') + '> ' + esc(t('cp_disable')) + '</label>' : '') +
         sheetFoot(t('save'), c ? '<button type="button" class="pill gray" id="cdel">' + esc(t('remove')) + '</button>' : '');
     }
     function open() {
       sheet(body(), function (el) {
-        var cv = $('#cv', el), cents = cv ? Inp.moneyMask(cv) : null;
+        var cv = $('#cv', el), cents = cv ? Inp.moneyMask(cv) : null, minC = Inp.moneyMask($('#cmin', el));
         el.addEventListener('click', function (e) {
           var k;
           x.code = $('#cc', el).value.toUpperCase().replace(/[^A-Z0-9-]/g, '') || x.code;
+          x.name = $('#cn', el).value.trim(); x.min = minC() || 0;
           if (cents) x.value = cents();
           if ((k = e.target.closest('[data-cpt]'))) { x.type = k.dataset.cpt; x.value = x.type === 'percent' ? 10 : 0; return open(); }
           if ((k = e.target.closest('[data-cpv]'))) { x.value = +k.dataset.cpv; return open(); }
@@ -1180,12 +1257,16 @@
   function findCoupon(code) { code = String(code || '').toUpperCase().replace(/[^A-Z0-9-]/g, ''); return (S.set.coupons || []).find(function (c) { return c.code === code; }); }
   /** folha "Cupom" do orçamento: meus cupons ou o código que o cliente passou */
   function docCouponSheet() {
+    var base = (function () { var t0 = totals(Object.assign({}, E, { coupon: null })); return t0.subtotal - t0.discount; })();
     var list = (S.set.coupons || []).filter(couponValid);
     sheet(sheetHead(t('coupon')) +
       (list.length ? '<span class="mut sm">' + esc(t('my_coupons')) + '</span><div class="chips">' + list.map(function (c) { return '<button type="button" class="chip-s' + (E.coupon && E.coupon.code === c.code ? ' on' : '') + '" data-usecp="' + c.id + '">' + esc(c.code) + ' · ' + esc(couponText(c)) + '</button>'; }).join('') + '</div>' : '<p class="mut sm">' + esc(t('no_coupons')) + '</p>') +
       '<label>' + esc(t('cp_client_code')) + '<input id="ccode" maxlength="20" autocapitalize="characters" placeholder="EX.: ORCA7K2M" data-nofocus="1"></label><div class="hint" id="cch"></div>' +
       sheetFoot(t('apply'), E.coupon ? '<button type="button" class="pill gray" id="crm">' + esc(t('remove')) + '</button>' : ''), function (el) {
-      function use(c) { E.coupon = { code: c.code, type: c.type, value: c.value }; closeSheet(); vEdit(E.id); toast('ok', t('cp_applied', { c: c.code })); }
+      function use(c) {
+        if (c.min && base < c.min) { var hh = $('#cch', el); hh.className = 'hint bad'; hh.textContent = t('cp_min_no', { v: brl(c.min) }); return; } // [M2.24-2] 최소 금액
+        E.coupon = { code: c.code, type: c.type, value: c.value }; if (c.name) E.coupon.name = c.name; closeSheet(); vEdit(E.id); toast('ok', t('cp_applied', { c: c.code }));
+      }
       el.addEventListener('click', function (e) {
         var u = e.target.closest('[data-usecp]'); if (u) return use((S.set.coupons || []).find(function (c) { return c.id === u.dataset.usecp; }));
         if (e.target.id === 'crm') { E.coupon = null; closeSheet(); return vEdit(E.id); }
@@ -1621,12 +1702,13 @@
         { icon: ' ', label: L5('m_business'), sub: biz().name ? { pt: biz().name, es: biz().name, en: biz().name, ko: biz().name, zh: biz().name } : L5('m_business_sub'), onClick: function () { go('#/negocio'); } },
         { icon: ' ', label: L5('m_lang'), sub: { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }, onClick: langSheet },
         { icon: ' ', label: L5('m_apps'), sub: L5('m_apps_sub'), onClick: function () { DuriupKit.openApps(); } },
-        { icon: ' ', label: L5('m_guide'), sub: L5('m_guide_sub'), onClick: guideReset }
+        { icon: ' ', label: L5('m_guide'), sub: L5('m_guide_sub'), onClick: guideReset },
+        { icon: ' ', label: L5('coupons'), sub: L5('m_coupons_sub'), onClick: function () { go('#/cupons'); } } // [M2.24] 맨 끝(앞 줄 순서 그대로)
       ],
       version: VERSION, privacyUrl: 'privacidade/', toast: function (m) { toast(m); }
     });
     // [M2.14-1] o kit escreve o ícone como texto; aqui só trocamos o lugar do ícone das 3 linhas do OrçaPix por SVG (kit original igual)
-    ['_biz', '_lang', '_apps', '_guide'].forEach(function (k, i) { var ic = document.querySelector('#dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic) ic.innerHTML = svgIc(PROF_PATH[k], 24); });
+    ['_biz', '_lang', '_apps', '_guide', '_cp'].forEach(function (k, i) { var ic = document.querySelector('#dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic) ic.innerHTML = svgIc(PROF_PATH[k], 24); });
   }
 
   // ======================= M2.5 (1128) =======================
@@ -1815,7 +1897,7 @@
   // ======================= M2.7 (1129) =======================
   var APPROVED = ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'];
   // [M2.14-1] ícones de profissão em traço (24×24, traço 2, pontas redondas) — antes eram emoji (cada aparelho desenha diferente)
-  var PROF_PATH = { '_guide': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>', eletricista: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', encanador: '<path d="M3 8h9a4 4 0 0 1 4 4v2"/><path d="M3 5v6"/><path d="M8 8V5h3"/><path d="M16 18v.5M14 21v.5M18 21v.5"/>', pintor: '<rect x="3" y="3" width="14" height="6" rx="1.5"/><path d="M17 6h3v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/>', pedreiro: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>', ar_condicionado: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>', eletrodomesticos: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>', celular: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="m10 7 3 3-2 2 3 3"/>', jardinagem: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 15c0-3-2-5-6-5 0 4 2 5 6 5z"/>', limpeza: '<path d="M9 8h5l2 4v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-8z"/><path d="M10 8V5h4v3M14 5h3l2 2"/>', mudanca: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', cabeleireiro: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/>', manicure: '<rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V7h4v3M11 7V3h2v4"/>', cilios: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', bolos_doces: '<path d="M4 21h16v-8H4z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0"/><path d="M12 13V9M12 6v.5"/>', marmitas: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/>', fotografia: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', eventos: '<path d="M12 2a5 5 0 0 1 5 5c0 3.5-3 7-5 7s-5-3.5-5-7a5 5 0 0 1 5-5z"/><path d="m11 16 1-2 1 2zM12 16c0 2-2 3-1 6"/>', aulas: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>', design: '<path d="m12 19 7-7 3 3-7 7z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="m2 2 7.6 7.6"/><circle cx="11" cy="11" r="2"/>', criador: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M11 18.5h2"/>', '_': '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/>', '_biz': '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9M10 20v-5h4v5"/>', '_lang': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', '_apps': '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>' };
+  var PROF_PATH = { '_cp': '<path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z"/><path d="M9 15l6-6M9.5 9.5h.01M14.5 14.5h.01"/>', '_guide': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>', eletricista: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', encanador: '<path d="M3 8h9a4 4 0 0 1 4 4v2"/><path d="M3 5v6"/><path d="M8 8V5h3"/><path d="M16 18v.5M14 21v.5M18 21v.5"/>', pintor: '<rect x="3" y="3" width="14" height="6" rx="1.5"/><path d="M17 6h3v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/>', pedreiro: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>', ar_condicionado: '<path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>', eletrodomesticos: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>', celular: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="m10 7 3 3-2 2 3 3"/>', jardinagem: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 15c0-3-2-5-6-5 0 4 2 5 6 5z"/>', limpeza: '<path d="M9 8h5l2 4v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-8z"/><path d="M10 8V5h4v3M14 5h3l2 2"/>', mudanca: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', cabeleireiro: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/>', manicure: '<rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V7h4v3M11 7V3h2v4"/>', cilios: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', bolos_doces: '<path d="M4 21h16v-8H4z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0"/><path d="M12 13V9M12 6v.5"/>', marmitas: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/>', fotografia: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', eventos: '<path d="M12 2a5 5 0 0 1 5 5c0 3.5-3 7-5 7s-5-3.5-5-7a5 5 0 0 1 5-5z"/><path d="m11 16 1-2 1 2zM12 16c0 2-2 3-1 6"/>', aulas: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>', design: '<path d="m12 19 7-7 3 3-7 7z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="m2 2 7.6 7.6"/><circle cx="11" cy="11" r="2"/>', criador: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"/><path d="M11 18.5h2"/>', '_': '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/>', '_biz': '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9M10 20v-5h4v5"/>', '_lang': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', '_apps': '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>' };
   function svgIc(d, sz) { return '<svg class="pi-svg" width="' + (sz || 22) + '" height="' + (sz || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   function profIcon(id) { return svgIc(PROF_PATH[id] || PROF_PATH._); }
 
@@ -2449,6 +2531,7 @@
       '<button type="button" class="btn ghost big-b" data-dact="dup">' + esc(t('duplicate')) + '</button>' +
       '<button type="button" class="btn danger big-b" data-dact="del">' + esc(t('d_delete')) + '</button></section></details></main>';
     var dm = $('.dt-more'); if (dm) dm.addEventListener('toggle', function () { setv('dtMoreOpen', dm.open); });
+    if (wasNew) app.querySelectorAll('.ok-big').forEach(function (o) { var c = o.closest('.card'); if (c) c.classList.add('news'); }); // [M2.24-3] 손님이 보낸 것(서명 끝·입금 알림)으로 생긴 확인 줄도 이번 화면은 주황
   }
   var ICON_OK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
@@ -2741,6 +2824,7 @@
     var paint = function () {
       var raw = inp.value.trim(), q = hoodKey(raw);
       if (q.length < 2) { box.innerHTML = ''; return; }
+      if (!where().city && !list.length) { box.innerHTML = '<small class="hd-src hd-nocity">' + esc(t('hd_nocity')) + '</small><button type="button" class="hd-o hd-new" data-hdo="' + esc(raw) + '">' + esc(t('hd_add', { n: raw })) + '</button>'; return; } // [M2.24-1] 도시를 안 골랐으면 후보가 없음 → 이유를 알려 줌
       var have = where().hoods.map(hoodKey);
       var m = list.map(function (n) {
         var k = hoodKey(n); if (have.indexOf(k) >= 0) return null;
@@ -2780,6 +2864,20 @@
         }, function () { zh.textContent = t('hd_cep_no'); });
       });
     });
+  }
+  // [M2.24-1] 내 업체·처음 정보 창의 동네 칸 — 자료는 등록과 같은 kv pubDraft.hoods. 등록한 업체면 공개 페이지에도 바로 반영(hoodSync)
+  function hoodBlock(id, xattr) { return '<span class="mut sm hd-lbl">' + esc(t('hd_lbl')) + '</span>' + hoodField(id, pubDraft().hoods, xattr); }
+  function hoodAdd(v, b) {
+    var dd = pubDraft(); if (dd.hoods.length >= 6 || dd.hoods.map(hoodKey).indexOf(hoodKey(v)) >= 0) return;
+    dd.hoods.push(v); if (!dd.city && b && b.city) { dd.city = b.city; dd.uf = b.uf; }
+    setv('pubDraft', dd); hoodSync();
+  }
+  function hoodDel(i) { var dd = pubDraft(); dd.hoods.splice(i, 1); setv('pubDraft', dd); hoodSync(); }
+  function hoodCity(ct, uf) { var dd = pubDraft(); if (dd.city !== ct) { dd.city = ct; dd.uf = uf; setv('pubDraft', dd); } }
+  var hoodSyncT = null;
+  function hoodSync() {
+    var bp = bizPub(); if (!bp) return;
+    clearTimeout(hoodSyncT); hoodSyncT = setTimeout(function () { Api.bizSave(bp.id, bp.key, { data: pubData(pubDraft()) }).catch(function (e) { fail(e, hoodSync); }); }, 1200);
   }
   function founderText(fi) { return t('bz_fd_t2', { max: fi.max }) + (fi.left != null ? ' · ' + t('bz_fd_left', { left: fi.left }) : ''); }
   function founderNo(bp) {
@@ -2910,6 +3008,7 @@
     else if ((m = h.match(/^#\/ct\/(m|d)\/(\w+)/))) vCt(m[1], m[2]);
     else if (h === '#/pagina') vPub(); // [M2.18]
     else if (h.indexOf('#/negocio') === 0) vBiz();
+    else if (h.indexOf('#/cupons') === 0) vCoupons();
     else if (h === '#/clientes') vClients();
     else if (h === '#/mais') vMore();
     else vHome();
@@ -3247,5 +3346,5 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) { updOn = true; updPaint(); } });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'sync') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync(false); }); });
   }
-  window.__orcapix = { S: S, sync: sync, route: route, updCheck: updCheck, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); }, payload: function (d) { return payload(d); } }; // para testes
+  window.__orcapix = { S: S, sync: sync, route: route, updCheck: updCheck, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); }, payload: function (d) { return payload(d); }, bizSheet: function () { bizSheet(); } }; // para testes
 })();

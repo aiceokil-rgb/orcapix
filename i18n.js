@@ -1095,3 +1095,39 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+// [M2.24] 동네 칸 이름표 · 쿠폰 화면 · 다음 할 일 말풍선
+(function () {
+  var N = {
+    ko: { hd_lbl: '일하는 동네 (손님이 이 동네에서 찾을 때 보여요)', hd_nocity: '도시를 먼저 고르면 동네 후보가 나와요',
+      m_coupons_sub: '할인 쿠폰 만들기·보내기', cp_n: '쓸 수 있는 쿠폰 {n}개', cp_intro: '손님에게 줄 할인 쿠폰을 만들고 WhatsApp 으로 보내세요. 견적서·영수증의 할인에서 고르면 손님 화면에도 "쿠폰 코드"가 보여요.',
+      cp_name: '쿠폰 이름', cp_name_ph: '예: 여름 할인', cp_once: '1회', cp_min: '최소 금액 (선택)', cp_min_ph: '없음', cp_min_s: '{v} 이상일 때', cp_min_no: '이 쿠폰은 {v} 이상일 때만 써요',
+      cp_send: 'WhatsApp 으로 보내기', cp_on: '켜기', cp_off_b: '끄기', cp_pick: '쿠폰 고르기', cp_nopage: '내 페이지를 등록하면 쿠폰 메시지에 내 페이지 링크가 같이 가요.',
+      cp_share2: '{b}의 {n}: {v} 할인! 다음 견적을 받을 때 코드 {c} 를 알려 주세요.', cp_share_l: '견적 요청은 여기서:',
+      nh_send: '다 넣었으면 {c} 님에게 보내세요 ↓', nh_qk: '주문을 다 넣었으면 Pix로 청구하세요 ↓' },
+    pt: { hd_lbl: 'Bairros onde você trabalha (aparece quando alguém procurar neles)', hd_nocity: 'Escolha a cidade primeiro para ver os bairros',
+      m_coupons_sub: 'Criar e enviar cupons de desconto', cp_n: '{n} cupom(ns) ativo(s)', cp_intro: 'Crie cupons de desconto e mande pelo WhatsApp. Escolha o cupom no desconto do orçamento ou recibo e o cliente vê "Cupom CÓDIGO" na página dele.',
+      cp_name: 'Nome do cupom', cp_name_ph: 'Ex.: Promoção de verão', cp_once: '1 vez', cp_min: 'Valor mínimo (opcional)', cp_min_ph: 'Sem mínimo', cp_min_s: 'a partir de {v}', cp_min_no: 'Este cupom vale só a partir de {v}',
+      cp_send: 'Enviar no WhatsApp', cp_on: 'Ativar', cp_off_b: 'Desativar', cp_pick: 'Escolher cupom', cp_nopage: 'Com a sua página cadastrada, o link dela vai junto na mensagem do cupom.',
+      cp_share2: '{n} de {b}: {v} de desconto! No próximo orçamento, informe o código {c}.', cp_share_l: 'Peça seu orçamento aqui:',
+      nh_send: 'Terminou? Envie para {c} ↓', nh_qk: 'Colocou tudo? Cobre por Pix ↓' },
+    en: { hd_lbl: 'Neighborhoods you serve (shown when someone searches them)', hd_nocity: 'Pick the city first to see neighborhoods',
+      m_coupons_sub: 'Create and send discount coupons', cp_n: '{n} active coupon(s)', cp_intro: 'Create discount coupons and send them on WhatsApp. Pick a coupon in the discount of a quote or receipt and the client sees "Coupon CODE" on their page.',
+      cp_name: 'Coupon name', cp_name_ph: 'E.g. Summer deal', cp_once: 'Once', cp_min: 'Minimum amount (optional)', cp_min_ph: 'No minimum', cp_min_s: 'from {v}', cp_min_no: 'This coupon only works from {v}',
+      cp_send: 'Send on WhatsApp', cp_on: 'Turn on', cp_off_b: 'Turn off', cp_pick: 'Pick a coupon', cp_nopage: 'Once your page is registered, its link goes along with the coupon message.',
+      cp_share2: '{n} from {b}: {v} off! On your next quote, tell us the code {c}.', cp_share_l: 'Ask for a quote here:',
+      nh_send: 'All set? Send it to {c} ↓', nh_qk: 'Everything in? Charge by Pix ↓' },
+    es: { hd_lbl: 'Barrios donde trabajas (aparece cuando alguien busque en ellos)', hd_nocity: 'Elige la ciudad primero para ver los barrios',
+      m_coupons_sub: 'Crear y enviar cupones de descuento', cp_n: '{n} cupón(es) activo(s)', cp_intro: 'Crea cupones de descuento y envíalos por WhatsApp. Elige el cupón en el descuento del presupuesto o recibo y el cliente ve "Cupón CÓDIGO" en su página.',
+      cp_name: 'Nombre del cupón', cp_name_ph: 'Ej.: Oferta de verano', cp_once: '1 vez', cp_min: 'Monto mínimo (opcional)', cp_min_ph: 'Sin mínimo', cp_min_s: 'desde {v}', cp_min_no: 'Este cupón vale solo desde {v}',
+      cp_send: 'Enviar por WhatsApp', cp_on: 'Activar', cp_off_b: 'Desactivar', cp_pick: 'Elegir cupón', cp_nopage: 'Con tu página registrada, su enlace va junto con el mensaje del cupón.',
+      cp_share2: '{n} de {b}: ¡{v} de descuento! En tu próximo presupuesto, dinos el código {c}.', cp_share_l: 'Pide tu presupuesto aquí:',
+      nh_send: '¿Listo? Envíalo a {c} ↓', nh_qk: '¿Pusiste todo? Cobra por Pix ↓' },
+    zh: { hd_lbl: '服务的街区（有人搜索这些街区时会显示）', hd_nocity: '先选城市，才会出现街区候选',
+      m_coupons_sub: '创建并发送优惠券', cp_n: '可用优惠券 {n} 张', cp_intro: '创建优惠券并通过 WhatsApp 发送。在报价或收据的折扣里选择优惠券，客户页面也会显示“优惠券 代码”。',
+      cp_name: '优惠券名称', cp_name_ph: '例：夏季优惠', cp_once: '1 次', cp_min: '最低金额（可选）', cp_min_ph: '无', cp_min_s: '满 {v} 可用', cp_min_no: '这张优惠券满 {v} 才能用',
+      cp_send: '用 WhatsApp 发送', cp_on: '启用', cp_off_b: '停用', cp_pick: '选择优惠券', cp_nopage: '登记了我的页面后，优惠券消息会附上页面链接。',
+      cp_share2: '{b}的{n}：优惠 {v}！下次要报价时请告诉我们代码 {c}。', cp_share_l: '在这里要报价：',
+      nh_send: '都填好了？发给{c} ↓', nh_qk: '都填好了？用 Pix 收款 ↓' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

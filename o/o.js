@@ -43,21 +43,32 @@
   function D() { return window.DocT ? DocT(L, st && st.doc && st.doc.profId) : (DOC_T[L] || DOC_T.pt); } // [M2.12] criador → Marca/Entrega
   function P(k, v) { var s = D().page[k]; if (s == null) s = DOC_T.pt.page[k]; return PdfDoc.fill(s, v); }
   function dshort(ms) { return new Date(ms).toLocaleDateString(D().loc, { day: '2-digit', month: '2-digit' }); }
-  var IC = { ok: ['#12B886', 'M6.5 12.5l3.6 3.6 7.4-7.6'], err: ['#E03131', 'M12 6.5v7M12 17.2v.3'], warn: ['#F08C00', 'M12 6.5v7M12 17.2v.3'], info: ['#1C7ED6', 'M12 11v6M12 7.3v.3'] };
+  var IC = { ok: ['#12B886', 'M6.5 12.5l3.6 3.6 7.4-7.6'], err: ['#E03131', 'M12 6.5v7M12 17.2v.3'], warn: ['#F08C00', 'M12 6.5v7M12 17.2v.3'], info: ['#1C7ED6', 'M12 11v6M12 7.3v.3'], news: ['#fff', 'M8 10a4 4 0 0 1 8 0c0 4 2 5 2 5H6s2-1 2-5M10.5 18a1.6 1.6 0 0 0 3 0'] }; // [M2.24-6] news = 주황 큰 알림창
   /** [M2.8-4] toast('ok'|'err'|'warn'|'info', texto, { retry }) — 3 s (erro 6 s), não empilha */
   function toast(kind, m, opt) {
     if (!IC[kind] || m === undefined) { opt = m; m = kind; kind = 'info'; }
     opt = opt || {};
     var e = document.getElementById('toast'), ic = IC[kind]; clearTimeout(toast.h);
     if (!(e.classList.contains('on') && e.dataset.m === m)) {
-      e.dataset.m = m; e.className = 't-' + kind + (opt.retry ? ' act' : ''); e.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+      e.dataset.m = m; e.className = 't-' + kind + (opt.retry || opt.go ? ' act' : ''); e.setAttribute('role', kind === 'err' ? 'alert' : 'status');
       e.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="' + ic[0] + '"/><path d="' + ic[1] + '" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>' + (opt.retry ? '<button type="button">' + esc(P('retry')) + '</button>' : '');
       e.querySelector('span').textContent = m;
-      e.onclick = function (ev) { if (opt.retry && ev.target.closest('button')) { e.classList.remove('on'); opt.retry(); } };
+      if (kind === 'news') { var sv = e.querySelector('svg'); sv.setAttribute('width', 24); sv.setAttribute('height', 24); sv.querySelector('path').setAttribute('stroke', '#C2410C'); sv.querySelector('path').setAttribute('stroke-width', '2'); }
+      toastSwipe(e);
+      e.onclick = function (ev) { if (e.dataset.swiped) return; if (opt.retry && ev.target.closest('button')) { e.classList.remove('on'); opt.retry(); } else if (opt.go) { e.classList.remove('on'); opt.go(); } };
       void e.offsetWidth; e.classList.add('on');
     }
     toast.last = { kind: kind, m: m }; (toast.log = toast.log || []).push(toast.last); window.__otoast = toast.log;
-    toast.h = setTimeout(function () { e.classList.remove('on'); }, kind === 'err' ? 6000 : 3000);
+    toast.h = setTimeout(function () { e.classList.remove('on'); }, kind === 'news' ? 7000 : kind === 'err' ? 6000 : 3000);
+  }
+  /** [M2.24-6] 알림창을 옆이나 아래로 밀면 닫힘(앱과 같음) */
+  function toastSwipe(e) {
+    if (e.dataset.sw) return; e.dataset.sw = 1;
+    var x0 = null, y0 = 0, dx = 0, dy = 0;
+    e.addEventListener('pointerdown', function (ev) { x0 = ev.clientX; y0 = ev.clientY; dx = dy = 0; e.style.transition = 'none'; });
+    e.addEventListener('pointermove', function (ev) { if (x0 == null) return; dx = ev.clientX - x0; dy = Math.max(0, ev.clientY - y0); e.style.transform = 'translate(calc(-50% + ' + dx + 'px),' + dy + 'px)'; e.style.opacity = String(Math.max(.2, 1 - (Math.abs(dx) + dy) / 220)); });
+    var end = function () { if (x0 == null) return; x0 = null; e.style.transition = ''; e.style.transform = ''; e.style.opacity = ''; if (Math.abs(dx) > 70 || dy > 40) { e.dataset.swiped = 1; e.classList.remove('on'); setTimeout(function () { delete e.dataset.swiped; }, 50); } };
+    e.addEventListener('pointerup', end); e.addEventListener('pointercancel', end);
   }
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   function name(l) { return PdfDoc.lineName(l, L); }
@@ -125,15 +136,25 @@
     var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
     var w = document.getElementById('want'); if (w) Inp.moneyMask(w);
     mountPdf();
-    newsMark(); pushKeep();
+    newsMark(); pushKeep(); adBand();
+  }
+  // ---- [M2.24-5] 맨 아래 고정 띠(업체 앱 아래 띠와 같은 모양): OrçaPix 소개 → 홈. 닫으면 이번 화면만(다시 열면 또). 바깥 광고 없음 ----
+  var adGone = false;
+  function adBand() {
+    if (adGone) return;
+    var old = document.getElementById('oad'); if (old) old.remove(); // 언어를 바꾸면 글도 다시(처음 그린 언어로 남았음)
+    var a = document.createElement('div'); a.id = 'oad'; a.className = 'o-ad';
+    a.innerHTML = '<a class="ad" href="../?src=orca-cliente" target="_blank" rel="noopener"><img src="../icons/icon-192.png" alt=""><span class="ad-t"><b>' + esc(P('adT')) + '</b><span>' + esc(P('adS')) + '</span></span><span class="o-ad-go">' + esc(P('adGo')) + ' ›</span></a><button type="button" class="o-ad-x" aria-label="' + esc(P('updX')) + '">×</button>';
+    a.querySelector('.o-ad-x').onclick = function () { adGone = true; a.remove(); document.body.classList.remove('has-oad'); };
+    a.querySelector('a').onclick = function () { try { if (window.gtag) gtag('event', 'client_ad_click', { prof: (st && st.doc && st.doc.profId) || '' }); } catch (e) { /* sem GA */ } };
+    document.body.appendChild(a); document.body.classList.add('has-oad');
   }
   // ---- [M2.16-3] "Novidade": o que o profissional mandou desde a última vez que você abriu fica em outra cor, piscando ----
   var newsT = null;
   function newsMark() {
     if (!st || !window.OPush) return;
-    var now = OPush.sig(st), prev = ls('orcapix.seenSig.' + T), k = prev && OPush.what(prev, now);
-    if (!prev) return ls('orcapix.seenSig.' + T, now);
-    if (!k) return;
+    var now = OPush.sig(st), prev = ls('orcapix.seenSig.' + T), k = prev ? OPush.what(prev, now) : firstNews(now);
+    if (!k) { if (!prev) ls('orcapix.seenSig.' + T, now); return; }
     // [M2.17] antes: um selinho "← Novidade" piscando de lado (parecia botão e não fazia nada). Agora a novidade é o topo do próprio
     // cartão "O que fazer agora": título + o que mudou + seta para baixo; tocar leva ao botão do que fazer.
     var okb = document.querySelector('.ok-big'), c = (k === 'cnPaid' && okb && okb.closest('.card')) || document.querySelector('.cp-now') || (okb && okb.closest('.card')) || document.querySelector('main .card'), // [M2.23-1] 영수증·입금 확인이 새로 왔으면 그 상자를 주황으로
@@ -145,6 +166,16 @@
     }
     var seen = function () { ls('orcapix.seenSig.' + T, OPush.sig(st)); var b = document.querySelector('.news-b'); if (b) b.classList.add('still'); document.removeEventListener('pointerdown', seen, true); };
     clearTimeout(newsT); newsT = setTimeout(seen, 8000); document.addEventListener('pointerdown', seen, true);
+  }
+  /** [M2.24-3] 처음 여는 링크: 전에는 처음 연 화면은 늘 "본 것"으로 쳐서, 영수증·입금 확인 링크를 처음 열면 초록으로만 보였음.
+   * 업체가 보낸 소식(영수증·입금 확인·업체 서명·계약 변경·새 판)이 이미 있으면 처음 열 때도 주황 */
+  function firstNews(n) {
+    if (st.doc.kind === 'rec' || n.paid !== 'null') return 'cnPaid';
+    if (n.own) return 'cnSign';
+    if (n.cv > 1) return 'cnCt';
+    if (n.v > 1) return 'cnVer';
+    if (n.nc) return 'cnNoCt';
+    return null;
   }
   // ---- [M2.16-4a] avisos no celular do cliente (opcional). O pedido de permissão só aparece depois do botão ----
   function acted() { return !!(st && (st.lastReply || st.schedAns || (st.signs && st.signs.client) || st.lastPago)); }
@@ -623,7 +654,7 @@
     else if (j.schedule && JSON.stringify(j.schedule) !== JSON.stringify(o.schedule)) m = P('newsDate', { b: b });
     if (!m) return;
     if (document.hidden) { unseen++; document.title = '(' + unseen + ') ' + baseTitle; }
-    toast('info', m);
+    toast('news', m, { go: function () { var c = document.querySelector('.news-h') || document.querySelector('.cp-now') || document.querySelector('main .card'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }); // [M2.24-6] 주황 큰 알림창 7초
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && unseen) setTimeout(function () { unseen = 0; document.title = baseTitle; }, 4000); });
   (function tick() { setTimeout(function () { poll(); tick(); }, waiting() ? 12000 : 30000); })();

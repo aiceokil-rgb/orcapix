@@ -793,3 +793,14 @@ zh: {
   };
   Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
 })();
+// [M2.24] 손님 페이지 아래 띠 · 공개 페이지 쿠폰
+(function () {
+  var P = {
+    ko: { adT: '이 견적은 OrçaPix 로 만들었어요', adS: '견적·영수증·Pix — 무료로 써 보세요', adGo: '무료로 써 보기', pfCp: ' 쿠폰 코드가 견적 요청 메시지에 같이 가요' },
+    pt: { adT: 'Este orçamento foi feito no OrçaPix', adS: 'Orçamento, recibo e Pix — grátis', adGo: 'Usar grátis', pfCp: ' O código do cupom vai junto no pedido de orçamento' },
+    en: { adT: 'This quote was made with OrçaPix', adS: 'Quotes, receipts and Pix — free', adGo: 'Try it free', pfCp: ' The coupon code goes along with your quote request' },
+    es: { adT: 'Este presupuesto se hizo con OrçaPix', adS: 'Presupuesto, recibo y Pix — gratis', adGo: 'Probar gratis', pfCp: ' El código del cupón va junto con tu pedido de presupuesto' },
+    zh: { adT: '这份报价是用 OrçaPix 做的', adS: '报价·收据·Pix — 免费使用', adGo: '免费试用', pfCp: ' 优惠券代码会附在报价请求消息里' }
+  };
+  Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
+})();
