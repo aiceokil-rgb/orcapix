@@ -1047,3 +1047,25 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+
+/* M2.22 (1205) — cadastro: só diz "preenchido" no que foi mesmo preenchido; vagas de fundador sem número até 200; nº do fundador. */
+(function () {
+  var N = {
+    ko: { rg_new: '4가지만 넣으면 끝나요 (1분)', rg_tip2: '다 하면 손님이 나를 찾을 수 있는 내 업체 페이지가 생겨요.', rg_filled: '채워 뒀어요 — 맞는지 보세요',
+      bz_fd_t2: '창립 업체 혜택 — 처음 {max}곳만', bz_fd_left: '남은 자리 {left}곳', bz_fd_no: '{n}번째 창립 업체예요', bz_need_wa2: 'WhatsApp 번호를 넣어 주세요',
+      bz_inv_t0: '손님이 내 업체를 찾을 수 있게 할까요?', bz_me: '내 업체' },
+    pt: { rg_new: 'São só 4 coisas (1 minuto)', rg_tip2: 'No fim você ganha a página do seu negócio, onde os clientes acham você.', rg_filled: 'Já preenchido — confira se está certo',
+      bz_fd_t2: 'Vantagem de fundador — só os primeiros {max}', bz_fd_left: 'Restam {left} vagas', bz_fd_no: 'Você é o fundador nº {n}', bz_need_wa2: 'Coloque o seu número de WhatsApp',
+      bz_inv_t0: 'Quer que clientes encontrem o seu negócio?', bz_me: 'o seu negócio' },
+    en: { rg_new: 'Just 4 things (1 minute)', rg_tip2: 'At the end you get your business page, where clients find you.', rg_filled: 'Filled in — check it is right',
+      bz_fd_t2: 'Founder perk — first {max} only', bz_fd_left: '{left} spots left', bz_fd_no: 'You are founder no. {n}', bz_need_wa2: 'Add your WhatsApp number',
+      bz_inv_t0: 'Let clients find your business?', bz_me: 'your business' },
+    es: { rg_new: 'Solo 4 cosas (1 minuto)', rg_tip2: 'Al final tienes la página de tu negocio, donde los clientes te encuentran.', rg_filled: 'Ya completado — revisa que esté bien',
+      bz_fd_t2: 'Ventaja de fundador — solo los primeros {max}', bz_fd_left: 'Quedan {left} lugares', bz_fd_no: 'Eres el fundador n.º {n}', bz_need_wa2: 'Pon tu número de WhatsApp',
+      bz_inv_t0: '¿Quieres que los clientes encuentren tu negocio?', bz_me: 'tu negocio' },
+    zh: { rg_new: '只要填 4 项（1 分钟）', rg_tip2: '完成后你会有自己的店铺页面，客户可以找到你。', rg_filled: '已帮你填好 — 请看看对不对',
+      bz_fd_t2: '创始商家福利 — 仅限前 {max} 家', bz_fd_left: '还剩 {left} 个名额', bz_fd_no: '你是第 {n} 位创始商家', bz_need_wa2: '请填写 WhatsApp 号码',
+      bz_inv_t0: '要让客户找到你的店吗？', bz_me: '你的店' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

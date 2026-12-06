@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.3';
+  var VERSION = '1.2.4';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -1064,7 +1064,7 @@
   // ao escolher a foto do logo o Android pode recarregar a aba, e o que estava digitado na folha se perdia.
   function setBiz(patch) {
     var nb = Object.assign({}, biz(), patch);
-    return setv('biz', nb).then(function () { flashSaved(); afterBiz(); if (curHash().indexOf('#/registro') === 0) return; /* [M2.21] 등록 단계에선 '저장됨' 알림이 다음 버튼을 가림 → 안 띄움 */ toast('ok', t('logo' in patch ? (patch.logo ? 't_logo' : 't_logo_off') : 'saved')); });
+    return setv('biz', nb).then(function () { flashSaved(); afterBiz(); if (/^#\/(registro|pagina)/.test(curHash())) return; /* [M2.21·M2.22 #/pagina 도] 등록 단계에선 '저장됨' 알림이 다음 버튼을 가림 → 안 띄움 */ toast('ok', t('logo' in patch ? (patch.logo ? 't_logo' : 't_logo_off') : 'saved')); });
   }
   function flashSaved() { var e = $('#savedTag'); if (e) { e.classList.add('on'); clearTimeout(flashSaved.h); flashSaved.h = setTimeout(function () { e.classList.remove('on'); }, 1400); } }
   function profsOf() { var p = S.set.profs && S.set.profs.length ? S.set.profs : (S.set.prof ? [S.set.prof] : []); return p.filter(profOf); }
@@ -2546,11 +2546,11 @@
     if (bizPub() || S.set.bizAsked) return;
     setv('bizAsked', kind);
     var b = biz(), p = profOf(S.set.prof), pn = p ? nm(p) : '';
-    var cri = S.set.prof === 'criador';
+    var cri = S.set.prof === 'criador', bn = b.name || t('bz_me');
     var li = function (ic, txt) { return '<li><span class="bzi">' + ic + '</span><span>' + txt + '</span></li>'; };
     setTimeout(function () {
-      sheet('<div class="bz-inv"><span class="bz-k">' + esc(t(kind === 'paid' ? 'bz_inv_k_paid' : 'bz_inv_k_sent')) + '</span><h2>' + esc(cri ? (I18N_CRI[lang] || I18N_CRI.pt).bz_inv_t.replace('{b}', b.name || '') : t('bz_inv_t', { b: b.name || '' })) + '</h2><ul class="bz-ul">' +
-        li(svgIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', 20), esc(cri ? t('bz_inv_1_cri', { b: b.name || '' }) : t('bz_inv_1', { p: pn, b: b.name || '' }))) +
+      sheet('<div class="bz-inv"><span class="bz-k">' + esc(t(kind === 'paid' ? 'bz_inv_k_paid' : 'bz_inv_k_sent')) + '</span><h2>' + esc(!b.name ? t('bz_inv_t0') : cri ? (I18N_CRI[lang] || I18N_CRI.pt).bz_inv_t.replace('{b}', b.name) : t('bz_inv_t', { b: b.name })) + '</h2><ul class="bz-ul">' + // [M2.22] 상호가 없으면 이름 없는 글(", 손님이…" 로 시작하지 않게)
+        li(svgIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', 20), esc(cri ? t('bz_inv_1_cri', { b: bn }) : t('bz_inv_1', { p: pn, b: bn }))) +
         li(svgIc('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 20), esc(t('bz_inv_2'))) +
         li(svgIc('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', 20), esc(t('bz_inv_3'))) + '</ul><p class="mut sm">' + esc(t('bz_inv_note')) + '</p>' +
         '<button type="button" class="btn big-b" id="bzGo">' + esc(t('bz_inv_go')) + '</button><button type="button" class="link" id="bzLater">' + esc(t('bz_inv_later')) + '</button></div>', function (el) {
@@ -2564,20 +2564,23 @@
   /** tela "Cadastrar meu negócio" (#/pagina) — tudo já preenchido; o profissional só confere. Cada mudança fica salva (kv pubDraft). */
   var founderCache = null;
   function vPub() {
-    var b = biz(), bp = bizPub(), d = pubDraft(), fi = founderCache;
+    var b = biz(), bp = bizPub(), d = pubDraft(), fi = founderCache, pre = bp ? {} : regPre();
     if (!bp) regStart(regFrom || 'biz'); // [M2.21] {from}
     if (!fi) Api.founder().then(function (x) { founderCache = x; if (curHash() === '#/pagina') vPub(); }).catch(function () {});
     var chip = function (x) { var p = profOf(x); return '<button type="button" class="chip-s' + (d.profs.indexOf(x) >= 0 ? ' on' : '') + '" data-pubprof="' + x + '">' + esc(p ? nm(p) : x) + '</button>'; };
     var h = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b pub-reg">' +
-      '<p class="mut">' + esc(t('bz_reg_sub')) + '</p>' +
-      '<section class="card"><div class="row" style="align-items:center;gap:12px"><span class="p-logo lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || '—') + '</b><span class="mut sm" style="display:block">' + esc(t('bz_reg_logo')) + '</span></div></div>' +
-      '<span class="mut sm">' + esc(t('bz_reg_profs')) + '</span><div class="chips">' + profsOf().map(chip).join('') + '</div></section>' +
+      (bp ? '' : regAnyPre(pre) ? '' : '<p class="rg-new">' + esc(t('rg_new')) + '</p>') + // [M2.22] "확인만 하세요" 는 실제로 채운 칸에만(칸마다 filledHint)
+      '<section class="card"><div class="row" style="align-items:center;gap:12px"><span class="p-logo lg" id="pubLg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span>' +
+      (pre.logo || pre.name ? '<span class="mut sm">' + esc(t('bz_reg_logo')) + '</span>' : '<span class="mut sm">' + esc(t('rg_logo_auto')) + '</span>') + '</div>' +
+      '<label>' + esc(t('biz_name')) + '<input id="pubName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' + filledHint(pre.name && b.name) +
+      '<span class="mut sm">' + esc(t('bz_reg_profs')) + '</span><div class="chips">' + profsOf().map(chip).join('') + '</div>' + filledHint(pre.profs) + '</section>' +
+      '<section class="card"><label>' + esc(t('biz_wa')) + '<input id="pubWa" inputmode="tel" autocomplete="tel-national" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="pubWh"></div>' + filledHint(pre.wa && b.wa) + '<span class="mut sm">' + esc(t('rg_q4_b')) + '</span></section>' +
       '<section class="card"><span class="mut sm">' + esc(t('bz_reg_area')) + '</span>' +
-      '<div class="pick-row" id="pubCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' +
+      '<div class="pick-row" id="pubCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' + filledHint(pre.city && d.city) +
       '<div class="chips">' + d.hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-hoodx="' + i + '">' + esc(x) + ' ×</button>'; }).join('') + (d.hoods.length < 6 ? '<label class="chip-s other">' + esc(t('bz_reg_hood_add')) + '<input id="hoodIn" maxlength="40" placeholder="' + esc(t('bz_reg_hood_ph')) + '"></label>' : '') + '</div>' +
       '<label class="full">' + esc(t('bz_reg_bio')) + '<input id="pubBio" maxlength="140" value="' + esc(d.bio) + '" placeholder="' + esc(t('bz_reg_bio_ph')) + '"></label></section>' +
-      (bp && bp.founder ? '<section class="card fd on"><b>' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</b></section>'
-        : fi ? (fi.open ? '<section class="card fd"><b>' + esc(t('bz_fd_t', { max: fi.max, left: fi.left })) + '</b><span class="mut sm">' + esc(t('bz_fd_b', { d: fi.discount })) + '</span></section>' : '<p class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>') : '') +
+      (bp && bp.founder ? '<section class="card fd on">' + founderNo(bp) + '<b>' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</b></section>'
+        : fi ? (fi.open ? '<section class="card fd"><b>' + esc(founderText(fi)) + '</b><span class="mut sm">' + esc(t('bz_fd_b', { d: fi.discount })) + '</span></section>' : '<p class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>') : '') +
       '<section class="card pub-yn"><b>' + esc(t('bz_pub_y')) + '</b><span class="mut sm">' + esc(t('bz_pub_y_b')) + '</span><b>' + esc(t('bz_pub_n')) + '</b><span class="mut sm">' + esc(t('bz_pub_n_b')) + '</span></section>' +
       '<button type="button" class="btn big-b" data-act="pubSave">' + esc(bp ? t('bz_save') : t('bz_reg_go')) + '</button>' +
       '<button type="button" class="btn ghost wa big-b" data-act="pubInvite">' + ICON.wa + esc(t('bz_invite')) + '</button>' +
@@ -2585,6 +2588,11 @@
     app.innerHTML = h;
     var save = function (patch) { setv('pubDraft', Object.assign(pubDraft(), patch)); };
     $('#pubBio').addEventListener('input', function () { save({ bio: this.value }); });
+    // [M2.22] 상호·WhatsApp 칸(옛 화면엔 칸이 없어 "먼저 내 업체에 WhatsApp 을 넣으세요"만 나왔음). 내 업체와 같은 자료(setBiz)
+    var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 400); }; };
+    $('.pub-reg').addEventListener('input', function () { this.querySelectorAll('.err').forEach(function (x) { x.remove(); }); });
+    $('#pubName').addEventListener('input', deb(function () { var v = $('#pubName').value.trim(); if (v.length >= 2) setBiz({ name: v }); var lg = $('#pubLg'); if (lg && !biz().logo) lg.textContent = initials(v || '?'); }));
+    var pw = $('#pubWa'); Inp.phoneMask(pw, function (v) { phoneHint($('#pubWh'), v); }); pw.addEventListener('input', deb(function () { var e = Inp.phoneE164(pw.value); if (e) setBiz({ wa: e }); }));
     var hi = $('#hoodIn'); if (hi) hi.addEventListener('change', function () { var v = hi.value.trim(); if (!v) return; var dd = pubDraft(); if (dd.hoods.indexOf(v) < 0) dd.hoods.push(v); save({ hoods: dd.hoods }); vPub(); });
     $('.pub-reg').addEventListener('click', function (e) {
       var c = e.target.closest('#pubCity'); if (c) return citySheet(d.uf || b.uf || Inp.ufOfPhone(b.wa) || 'SP', d.city, function (ct, uf) { save({ city: ct, uf: uf }); closeSheet(); vPub(); });
@@ -2594,13 +2602,17 @@
   }
   function pubSave(btn) {
     var b = biz(), d = pubDraft(), bp = bizPub();
-    if (!b.wa) return fieldErr(btn, t('bz_need_wa'));
+    var ni = $('#pubName'), nv = ni ? ni.value.trim() : b.name || '';
+    if (nv.length < 2) return fieldErr(ni || btn, t('rg_need_name'));
+    var wi = $('#pubWa'), wv = wi ? Inp.phoneE164(wi.value) : b.wa;
+    if (!wv) return fieldErr(wi || btn, t('bz_need_wa2'));
     if (!d.city) return fieldErr($('#pubCity'), t('bz_need_city'));
     btn.disabled = true;
+    if (nv !== b.name || wv !== b.wa) { setBiz({ name: nv, wa: wv }); b = biz(); }
     var data = pubData(d);
     (bp ? Api.bizSave(bp.id, bp.key, { data: data }) : Api.bizCreate(data, S.set.refBy)).then(function (r) {
       var nb = bp ? Object.assign({}, bp, { slug: r.slug, published: r.published, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: r.slugChanged, invites: r.invites })
-        : { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 };
+        : { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderNo: r.founderNo, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 };
       if (!bp) gaEv('register_finish', S.set.prof, { from: regFrom || 'biz' });
       return setv('bizPub', nb).then(function () {
         toast('ok', t(bp ? 't_bz_saved' : 't_bz_reg'));
@@ -2615,7 +2627,7 @@
     if (!bp) return '<section class="card pub-card"><h2>' + esc(t('bz_card_t')) + '</h2><p class="mut sm">' + esc(t('bz_card_none')) + '</p><a class="btn big-b" href="#/pagina">' + esc(t('bz_card_reg')) + '</a></section>';
     var url = Api.pubLink(bp.slug);
     return '<section class="card pub-card"><div class="row-b"><h2>' + esc(t('bz_card_t')) + '</h2>' + (bp.published ? '' : '<span class="tag">' + esc(t('bz_off_note')) + '</span>') + '</div>' +
-      (bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
+      founderNo(bp) + (bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
       '<span class="mut sm">' + esc(t('bz_addr')) + '</span><div class="pub-url"><b>' + esc(url.replace('https://', '')) + '</b></div>' +
       '<div class="row"><button type="button" class="btn grow" data-act="pubCopy">' + esc(t('bz_copy')) + '</button><a class="btn ghost grow" href="' + esc(url) + '/" target="_blank" rel="noopener">' + esc(t('bz_view')) + '</a></div>' +
       '<details class="pub-insta"><summary>' + esc(t('bz_insta')) + '</summary><ol class="ig-steps"><li><span class="ig-ph">' + svgIc('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/>', 22) + '</span>' + esc(t('bz_insta_1')) + '</li><li><span class="ig-ph">' + svgIc('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 22) + '</span>' + esc(t('bz_insta_2')) + '</li><li><span class="ig-ph">' + svgIc('<path d="M5 12l5 5 9-10"/>', 22) + '</span>' + esc(t('bz_insta_3')) + '</li></ol></details>' +
@@ -2675,22 +2687,37 @@
   function regBar(n) {
     return '<ol class="rg-bar">' + REG_STEPS.map(function (k, i) { var c = i + 1 < n ? 'done' : i + 1 === n ? 'now' : ''; return '<li class="' + c + '"><span>' + (i + 1 < n ? '✓' : i + 1) + '</span>' + esc(t(k)) + '</li>'; }).join('') + '</ol>';
   }
+  /** [M2.22] 등록을 처음 열 때 내 업체에 이미 있던 것(이것만 "채워 뒀어요"). 등록 중에 넣은 것은 채운 게 아님 → 처음 한 번 kv regPre 로 고정 */
+  function regPre() {
+    if (S.set.regPre) return S.set.regPre;
+    var b = biz(), r = { name: !!b.name, wa: !!b.wa, city: !!b.city, profs: !!S.set.prof, logo: !!b.logo };
+    setv('regPre', r); return r;
+  }
+  function regAnyPre(r) { return r.name || r.wa || r.city || r.profs || r.logo; }
+  function filledHint(on) { return on ? '<span class="rg-filled">' + svgIc('<path d="M20 6 9 17l-5-5"/>', 14) + esc(t('rg_filled')) + '</span>' : ''; }
+  /** [M2.22] 창립 업체 칸 글: 숫자는 서버가 left 를 줄 때만(창립 업체 FOUNDER.showCountAfter 곳 이상) */
+  function founderText(fi) { return t('bz_fd_t2', { max: fi.max }) + (fi.left != null ? ' · ' + t('bz_fd_left', { left: fi.left }) : ''); }
+  function founderNo(bp) {
+    if (!bp || !bp.founder) return '';
+    if (bp.founderNo == null && !S.fdNoAsk) { S.fdNoAsk = 1; Api.bizGet(bp.id, bp.key).then(function (g) { if (g && g.founderNo) setv('bizPub', Object.assign({}, bizPub(), { founderNo: g.founderNo })).then(function () { if (/^#\/(negocio|registro\/5)/.test(curHash())) route(window.scrollY); }); }).catch(function () {}); } // 예전에 등록한 업체: 한 번 물어 둠
+    return bp.founderNo ? '<b class="fd-no">' + esc(t('bz_fd_no', { n: bp.founderNo })) + '</b>' : '';
+  }
   function regFounder() {
     var fi = founderCache;
     if (!fi) { Api.founder().then(function (x) { founderCache = x; var el = $('#rgFd'); if (el) el.outerHTML = regFounder(); }).catch(function () {}); return '<div id="rgFd"></div>'; }
-    return fi.open ? '<p id="rgFd" class="rg-fd">' + esc(t('bz_fd_t', { max: fi.max, left: fi.left })) + '</p>' : '<p id="rgFd" class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>';
+    return fi.open ? '<p id="rgFd" class="rg-fd">' + esc(founderText(fi)) + '</p>' : '<p id="rgFd" class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>';
   }
   function vReg(n) {
     if (bizPub() && n !== 5) return go('#/negocio');
     regStart(regFrom || 'link');
-    var b = biz(), d = pubDraft(), h = '';
+    var b = biz(), d = pubDraft(), h = '', pre = n < 5 ? regPre() : {};
     var head = '<header class="bar"><a class="ib" data-back href="' + (n > 1 && n < 5 ? '#/registro/' + (n - 1) : S.set.prof ? '#/negocio' : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('bz_reg_t')) + '</h1></header>';
     if (n === 5) { // 끝: 내 페이지 미리 보기
       var bp = bizPub(), p0 = profOf(S.set.prof), url = bp ? Api.pubLink(bp.slug) : '';
       app.innerHTML = '<header class="bar"><h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b rg rg-done">' +
         '<p class="rg-ok">' + svgIc('<path d="M20 6 9 17l-5-5"/>', 28) + '<b>' + esc(t('rg_done_t')) + '</b></p>' +
         '<section class="card rg-prev"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="p-logo lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div style="min-width:0"><b>' + esc(b.name || '') + '</b><span class="mut sm" style="display:block">' + esc([p0 ? nm(p0) : '', d.city].filter(Boolean).join(' · ')) + '</span></div></div>' +
-        (bp && bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
+        founderNo(bp) + (bp && bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
         (url ? '<div class="pub-url"><b>' + esc(url.replace('https://', '')) + '</b></div><a class="btn ghost" href="' + esc(url) + '/" target="_blank" rel="noopener">' + esc(t('bz_view')) + '</a>' : '') + '</section>' +
         '<p class="mut">' + esc(t('rg_done_b')) + '</p>' +
         '<a class="btn big-b" href="#/novo" data-rgq="1">' + esc(t('rg_first_quote')) + '</a><a class="link center rg-later" href="#/">' + esc(t('rg_later')) + '</a></main>';
@@ -2698,20 +2725,20 @@
     }
     if (n === 1) {
       var sel = profsOf();
-      h = (S.set.rgTip ? '' : '<div class="rg-tip"><span>' + esc(t('rg_tip')) + '</span><button type="button" class="link" data-rgtip>' + esc(t('tip_ok')) + '</button></div>') +
-        '<h2 class="rg-q">' + esc(t('rg_q1')) + '</h2><p class="mut sm">' + esc(t('rg_q1_b')) + '</p><div class="chips rg-profs">' +
+      h = (S.set.rgTip ? '' : '<div class="rg-tip"><span>' + (regAnyPre(pre) ? '' : '<b>' + esc(t('rg_new')) + '</b> ') + esc(t('rg_tip2')) + '</span><button type="button" class="link" data-rgtip>' + esc(t('tip_ok')) + '</button></div>') +
+        (regAnyPre(pre) || !S.set.rgTip ? '' : '<p class="rg-new">' + esc(t('rg_new')) + '</p>') + '<h2 class="rg-q">' + esc(t('rg_q1')) + '</h2><p class="mut sm">' + esc(t('rg_q1_b')) + '</p>' + filledHint(pre.profs) + '<div class="chips rg-profs">' +
         S.cat.professions.map(function (p) { return '<button type="button" class="chip-s' + (sel.indexOf(p.id) >= 0 ? ' on' : '') + '" data-rgprof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') + '</div>';
     } else if (n === 2) {
       h = '<h2 class="rg-q">' + esc(t('rg_q2')) + '</h2><section class="card"><div class="logo-row"><button type="button" class="p-logo lg" id="rgLg" aria-label="' + esc(t('add_logo')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</button>' +
         '<div><button type="button" class="pill gray" id="rgLg2">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button><span class="mut sm" style="display:block">' + esc(t('rg_logo_auto')) + '</span></div></div>' +
-        '<label>' + esc(t('biz_name')) + '<input id="rgName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label></section><input type="file" id="rgLgf" accept="image/*" hidden>';
+        '<label>' + esc(t('biz_name')) + '<input id="rgName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' + filledHint(pre.name || pre.logo) + '</section><input type="file" id="rgLgf" accept="image/*" hidden>';
     } else if (n === 3) {
       h = '<h2 class="rg-q">' + esc(t('rg_q3')) + '</h2><section class="card">' +
-        '<div class="pick-row" id="rgCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' +
+        '<div class="pick-row" id="rgCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' + filledHint(pre.city && d.city) +
         '<span class="mut sm">' + esc(t('bz_reg_area')) + '</span><div class="chips">' + d.hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-rghoodx="' + i + '">' + esc(x) + ' ×</button>'; }).join('') +
         (d.hoods.length < 6 ? '<label class="chip-s other">' + esc(t('bz_reg_hood_add')) + '<input id="rgHood" maxlength="40" placeholder="' + esc(t('bz_reg_hood_ph')) + '"></label>' : '') + '</div></section>';
     } else {
-      h = '<h2 class="rg-q">' + esc(t('rg_q4')) + '</h2><p class="mut sm">' + esc(t('rg_q4_b')) + '</p><section class="card"><label>' + esc(t('biz_wa')) + '<input id="rgWa" inputmode="tel" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="rgWh"></div></section>' +
+      h = '<h2 class="rg-q">' + esc(t('rg_q4')) + '</h2><p class="mut sm">' + esc(t('rg_q4_b')) + '</p><section class="card"><label>' + esc(t('biz_wa')) + '<input id="rgWa" inputmode="tel" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678" autocomplete="tel-national"></label><div class="hint" id="rgWh"></div>' + filledHint(pre.wa && b.wa) + '</section>' +
         '<section class="card pub-yn"><b>' + esc(t('bz_pub_y')) + '</b><span class="mut sm">' + esc(t('bz_pub_y_b')) + '</span><b>' + esc(t('bz_pub_n')) + '</b><span class="mut sm">' + esc(t('bz_pub_n_b')) + '</span></section>';
     }
     app.innerHTML = head + '<main class="scroll pad-b rg">' + regBar(n) + regFounder() + h +
@@ -2730,13 +2757,13 @@
     if (n === 1) { if (!profsOf().length) return fieldErr($('.rg-profs'), t('rg_need_prof')); setv('pubDraft', Object.assign(d, { profs: profsOf().slice(0, 3) })); return go('#/registro/2'); }
     if (n === 2) { var nmv = ($('#rgName').value || '').trim(); if (nmv.length < 2) return fieldErr($('#rgName'), t('rg_need_name')); return setBiz({ name: nmv }).then(function () { go('#/registro/3'); }); }
     if (n === 3) { if (!d.city) return fieldErr($('#rgCity'), t('bz_need_city')); return go('#/registro/4'); }
-    var e = Inp.phoneE164($('#rgWa').value); if (!e) return fieldErr($('#rgWa'), t('bz_need_wa'));
+    var e = Inp.phoneE164($('#rgWa').value); if (!e) return fieldErr($('#rgWa'), t('bz_need_wa2'));
     btn.disabled = true;
     setBiz({ wa: e, city: b.city || d.city, uf: b.uf || d.uf }).then(function () {
       return Api.bizCreate(pubData(pubDraft()), S.set.refBy);
     }).then(function (r) {
       gaEv('register_finish', S.set.prof, { from: regFrom || 'link' });
-      return setv('bizPub', { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 }).then(function () { setv('bizAsked', 'reg'); toast('ok', t('t_bz_reg')); go('#/registro/5'); });
+      return setv('bizPub', { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderNo: r.founderNo, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 }).then(function () { setv('bizAsked', 'reg'); toast('ok', t('t_bz_reg')); go('#/registro/5'); });
     }, function (er) { btn.disabled = false; fail(er, function () { regNext(4, btn); }); });
   }
   app.addEventListener('click', function (e) {

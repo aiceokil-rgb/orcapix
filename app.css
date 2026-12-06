@@ -613,3 +613,8 @@ x-nw{white-space:nowrap}x-nb{display:inline}
 .rg-prev{display:flex;flex-direction:column;gap:10px}
 .rg-later{align-self:center}
 .rg-prev .fd-b{white-space:normal;align-self:flex-start;max-width:100%;line-height:1.4} /* 긴 배지 글은 칸 안에서 줄바꿈 */
+/* ===== M2.22 (1205) 채운 칸만 "채워 뒀어요" · 처음 쓰는 사람 한 줄 · 몇 번째 창립 업체 ===== */
+.rg-filled{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--teal)}
+.rg-new{margin:0;font:700 15px "Inter Tight",Inter,sans-serif;color:var(--teal)}
+.fd-no{display:block;font:700 16px "Inter Tight",Inter,sans-serif;color:var(--orange)}
+#pubWh:empty,#rgWh:empty{display:none} /* 빈 안내 줄이 칸 아래 빈자리를 만듦 */
