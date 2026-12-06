@@ -52,6 +52,7 @@
     pub: function (slug) { return req('GET', '/v1/pub/' + slug); },
     review: function (t, r) { return req('POST', '/v1/docs/' + t + '/review', r); },
     pubLink: function (slug) { return SITE + '/p/' + slug; },
+    hoods: function (uf, city) { return req('GET', '/v1/hoods?uf=' + encodeURIComponent(uf) + '&city=' + encodeURIComponent(city)); }, // [M2.23-3c] 같은 도시 다른 업체가 넣은 동네(이름만)
     csub: function (t, sub, off) { return req('POST', '/v1/docs/' + t + '/csub', { sub: sub, off: off === true }); }, // [M2.16-4a] avisos do cliente
     hit: function () { /* [M2.10-3] saiu — visitas agora no GA do kit */ }
   };

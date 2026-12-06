@@ -782,3 +782,14 @@ zh: {
   };
   Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
 })();
+// [M2.23] 손님 페이지: 새로 온 것 배지 · 새 버전 띠
+(function () {
+  var P = {
+    ko: { cnews: '새로 왔어요', updT: '새 버전이 나왔어요', updS: '눌러서 바로 바꾸세요', updGo: '지금 업데이트', updIng: '업데이트 중…', updX: '닫기', updDone: '새 버전 v{v} 로 바뀌었어요' },
+    pt: { cnews: 'NOVO', updT: 'Saiu uma versão nova', updS: 'Toque para trocar agora', updGo: 'Atualizar agora', updIng: 'Atualizando…', updX: 'Fechar', updDone: 'Pronto — agora é a versão v{v}' },
+    en: { cnews: 'NEW', updT: 'A new version is out', updS: 'Tap to switch now', updGo: 'Update now', updIng: 'Updating…', updX: 'Close', updDone: 'Updated to v{v}' },
+    es: { cnews: 'NUEVO', updT: 'Salió una versión nueva', updS: 'Toca para cambiar ahora', updGo: 'Actualizar ahora', updIng: 'Actualizando…', updX: 'Cerrar', updDone: 'Listo — ahora es la versión v{v}' },
+    zh: { cnews: '新到', updT: '新版本来了', updS: '点一下马上更新', updGo: '立即更新', updIng: '正在更新…', updX: '关闭', updDone: '已更新到 v{v}' }
+  };
+  Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
+})();

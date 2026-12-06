@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.4';
+  var VERSION = '1.2.5';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -410,7 +410,7 @@
   function isRecv(e) { var d = e.data || {}; return e.type === 'reply' || e.type === 'sched_ans' || e.type === 'view' || (e.type === 'sign' && d.role === 'client'); }
   function histRow(e, seen) {
     var r = isRecv(e), nw = r && e.type !== 'view' && e.at > (seen || 0);
-    return '<div class="hr ' + (r ? 'recv' : 'sent') + (nw ? ' new' : '') + '"><i style="background:' + (r ? '#B45309' : '#0F766E') + '"></i><span>' + esc(histText(e)) + (nw ? ' <b class="news-b still">' + esc(t('news')) + '</b>' : '') + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>';
+    return '<div class="hr ' + (r ? 'recv' : 'sent') + (nw ? ' new' : '') + '"><i style="background:' + (r ? '#0E6B3E' : '#0F766E') + '"></i><span>' + esc(histText(e)) + (nw ? ' <b class="news-b still">' + esc(t('news')) + '</b>' : '') + '</span><span class="mut">' + ddmm(e.at) + ' ' + hhmm(e.at) + '</span></div>';
   }
   function histText(e) {
     var d = e.data || {};
@@ -2577,7 +2577,7 @@
       '<section class="card"><label>' + esc(t('biz_wa')) + '<input id="pubWa" inputmode="tel" autocomplete="tel-national" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="pubWh"></div>' + filledHint(pre.wa && b.wa) + '<span class="mut sm">' + esc(t('rg_q4_b')) + '</span></section>' +
       '<section class="card"><span class="mut sm">' + esc(t('bz_reg_area')) + '</span>' +
       '<div class="pick-row" id="pubCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' + filledHint(pre.city && d.city) +
-      '<div class="chips">' + d.hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-hoodx="' + i + '">' + esc(x) + ' ×</button>'; }).join('') + (d.hoods.length < 6 ? '<label class="chip-s other">' + esc(t('bz_reg_hood_add')) + '<input id="hoodIn" maxlength="40" placeholder="' + esc(t('bz_reg_hood_ph')) + '"></label>' : '') + '</div>' +
+      hoodField('hoodIn', d.hoods, 'hoodx') +
       '<label class="full">' + esc(t('bz_reg_bio')) + '<input id="pubBio" maxlength="140" value="' + esc(d.bio) + '" placeholder="' + esc(t('bz_reg_bio_ph')) + '"></label></section>' +
       (bp && bp.founder ? '<section class="card fd on">' + founderNo(bp) + '<b>' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</b></section>'
         : fi ? (fi.open ? '<section class="card fd"><b>' + esc(founderText(fi)) + '</b><span class="mut sm">' + esc(t('bz_fd_b', { d: fi.discount })) + '</span></section>' : '<p class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>') : '') +
@@ -2593,7 +2593,9 @@
     $('.pub-reg').addEventListener('input', function () { this.querySelectorAll('.err').forEach(function (x) { x.remove(); }); });
     $('#pubName').addEventListener('input', deb(function () { var v = $('#pubName').value.trim(); if (v.length >= 2) setBiz({ name: v }); var lg = $('#pubLg'); if (lg && !biz().logo) lg.textContent = initials(v || '?'); }));
     var pw = $('#pubWa'); Inp.phoneMask(pw, function (v) { phoneHint($('#pubWh'), v); }); pw.addEventListener('input', deb(function () { var e = Inp.phoneE164(pw.value); if (e) setBiz({ wa: e }); }));
-    var hi = $('#hoodIn'); if (hi) hi.addEventListener('change', function () { var v = hi.value.trim(); if (!v) return; var dd = pubDraft(); if (dd.hoods.indexOf(v) < 0) dd.hoods.push(v); save({ hoods: dd.hoods }); vPub(); });
+    hoodWire('hoodIn', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city, hoods: dd.hoods }; },
+      function (v) { var dd = pubDraft(); if (dd.hoods.length < 6 && dd.hoods.map(hoodKey).indexOf(hoodKey(v)) < 0) dd.hoods.push(v); save({ hoods: dd.hoods }); vPub(); hoodRefocus('hoodIn'); },
+      function (ct, uf) { save({ city: ct, uf: uf }); });
     $('.pub-reg').addEventListener('click', function (e) {
       var c = e.target.closest('#pubCity'); if (c) return citySheet(d.uf || b.uf || Inp.ufOfPhone(b.wa) || 'SP', d.city, function (ct, uf) { save({ city: ct, uf: uf }); closeSheet(); vPub(); });
       var x = e.target.closest('[data-hoodx]'); if (x) { var dd = pubDraft(); dd.hoods.splice(+x.dataset.hoodx, 1); save({ hoods: dd.hoods }); return vPub(); }
@@ -2607,6 +2609,7 @@
     var wi = $('#pubWa'), wv = wi ? Inp.phoneE164(wi.value) : b.wa;
     if (!wv) return fieldErr(wi || btn, t('bz_need_wa2'));
     if (!d.city) return fieldErr($('#pubCity'), t('bz_need_city'));
+    if (hoodFlush('hoodIn', d)) setv('pubDraft', d);
     btn.disabled = true;
     if (nv !== b.name || wv !== b.wa) { setBiz({ name: nv, wa: wv }); b = biz(); }
     var data = pubData(d);
@@ -2616,8 +2619,10 @@
       if (!bp) gaEv('register_finish', S.set.prof, { from: regFrom || 'biz' });
       return setv('bizPub', nb).then(function () {
         toast('ok', t(bp ? 't_bz_saved' : 't_bz_reg'));
+        // [M2.23-4] 처음 등록이면 4단계와 같은 끝 화면(미리 보기 + "○번째 창립 업체예요"). 전에는 내 업체로 가면서 공개 페이지를 새 탭으로 열어
+        // 업체가 본 것은 공개 페이지의 "창립 업체 2026" 뿐이었음(○번째는 본인 화면에만 있음)
+        if (!bp) { setv('bizAsked', 'reg'); return go('#/registro/5'); }
         go('#/negocio');
-        if (!bp) setTimeout(function () { window.open(Api.pubLink(nb.slug) + '/', '_blank'); }, 300);
       });
     }, function (e) { btn.disabled = false; fail(e, function () { pubSave(btn); }); });
   }
@@ -2696,11 +2701,98 @@
   function regAnyPre(r) { return r.name || r.wa || r.city || r.profs || r.logo; }
   function filledHint(on) { return on ? '<span class="rg-filled">' + svgIc('<path d="M20 6 9 17l-5-5"/>', 14) + esc(t('rg_filled')) + '</span>' : ''; }
   /** [M2.22] 창립 업체 칸 글: 숫자는 서버가 left 를 줄 때만(창립 업체 FOUNDER.showCountAfter 곳 이상) */
+  // ---- [M2.23-3] 동네 칸: 두세 글자 → 후보(도시 파일 data/bairros/UF/도시.json = IBGE 2022 바이후·IBGE 지구·OSM + 같은 도시 다른 업체가 넣은 동네),
+  // 고르면 칩, 목록에 없으면 "+ '…' 추가", 옆에 "CEP 로 찾기"(ViaCEP — 이 앱의 바깥 호출은 이것 하나, 실패하면 그냥 직접 입력). 공식 이름 우선.
+  function hoodSlug(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function hoodKey(s) { return hoodSlug(s).replace(/-/g, ''); }
+  var hoodCache = {};
+  function hoodList(uf, city) {
+    if (!uf || !city) return Promise.resolve([]);
+    var k = uf + '/' + hoodSlug(city);
+    if (hoodCache[k]) return hoodCache[k];
+    var file = tfetch('data/bairros/' + k + '.json', {}, 8000).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.n) || []; }, function () { return []; });
+    var peers = Api.hoods(uf, city).then(function (j) { return (j && j.n) || []; }, function () { return []; });
+    return (hoodCache[k] = Promise.all([file, peers]).then(function (x) {
+      var seen = {}, out = [];
+      x[0].concat(x[1]).forEach(function (n) { var kk = hoodKey(n); if (kk && !seen[kk]) { seen[kk] = 1; out.push(n); } });
+      return out;
+    }));
+  }
+  function hoodField(id, hoods, xattr) {
+    return '<div class="chips">' + hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-' + xattr + '="' + i + '">' + esc(x) + ' ×</button>'; }).join('') + '</div>' +
+      (hoods.length < 6 ? '<div class="hood-box"><input id="' + id + '" class="hd-in" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('hd_ph')) + '">' +
+        '<div class="hd-sug" id="' + id + 'S"></div><button type="button" class="hd-cep-b" id="' + id + 'C">' + svgIc('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 16) + esc(t('hd_cep')) + '</button><div id="' + id + 'Z"></div></div>'
+        : '<span class="mut sm">' + esc(t('hd_max')) + '</span>');
+  }
+  function hoodRefocus(id) { setTimeout(function () { var i = $('#' + id); if (i) i.focus(); }, 0); }
+  /** 칸에 친 채로 "다음"·"등록"을 누르면 그 글도 넣음(공식 이름이 있으면 그것으로) */
+  function hoodFlush(id, d) {
+    var i = $('#' + id), v = i && i.value.trim(); if (!v || v.length < 2 || d.hoods.length >= 6) return false;
+    var nm2 = (S.hoodNow || []).filter(function (n) { return hoodKey(n) === hoodKey(v); })[0] || v;
+    if (d.hoods.map(hoodKey).indexOf(hoodKey(nm2)) >= 0) return false;
+    d.hoods.push(nm2); return true;
+  }
+  function hoodWire(id, where, add, setCity) {
+    var inp = $('#' + id); if (!inp) return;
+    var box = $('#' + id + 'S'), list = [], w0 = where();
+    var official = function (v) { return list.filter(function (n) { return hoodKey(n) === hoodKey(v); })[0] || v; };
+    var load = function (w) { return hoodList(w.uf, w.city).then(function (l) { list = S.hoodNow = l; return l; }); };
+    load(w0).then(function () { if (inp.value) paint(); });
+    var paint = function () {
+      var raw = inp.value.trim(), q = hoodKey(raw);
+      if (q.length < 2) { box.innerHTML = ''; return; }
+      var have = where().hoods.map(hoodKey);
+      var m = list.map(function (n) {
+        var k = hoodKey(n); if (have.indexOf(k) >= 0) return null;
+        var r = k.indexOf(q) === 0 ? 0 : hoodSlug(n).split('-').some(function (wd) { return wd.indexOf(q) === 0; }) ? 1 : k.indexOf(q) >= 0 ? 2 : 9;
+        return r < 9 ? { n: n, r: r } : null;
+      }).filter(Boolean).sort(function (a, b) { return a.r - b.r || a.n.length - b.n.length || a.n.localeCompare(b.n, 'pt'); }).slice(0, 6);
+      var exact = m.some(function (x) { return hoodKey(x.n) === q; }) || have.indexOf(q) >= 0;
+      box.innerHTML = m.map(function (x) { return '<button type="button" class="hd-o" data-hdo="' + esc(x.n) + '">' + esc(x.n) + '</button>'; }).join('') +
+        (exact ? '' : '<button type="button" class="hd-o hd-new" data-hdo="' + esc(raw) + '">' + esc(t('hd_add', { n: raw })) + '</button>') +
+        (m.length ? '<small class="hd-src">IBGE 2022 · © OpenStreetMap</small>' : ''); // 동네 목록 출처(OSM 은 ODbL — 출처 표시 필요)
+    };
+    inp.addEventListener('input', paint);
+    box.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // 누르는 동안 칸에서 손이 떨어져 키보드가 닫히지 않게
+    box.addEventListener('click', function (e) { var o = e.target.closest('[data-hdo]'); if (o) add(official(o.dataset.hdo)); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return; e.preventDefault();
+      var v = inp.value.trim(), f = box.querySelector('.hd-o:not(.hd-new)'); if (v.length < 2) return;
+      add(f ? f.dataset.hdo : official(v));
+    });
+    // CEP 로 찾기
+    var cb = $('#' + id + 'C'), zb = $('#' + id + 'Z');
+    cb.addEventListener('click', function () {
+      cb.hidden = true;
+      zb.innerHTML = '<label class="hd-cep">' + esc(t('hd_cep_l')) + '<input id="' + id + 'Zi" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000"></label><div class="hint" id="' + id + 'Zh"></div>';
+      var zi = $('#' + id + 'Zi'), zh = $('#' + id + 'Zh'); zi.focus();
+      zi.addEventListener('input', function () {
+        var dg = zi.value.replace(/\D/g, '').slice(0, 8); zi.value = dg.length > 5 ? dg.slice(0, 5) + '-' + dg.slice(5) : dg; zh.textContent = '';
+        if (dg.length !== 8) return;
+        zh.textContent = t('hd_cep_wait');
+        tfetch('https://viacep.com.br/ws/' + dg + '/json/', {}, 8000).then(function (r) { return r.ok ? r.json() : { erro: true }; }).then(function (j) {
+          if (!j || j.erro) { zh.textContent = t('hd_cep_no'); return; }
+          var w = where();
+          if (w.city && hoodKey(w.city) !== hoodKey(j.localidade)) { zh.textContent = t('hd_cep_other', { c: j.localidade + ' — ' + j.uf }); return; }
+          if (!w.city) setCity(j.localidade, j.uf);
+          if (!j.bairro) { zh.textContent = t('hd_cep_nob'); return; }
+          load({ uf: j.uf, city: j.localidade }).then(function () { gaEv('hood_cep', S.set.prof); add(official(j.bairro)); });
+        }, function () { zh.textContent = t('hd_cep_no'); });
+      });
+    });
+  }
   function founderText(fi) { return t('bz_fd_t2', { max: fi.max }) + (fi.left != null ? ' · ' + t('bz_fd_left', { left: fi.left }) : ''); }
   function founderNo(bp) {
     if (!bp || !bp.founder) return '';
     if (bp.founderNo == null && !S.fdNoAsk) { S.fdNoAsk = 1; Api.bizGet(bp.id, bp.key).then(function (g) { if (g && g.founderNo) setv('bizPub', Object.assign({}, bizPub(), { founderNo: g.founderNo })).then(function () { if (/^#\/(negocio|registro\/5)/.test(curHash())) route(window.scrollY); }); }).catch(function () {}); } // 예전에 등록한 업체: 한 번 물어 둠
-    return bp.founderNo ? '<b class="fd-no">' + esc(t('bz_fd_no', { n: bp.founderNo })) + '</b>' : '';
+    var bn = biz().name;
+    return bp.founderNo ? '<b class="fd-no">' + esc(bn ? t('bz_fd_no2', { b: bn, p: koTopic(bn), n: bp.founderNo }) : t('bz_fd_no', { n: bp.founderNo })) + '</b>' : '';
+  }
+  /** 한국어 은/는 (받침 있으면 은). 라틴 글자는 끝이 모음이면 는 */
+  function koTopic(w) {
+    var c = String(w || '').trim().slice(-1), k = c.charCodeAt(0) - 0xAC00;
+    if (k >= 0 && k < 11172) return k % 28 ? '은' : '는';
+    return /[aeiouyáéíóúâêôãõ0-9]$/i.test(c) ? '는' : '은';
   }
   function regFounder() {
     var fi = founderCache;
@@ -2735,8 +2827,7 @@
     } else if (n === 3) {
       h = '<h2 class="rg-q">' + esc(t('rg_q3')) + '</h2><section class="card">' +
         '<div class="pick-row" id="rgCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' + filledHint(pre.city && d.city) +
-        '<span class="mut sm">' + esc(t('bz_reg_area')) + '</span><div class="chips">' + d.hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-rghoodx="' + i + '">' + esc(x) + ' ×</button>'; }).join('') +
-        (d.hoods.length < 6 ? '<label class="chip-s other">' + esc(t('bz_reg_hood_add')) + '<input id="rgHood" maxlength="40" placeholder="' + esc(t('bz_reg_hood_ph')) + '"></label>' : '') + '</div></section>';
+        '<span class="mut sm">' + esc(t('bz_reg_area')) + '</span>' + hoodField('rgHood', d.hoods, 'rghoodx') + '</section>';
     } else {
       h = '<h2 class="rg-q">' + esc(t('rg_q4')) + '</h2><p class="mut sm">' + esc(t('rg_q4_b')) + '</p><section class="card"><label>' + esc(t('biz_wa')) + '<input id="rgWa" inputmode="tel" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678" autocomplete="tel-national"></label><div class="hint" id="rgWh"></div>' + filledHint(pre.wa && b.wa) + '</section>' +
         '<section class="card pub-yn"><b>' + esc(t('bz_pub_y')) + '</b><span class="mut sm">' + esc(t('bz_pub_y_b')) + '</span><b>' + esc(t('bz_pub_n')) + '</b><span class="mut sm">' + esc(t('bz_pub_n_b')) + '</span></section>';
@@ -2749,14 +2840,16 @@
       $('#rgName').addEventListener('input', deb(function () { setBiz({ name: $('#rgName').value.trim() }); var lg = $('#rgLg'); if (lg && !biz().logo) lg.textContent = initials($('#rgName').value || '?'); }));
       $('#rgLgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { setBiz({ logo: url }).then(function () { vReg(2); }); }); });
     }
-    if (n === 3) { var hi = $('#rgHood'); if (hi) hi.addEventListener('change', function () { var v = hi.value.trim(); if (!v) return; var dd = pubDraft(); if (dd.hoods.indexOf(v) < 0) dd.hoods.push(v); setv('pubDraft', Object.assign(dd, {})); vReg(3); }); }
+    if (n === 3) hoodWire('rgHood', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city, hoods: dd.hoods }; },
+      function (v) { var dd = pubDraft(); if (dd.hoods.length < 6 && dd.hoods.map(hoodKey).indexOf(hoodKey(v)) < 0) dd.hoods.push(v); setv('pubDraft', Object.assign(dd, {})); vReg(3); hoodRefocus('rgHood'); },
+      function (ct, uf) { setv('pubDraft', Object.assign(pubDraft(), { city: ct, uf: uf })); setBiz({ city: ct, uf: uf }); });
     if (n === 4) { var bw = $('#rgWa'); Inp.phoneMask(bw, function (v) { phoneHint($('#rgWh'), v); }); bw.addEventListener('input', deb(function () { var e = Inp.phoneE164(bw.value); if (e || !bw.value) setBiz({ wa: e }); })); }
   }
   function regNext(n, btn) {
     var b = biz(), d = pubDraft();
     if (n === 1) { if (!profsOf().length) return fieldErr($('.rg-profs'), t('rg_need_prof')); setv('pubDraft', Object.assign(d, { profs: profsOf().slice(0, 3) })); return go('#/registro/2'); }
     if (n === 2) { var nmv = ($('#rgName').value || '').trim(); if (nmv.length < 2) return fieldErr($('#rgName'), t('rg_need_name')); return setBiz({ name: nmv }).then(function () { go('#/registro/3'); }); }
-    if (n === 3) { if (!d.city) return fieldErr($('#rgCity'), t('bz_need_city')); return go('#/registro/4'); }
+    if (n === 3) { if (!d.city) return fieldErr($('#rgCity'), t('bz_need_city')); hoodFlush('rgHood', d); setv('pubDraft', d); return go('#/registro/4'); }
     var e = Inp.phoneE164($('#rgWa').value); if (!e) return fieldErr($('#rgWa'), t('bz_need_wa2'));
     btn.disabled = true;
     setBiz({ wa: e, city: b.city || d.city, uf: b.uf || d.uf }).then(function () {
@@ -2792,6 +2885,7 @@
   function route(scrollY) {
     if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
     closeSheet(); lastHash = curHash();
+    if (updOn) setTimeout(updPaint, 0); // [M2.23-2] × 로 닫았어도 다음 화면에서 다시
     var h = location.hash || '#/', m;
     if ((m = h.match(/^#\/registro\/([1-5])/))) return vReg(+m[1]); // [M2.21] 등록 4단계 + 끝
     if (!S.set.prof && h === '#/prof') return vOnboard(); // [M2.21] "견적 보내기" 카드 → 직업 고르기
@@ -3107,16 +3201,51 @@
     setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });
   }).catch(function (e) { app.innerHTML = '<p class="empty">Erro ao abrir: ' + esc(e.message) + '</p>'; });
+  // ---- [M2.23-2] 새 버전 = 화면 아래 큰 띠(탭 바로 위, 진한 바탕 + "지금 업데이트"). 전에는 위에 작은 알약이라 못 알아봤음.
+  // 알아채는 길 두 가지: 서비스 워커가 바뀜(controllerchange) / sw.js 의 판(orcapix-vX.Y.Z-n)이 지금 판과 다름(열 때·돌아올 때·10분마다).
+  // × 는 이번 화면만 닫음 — 다음 화면 이동(route) 때 다시 나옴.
+  var updOn = false, updChk = 0;
+  function updPaint() {
+    var old = $('#upd');
+    if (!updOn) return;
+    if (!old) {
+      old = document.createElement('div'); old.id = 'upd'; old.className = 'upd-band'; old.setAttribute('role', 'status');
+      old.innerHTML = '<div class="upd-t"><b>' + esc(t('upd_t')) + '</b><span>' + esc(t('upd_s')) + '</span></div><button type="button" class="upd-go">' + esc(t('upd_go')) + '</button><button type="button" class="upd-x" aria-label="' + esc(t('upd_x')) + '">×</button>';
+      old.querySelector('.upd-go').onclick = function () { updGo(this); };
+      old.querySelector('.upd-x').onclick = function () { old.remove(); document.body.classList.remove('has-upd'); };
+      document.body.appendChild(old);
+    }
+    document.body.classList.add('has-upd');
+    var nb = document.querySelector('.nav, .foot'), r = nb && nb.getBoundingClientRect();
+    old.style.bottom = (r && r.height ? Math.max(0, Math.round(window.innerHeight - r.top)) : 0) + 'px';
+  }
+  function updGo(btn) {
+    btn.disabled = true; btn.textContent = t('upd_ing');
+    try { localStorage.setItem('orcapix.updFrom', VERSION); } catch (e) { /* nada */ }
+    var reg = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? navigator.serviceWorker.getRegistration() : Promise.resolve(null);
+    var done = function () { location.reload(); };
+    reg.then(function (r) { return r && r.update(); }).catch(function () {}).then(function () { setTimeout(done, 600); });
+  }
+  function updCheck(force) {
+    if (!force && Date.now() - updChk < 60000) return; updChk = Date.now();
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); }).catch(function () {});
+    tfetch('sw.js', { cache: 'no-store' }, 8000).then(function (r) { return r.ok ? r.text() : ''; }).then(function (x) {
+      var m = /orcapix-v(\d+\.\d+\.\d+)-/.exec(x || ''); if (m && m[1] !== VERSION) { updOn = true; updPaint(); }
+    }, function () {});
+  }
+  (function () { // 방금 업데이트했으면 "새 버전 v… 로 바뀌었어요" 3초
+    var f = null; try { f = localStorage.getItem('orcapix.updFrom'); localStorage.removeItem('orcapix.updFrom'); } catch (e) { /* nada */ }
+    if (f && f !== VERSION) setTimeout(function () { toast('ok', t('upd_done', { v: VERSION }), { ms: 3000 }); }, 800);
+  })();
+  setTimeout(function () { updCheck(true); }, 4000);
+  setInterval(function () { if (document.visibilityState === 'visible') updCheck(true); }, 600000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') updCheck(); });
+  window.addEventListener('resize', function () { if ($('#upd')) updPaint(); });
   if ('serviceWorker' in navigator) {
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(function () {});
-    // nova versão instalada → uma linha "Nova versão — toque para atualizar"
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!hadSW || $('#upd')) return;
-      var b = document.createElement('button'); b.id = 'upd'; b.type = 'button'; b.className = 'upd'; b.textContent = t('new_version');
-      b.onclick = function () { location.reload(); }; document.body.appendChild(b);
-    });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) { updOn = true; updPaint(); } });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'sync') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync(false); }); });
   }
-  window.__orcapix = { S: S, sync: sync, route: route, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); }, payload: function (d) { return payload(d); } }; // para testes
+  window.__orcapix = { S: S, sync: sync, route: route, updCheck: updCheck, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); }, payload: function (d) { return payload(d); } }; // para testes
 })();

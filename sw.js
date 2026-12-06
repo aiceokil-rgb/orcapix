@@ -1,6 +1,6 @@
 /* OrçaPix — service worker: funciona sem internet (orçamento offline) e mostra avisos de resposta do cliente.
  * Ao publicar mudança, aumente VERSION para os aparelhos pegarem os arquivos novos. */
-var VERSION = 'orcapix-v1.2.4-1';
+var VERSION = 'orcapix-v1.2.5-1';
 var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'i18n-ajuda.js', 'pix.js', 'calc.js', 'steps.js', 'inputs.js', 'doc-i18n.js', 'ev.js', 'contract.js', 'kit/duriup-kit.js', 'db.js', 'api.js', 'pdfdoc.js', 'typo.js',
   'vendor/qrcode.js', 'vendor/jspdf.umd.min.js', 'data/catalog.json', 'data/cidades.json', 'manifest.json', 'icons/icon-192.png', 'icons/favicon-48.png'];
 importScripts('db.js', 'api.js', 'ev.js');
@@ -15,7 +15,9 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || /^\/(o|p|buscar)\//.test(u.pathname)) return; // API, fontes, página do cliente e do profissional [M2.18]: rede
   // rede primeiro (pega versão nova), cache se estiver sem internet
-  e.respondWith(fetch(e.request).then(function (r) {
+  // [M2.23-2] 브라우저 HTTP 캐시(10분)에서 옛 app.js 를 받지 않게 늘 서버에 한 번 물어봄(no-cache = 바뀐 게 없으면 304, 가벼움)
+  var rq = e.request; if (rq.mode !== 'navigate') { try { rq = new Request(e.request, { cache: 'no-cache' }); } catch (x) { rq = e.request; } }
+  e.respondWith(fetch(rq).then(function (r) {
     if (r.ok) { var cp = r.clone(); caches.open(VERSION).then(function (c) { c.put(e.request, cp); }); }
     return r;
   }).catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (m) { return m || caches.match('index.html'); }); }));

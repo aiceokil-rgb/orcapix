@@ -1069,3 +1069,29 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+// [M2.23] 새로 온 것 배지 · 새 버전 띠 · 동네 자동 완성·CEP · ○번째(이름과 함께)
+(function () {
+  var N = {
+    ko: { news: '새로 왔어요', upd_t: '새 버전이 나왔어요', upd_s: '눌러서 바로 바꾸세요', upd_go: '지금 업데이트', upd_ing: '업데이트 중…', upd_x: '닫기', upd_done: '새 버전 v{v} 로 바뀌었어요',
+      hd_ph: '동네 — 두세 글자만 치면 나와요', hd_add: "+ '{n}' 추가", hd_max: '동네는 6개까지예요', hd_cep: 'CEP 로 찾기', hd_cep_l: 'CEP (8자리)', hd_cep_wait: '찾는 중…',
+      hd_cep_no: '못 찾았어요 — 동네 이름을 직접 넣어 주세요', hd_cep_other: '이 CEP 는 {c} 예요 — 도시를 먼저 바꿔 주세요', hd_cep_nob: '이 CEP 에는 동네가 없어요 — 직접 넣어 주세요',
+      bz_fd_no2: '{b}{p} {n}번째 창립 업체예요' },
+    pt: { news: 'NOVO', upd_t: 'Saiu uma versão nova', upd_s: 'Toque para trocar agora', upd_go: 'Atualizar agora', upd_ing: 'Atualizando…', upd_x: 'Fechar', upd_done: 'Pronto — agora é a versão v{v}',
+      hd_ph: 'Bairro — digite 2 ou 3 letras', hd_add: "+ Adicionar '{n}'", hd_max: 'Até 6 bairros', hd_cep: 'Buscar pelo CEP', hd_cep_l: 'CEP (8 números)', hd_cep_wait: 'Buscando…',
+      hd_cep_no: 'Não achamos — digite o nome do bairro', hd_cep_other: 'Este CEP é de {c} — troque a cidade primeiro', hd_cep_nob: 'Este CEP não tem bairro — digite o nome',
+      bz_fd_no2: '{b} é o fundador nº {n}' },
+    en: { news: 'NEW', upd_t: 'A new version is out', upd_s: 'Tap to switch now', upd_go: 'Update now', upd_ing: 'Updating…', upd_x: 'Close', upd_done: 'Updated to v{v}',
+      hd_ph: 'Neighborhood — type 2 or 3 letters', hd_add: "+ Add '{n}'", hd_max: 'Up to 6 neighborhoods', hd_cep: 'Find by CEP', hd_cep_l: 'CEP (8 digits)', hd_cep_wait: 'Searching…',
+      hd_cep_no: 'Not found — type the neighborhood name', hd_cep_other: 'This CEP is in {c} — change the city first', hd_cep_nob: 'This CEP has no neighborhood — type it',
+      bz_fd_no2: '{b} is founder no. {n}' },
+    es: { news: 'NUEVO', upd_t: 'Salió una versión nueva', upd_s: 'Toca para cambiar ahora', upd_go: 'Actualizar ahora', upd_ing: 'Actualizando…', upd_x: 'Cerrar', upd_done: 'Listo — ahora es la versión v{v}',
+      hd_ph: 'Barrio — escribe 2 o 3 letras', hd_add: "+ Agregar '{n}'", hd_max: 'Hasta 6 barrios', hd_cep: 'Buscar por CEP', hd_cep_l: 'CEP (8 números)', hd_cep_wait: 'Buscando…',
+      hd_cep_no: 'No lo encontramos — escribe el nombre del barrio', hd_cep_other: 'Este CEP es de {c} — cambia la ciudad primero', hd_cep_nob: 'Este CEP no tiene barrio — escríbelo',
+      bz_fd_no2: '{b} es el fundador n.º {n}' },
+    zh: { news: '新到', upd_t: '新版本来了', upd_s: '点一下马上更新', upd_go: '立即更新', upd_ing: '正在更新…', upd_x: '关闭', upd_done: '已更新到 v{v}',
+      hd_ph: '街区 — 输入两三个字母即可', hd_add: "+ 添加“{n}”", hd_max: '最多 6 个街区', hd_cep: '用 CEP 查找', hd_cep_l: 'CEP（8 位数字）', hd_cep_wait: '查找中…',
+      hd_cep_no: '没找到 — 请直接输入街区名', hd_cep_other: '这个 CEP 属于 {c} — 请先更改城市', hd_cep_nob: '这个 CEP 没有街区 — 请直接输入',
+      bz_fd_no2: '{b}是第 {n} 位创始商家' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

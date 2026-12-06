@@ -136,7 +136,8 @@
     if (!k) return;
     // [M2.17] antes: um selinho "← Novidade" piscando de lado (parecia botão e não fazia nada). Agora a novidade é o topo do próprio
     // cartão "O que fazer agora": título + o que mudou + seta para baixo; tocar leva ao botão do que fazer.
-    var c = document.querySelector('.cp-now') || document.querySelector('main .card'), hk = k.replace(/^cn/, 'cnh'), dk = k.replace(/^cn/, 'cnd');
+    var okb = document.querySelector('.ok-big'), c = (k === 'cnPaid' && okb && okb.closest('.card')) || document.querySelector('.cp-now') || (okb && okb.closest('.card')) || document.querySelector('main .card'), // [M2.23-1] 영수증·입금 확인이 새로 왔으면 그 상자를 주황으로
+      hk = k.replace(/^cn/, 'cnh'), dk = k.replace(/^cn/, 'cnd');
     if (c && !c.querySelector('.news-h')) {
       c.classList.add('news');
       c.insertAdjacentHTML('afterbegin', '<button type="button" class="news-h" data-a="newsgo"><span class="news-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' + esc(P('cnews')) + '</span>' +
@@ -627,4 +628,23 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && unseen) setTimeout(function () { unseen = 0; document.title = baseTitle; }, 4000); });
   (function tick() { setTimeout(function () { poll(); tick(); }, waiting() ? 12000 : 30000); })();
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(); });
+  // ---- [M2.23-2] 새 버전 띠(앱과 같은 모양): 열 때 본 sw.js 판과 지금 판이 다르면 화면 아래 큰 띠 — 누르면 새로 고침 → "새 버전 v… 로 바뀌었어요" ----
+  var verBase = null, verOn = false, verAt = 0;
+  function verOf() { return fetch('../sw.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (x) { var m = /orcapix-v(\d+\.\d+\.\d+)-/.exec(x || ''); return m ? m[1] : null; }, function () { return null; }); }
+  function verPaint() {
+    if (!verOn || document.getElementById('upd')) return;
+    var b = document.createElement('div'); b.id = 'upd'; b.className = 'upd-band'; b.setAttribute('role', 'status');
+    b.innerHTML = '<div class="upd-t"><b>' + esc(P('updT')) + '</b><span>' + esc(P('updS')) + '</span></div><button type="button" class="upd-go">' + esc(P('updGo')) + '</button><button type="button" class="upd-x" aria-label="' + esc(P('updX')) + '">×</button>';
+    b.querySelector('.upd-go').onclick = function () { this.disabled = true; this.textContent = P('updIng'); try { sessionStorage.setItem('orcapix.updTo', verOn); } catch (e) { /* nada */ } setTimeout(function () { location.reload(); }, 300); };
+    b.querySelector('.upd-x').onclick = function () { b.remove(); document.body.classList.remove('has-upd'); setTimeout(verPaint, 60000); }; // 닫아도 1분 뒤(손님 페이지는 화면 이동이 없어서) 다시
+    document.body.appendChild(b); document.body.classList.add('has-upd');
+  }
+  function verCheck() {
+    if (Date.now() - verAt < 60000) return; verAt = Date.now();
+    verOf().then(function (v) { if (!v) return; if (!verBase) { verBase = v; return; } if (v !== verBase) { verOn = v; verPaint(); } });
+  }
+  (function () { var v = null; try { v = sessionStorage.getItem('orcapix.updTo'); sessionStorage.removeItem('orcapix.updTo'); } catch (e) { /* nada */ } if (v) setTimeout(function () { toast('ok', P('updDone', { v: v })); }, 1200); })();
+  verCheck(); window.__overCheck = function () { verAt = 0; verCheck(); }; // (testes)
+  setInterval(function () { if (document.visibilityState === 'visible') { verAt = 0; verCheck(); } }, 600000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') verCheck(); });
 })();

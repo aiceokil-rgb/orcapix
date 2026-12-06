@@ -472,8 +472,9 @@ details.opts .card{box-shadow:none;margin:0}
 .cp-items>summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}
 .dt-foot .pill,.dt-more>summary.pill{background:var(--card)}.hm-brand .logo{display:none}
 /* [M2.16] olhar para a minha vez + novidades */
-:root{--news-bg:#FFF4D6;--news-ink:#7A4A00;--news-bd:#E8A33D}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--news-bg:#3A2A08;--news-ink:#FFD58A;--news-bd:#C98A2A}}
+/* [M2.23-1] 색 규칙(docs/notes/색규칙.md): 새로 온 것 = 주황(연한 바탕 + 진한 테두리 + 배지 글) · 끝난 것·확인된 것 = 초록 · 내가 보낸 것 = 청록 · 기다림 = 회색 */
+:root{--news-bg:#FFF1DB;--news-ink:#7C2D12;--news-bd:#C2410C;--done-bg:#E7F6EE;--done-ink:#0E6B3E;--wait-bg:#F1F2EF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--news-bg:#3B2210;--news-ink:#FDBA74;--news-bd:#F97316;--done-bg:#12301F;--done-ink:#4ADE80;--wait-bg:#1E2421}}
 @keyframes nsPulse{0%,100%{box-shadow:inset 0 0 0 2px var(--teal),0 0 0 0 rgba(15,118,110,0)}50%{box-shadow:inset 0 0 0 2px var(--teal),0 0 0 7px rgba(15,118,110,.22)}}
 @keyframes nsNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
 @keyframes nsGlow{0%,100%{filter:none}50%{filter:brightness(1.12)}}
@@ -493,8 +494,9 @@ details.opts .card{box-shadow:none;margin:0}
 .hm-card.news .ns-card p,.ns-card.news p,.card.news p{color:var(--news-ink)}
 .hm-row.news .hm-row-t span{color:var(--news-ink)}
 .hist .hr{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:12px;margin:2px 0}
-.hist .hr.recv{background:var(--news-bg);margin-right:18%;}
-.hist .hr.recv span:first-of-type{color:var(--news-ink)}
+.hist .hr.recv{background:var(--done-bg);margin-right:18%;}
+.hist .hr.recv span:first-of-type{color:var(--done-ink)}
+.hist .hr.recv.new{background:var(--news-bg)}.hist .hr.recv.new span:first-of-type{color:var(--news-ink)}.hist .hr.recv.new i{background:var(--news-bd)!important}
 .hist .hr.sent{margin-left:18%;background:var(--teal-soft)}
 .hist .hr.new{box-shadow:inset 0 0 0 2px var(--news-bd)}
 .av-i.new{background:var(--news-bg)}.av-i.new b{color:var(--news-ink)}.av-i.new .dot{animation:newsBlink 2.4s ease-in-out infinite;background:var(--news-bd)}
@@ -519,7 +521,7 @@ details.opts .card{box-shadow:none;margin:0}
 .news-h b{font:700 18px "Inter Tight",sans-serif;color:var(--ink);line-height:1.3}.news-h span:not(.news-b){font-size:14px;line-height:1.4}
 .news-h .news-go{font-weight:700;color:var(--news-ink);margin-top:2px}
 button.news-b{border:0;cursor:pointer;font-family:inherit}
-@keyframes flashGo{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 6px rgba(232,163,61,.55)}}
+@keyframes flashGo{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 6px rgba(234,88,12,.45)}}
 .flash{animation:flashGo .8s ease-in-out 2}
 .qk-big{width:100%;height:auto;min-height:58px;border-radius:18px;padding:10px 16px;display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:center}
 .qk-big b{display:flex;align-items:center;gap:6px;font-size:16px}.qk-big small{font-weight:400;color:var(--muted);font-size:12.5px;text-align:center}
@@ -618,3 +620,28 @@ x-nw{white-space:nowrap}x-nb{display:inline}
 .rg-new{margin:0;font:700 15px "Inter Tight",Inter,sans-serif;color:var(--teal)}
 .fd-no{display:block;font:700 16px "Inter Tight",Inter,sans-serif;color:var(--orange)}
 #pubWh:empty,#rgWh:empty{display:none} /* 빈 안내 줄이 칸 아래 빈자리를 만듦 */
+
+/* [M2.23-1] 새로 온 것 = 주황 바탕 + 진한 주황 테두리(색만으로 구별하지 않게 배지 글 "새로 왔어요/NOVO" 도 같이). 열어 보면 원래 색 */
+.ns-card.news,.card.news,.hm-row.news,.cp-now.news{box-shadow:inset 0 0 0 2px var(--news-bd)}
+.card.news .ok-big{background:color-mix(in srgb,var(--news-bd) 14%,var(--news-bg));color:var(--news-ink)}
+.hm-card .ns-card.news{box-shadow:none}
+.av-i.new{box-shadow:inset 3px 0 0 var(--news-bd)}
+.hm-row:not(.news){background:var(--wait-bg)}
+.ok-big{background:var(--done-bg);color:var(--done-ink)}
+/* [M2.23-2] 새 버전 띠: 화면 아래(탭 바로 위) 폭 꽉 참, 진한 바탕 + 흰 글 + 주황 큰 버튼 */
+.upd-band{position:fixed;left:0;right:0;bottom:0;z-index:60;min-height:60px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:#0B3B36;color:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.25);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.upd-band .upd-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.25}.upd-band .upd-t b{font-size:15px}.upd-band .upd-t span{font-size:13px;opacity:.85}
+.upd-band .upd-go{flex:none;min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#FB923C;color:#1C0A00;font:700 15px Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.upd-band .upd-go:disabled{opacity:.8}
+.upd-band .upd-x{flex:none;width:32px;height:32px;border:0;background:none;color:#fff;opacity:.7;font-size:20px;line-height:1;cursor:pointer;align-self:flex-start}
+body.has-upd main::after{content:'';display:block;height:84px}
+body.has-upd #toast{bottom:180px}
+/* [M2.23-3] 동네 칸: 후보 목록 + CEP 로 찾기 */
+.hood-box{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.hd-in{width:100%}
+.hd-sug{display:flex;flex-direction:column;gap:0;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}.hd-sug:empty{display:none}
+.hd-o{display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Inter,sans-serif;text-align:left;cursor:pointer}
+.hd-o:first-child{border-top:0}.hd-o.hd-new{color:var(--teal);font-weight:700}
+.hd-cep-b{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--teal);font:600 14px Inter,sans-serif;cursor:pointer}
+.hd-cep-b[hidden]{display:none}
+.hd-src{padding:4px 12px 6px;font-size:11px;color:var(--muted);background:var(--card);border-top:1px solid var(--line)}
