@@ -44,5 +44,7 @@
     if (e.type === 'review') return fill(L.review, Object.assign(v, { s: d.stars || '' })); // [M2.18]
     return L.news;
   }
+  var SEE = { pt: 'Ver', en: 'View', es: 'Ver', ko: '보기', zh: '查看' }; // [M2.25-6B] 알림의 "보기" 버튼
+  Object.keys(SEE).forEach(function (l) { if (EV[l]) EV[l].see = SEE[l]; });
   root.OrcaEv = { EV: EV, text: text, isNews: isNews, t: function (lang, k) { return (EV[lang] || EV.pt)[k]; } };
 })(typeof self !== 'undefined' ? self : this);

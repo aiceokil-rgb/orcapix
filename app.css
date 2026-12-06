@@ -671,3 +671,29 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 /* 6. 새 소식 알림창: 화면 폭 가득·글자 한 단계 크게·주황 바탕 흰 글(대비 5.2:1)·7초·밀어서 닫기 */
 #toast.t-news{width:calc(100vw - 16px);max-width:560px;min-height:64px;padding:16px 18px;border-radius:16px;background:#C2410C;color:#fff;font-size:16px;font-weight:600;gap:12px;touch-action:none;box-shadow:0 8px 24px rgba(124,45,18,.35)}
 #toast.t-news span{line-height:1.35}#toast.t-news .t-go{opacity:1;font-size:24px}
+/* [M2.25] 동네 칸 글자 입력·CEP 주소·부르는 이름·창립 카드·인스타/WhatsApp Business */
+.hood-list{display:flex;flex-direction:column;gap:2px}
+.hd-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.hd-more{font-size:14px;padding:6px 0}.hd-more[hidden]{display:none}
+.hd-addr{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border-radius:14px;background:var(--done-bg,#ECFDF5);border:1px solid var(--line)}
+.hd-where{font-weight:600;font-size:15px}
+.hd-opt{gap:8px;align-items:flex-end}.hd-opt label{flex:1 1 7em;min-width:0}.hd-opt label:first-child{flex:0 1 7em}
+.hd-addr small,.hd-opt small{font-weight:500;color:var(--muted);font-size:12px}
+.hd-addr .check{display:flex;gap:8px;align-items:center;font-size:14px}
+.call-h{display:block;margin-top:4px}
+.call-tip .row{flex-wrap:wrap;gap:8px;align-items:center}
+.q-call,.pf-call{display:block;font-size:13px;font-weight:600;color:var(--teal)}
+.fd-card{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;padding:14px;border-radius:16px;background:#FFF7ED;border:1.5px solid #FDBA74}
+.fd-card .fd-ic{flex:none;width:40px;height:40px;border-radius:12px;background:#FFEDD5;color:#C2410C;display:flex;align-items:center;justify-content:center}
+.fd-card .fd-tx{display:flex;flex-direction:column;gap:4px;min-width:0}.fd-card b{font-size:16px}
+.fd-card ul{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.fd-card .fd-left{font-size:13px;color:#C2410C;font-weight:600}
+.fd-card.yes{align-items:center;background:var(--done-bg,#ECFDF5);border-color:#6EE7B7}.fd-card.yes .fd-ic{background:#D1FAE5;color:#047857}
+.ig-box{display:flex;flex-direction:column;gap:10px;margin:6px 0;padding:12px;border-radius:14px;background:var(--bg)}
+.ig-h{font-size:15px}
+.ig-go,.ig-wb{display:flex;align-items:center;justify-content:center;gap:6px;padding-left:10px;padding-right:10px}.ig-go svg,.ig-wb svg{flex:none}
+.ig-done{margin:0;padding:10px 12px;border-radius:12px;background:var(--done-bg,#ECFDF5);border:1px solid #6EE7B7;font-size:14px;font-weight:600}.ig-done[hidden]{display:none}
+.ig-pics{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ig-pics li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;color:var(--ink)}
+.ig-pic{width:56px;height:84px;color:var(--teal)}
+.ig-cnt:empty{display:none}

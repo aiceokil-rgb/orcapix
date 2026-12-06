@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.6';
+  var VERSION = '1.2.7';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -118,7 +118,7 @@
     var b = biz(), p = profOf(d.prof);
     return {
       kind: d.kind, num: d.num, createdAt: d.createdAt, validDays: d.kind === 'orc' ? d.validDays : 0,
-      biz: { name: b.name, prof: p ? p.names.pt : '', city: b.city, wa: b.wa || '', docid: b.docid || '', pix: b.pix || null, logo: b.logo || null },
+      biz: { name: b.name, call: b.call || '', prof: p ? p.names.pt : '', city: b.city, wa: b.wa || '', docid: b.docid || '', pix: b.pix || null, logo: b.logo || null },
       client: { nick: d.client.nick },
       lang: docLang(d),
       lines: d.lines.map(function (l) { return { id: l.id, name: l.name, names: l.names, unit: l.unit, qty: l.qty, price: l.price, material: !!l.material }; }),
@@ -767,22 +767,20 @@
     var b = B;
     sheet(sheetHead(t('your_data')) + '<p class="mut sm">' + esc(t('your_data_sub')) + '</p>' +
       '<div class="logo-row"><span class="p-logo lg" id="lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</span><div><button type="button" class="pill gray" id="lgb">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button>' + (b.logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
-      '<label>' + esc(t('biz_name')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '" data-nofocus="1"></label>' +
+      '<label>' + esc(t('biz_name2')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '" data-nofocus="1"></label>' + callField('bcall', b.call) +
       '<label>' + esc(t('biz_wa')) + '<input id="bw" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="wh"></div>' +
       '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
       '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
-      hoodBlock('bzHood', 'bzhoodx') + // [M2.24-1] 처음 정보 창에도 동네 칸(전에는 #/pagina·등록 3단계에만 있었음)
+      hoodBlock('bzHood') + // [M2.24-1] 처음 정보 창에도 동네 칸(전에는 #/pagina·등록 3단계에만 있었음)
       '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label>' +
       sheetFoot(t('save')), function (el) {
       Inp.phoneMask($('#bw', el), function (v) { phoneHint($('#wh', el), v); });
       Inp.maskWith($('#bd', el), Inp.docText);
-      function keep2() { b.name = $('#bn', el).value.trim(); b.wa = Inp.phoneE164($('#bw', el).value) || $('#bw', el).value; b.docid = $('#bd', el).value.trim(); }
+      function keep2() { b.name = $('#bn', el).value.trim(); b.call = $('#bcall', el).value.trim(); b.wa = Inp.phoneE164($('#bw', el).value) || $('#bw', el).value; b.docid = $('#bd', el).value.trim(); }
       $('#lgf', el).addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { b.logo = url; $('#lg', el).innerHTML = '<img src="' + url + '" alt="">'; }); });
-      hoodWire('bzHood', function () { return { uf: b.uf, city: b.city, hoods: pubDraft().hoods }; },
-        function (v) { keep2(); hoodAdd(v, b); bizSheet(after, true); hoodRefocus('bzHood'); },
-        function (ct, uf) { keep2(); b.city = ct; b.uf = uf; hoodCity(ct, uf); bizSheet(after, true); });
+      hoodWire('bzHood', function () { return { uf: b.uf, city: b.city }; }, null,
+        function (ct, uf) { b.city = ct; b.uf = uf; hoodCity(ct, uf); cityLabel('.sheet #bc', ct, uf); });
       el.addEventListener('click', function (e) {
-        var hx = e.target.closest('[data-bzhoodx]'); if (hx) { keep2(); hoodDel(+hx.dataset.bzhoodx); return bizSheet(after, true); }
         if (e.target.id === 'lgb') $('#lgf', el).click();
         if (e.target.id === 'lgx') { b.logo = null; $('#lg', el).textContent = initials($('#bn', el).value || 'O'); }
         if (e.target.closest('#bk')) { keep2(); return pixSheet(b.pix, b.wa, function (k) { b.pix = k; bizSheet(after, true); }); }
@@ -1117,11 +1115,11 @@
       '<main class="scroll pad-b">' +
       (pendingSend ? '<p class="warn-box">' + esc(t('biz_needed')) + '</p>' : '') +
       '<section class="card"><div class="logo-row"><button type="button" class="p-logo lg" id="lgb" aria-label="' + esc(t('add_logo')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</button><div><button type="button" class="pill gray" id="lgb2">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button>' + (b.logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
-      '<label>' + esc(t('biz_name')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' +
+      '<label>' + esc(t('biz_name2')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' + callField('bcall', b.call) +
       '<label>' + esc(t('biz_wa')) + '<input id="bw" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="wh"></div>' +
       '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
       '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
-      hoodBlock('nbHood', 'nbhoodx') + // [M2.24-1] 내 업체(프로필 고치기)에도 동네 칸
+      hoodBlock('nbHood') + // [M2.24-1] 내 업체(프로필 고치기)에도 동네 칸
       '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label></section>' +
       '<section class="card"><h2>' + esc(t('my_profs')) + '</h2><p class="mut sm">' + esc(t('my_profs_sub')) + '</p>' +
       profs.map(function (x) { var p = profOf(x); return '<div class="prof-row"><span class="pi">' + profIcon(x) + '</span><b>' + esc(nm(p)) + '</b><span class="mut sm">' + esc(p.items.length ? t('n_items', { n: p.items.length }) : t('my_items_only')) + '</span>' + (profs.length > 1 ? '<button type="button" class="x" data-rmprof="' + x + '" aria-label="' + esc(t('remove')) + '">×</button>' : '') + '</div>'; }).join('') +
@@ -1140,14 +1138,16 @@
     var bn = $('#bn'), bw = $('#bw'), bd = $('#bd');
     var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 500); }; };
     bn.addEventListener('input', deb(function () { setBiz({ name: bn.value.trim() }).then(refreshSendBtn); }));
+    $('#bcall').addEventListener('input', deb(function () { setBiz({ call: $('#bcall').value.trim() }).then(function () { flashSaved(); hoodSync(); }); })); // [M2.25-3]
+    $('#bcall').addEventListener('change', function () { setTimeout(afterBiz, 700); }); // 보낸 문서의 손님 화면도(칸을 벗어날 때 한 번)
+    if (S.callGo) { S.callGo = 0; setTimeout(function () { var c = $('#bcall'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus(); } }, 200); }
     Inp.phoneMask(bw, function (v) { phoneHint($('#wh'), v); });
     bw.addEventListener('input', deb(function () { var e = Inp.phoneE164(bw.value); if (e || !bw.value) setBiz({ wa: e }); }));
     Inp.maskWith(bd, Inp.docText);
     bd.addEventListener('input', deb(function () { setBiz({ docid: bd.value.trim() }); }));
     $('#lgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { setBiz({ logo: url }).then(function () { $('#lgb').innerHTML = '<img src="' + url + '" alt="">'; }); }); });
-    hoodWire('nbHood', function () { var bb = biz(); return { uf: bb.uf, city: bb.city, hoods: pubDraft().hoods }; },
-      function (v) { hoodAdd(v, biz()); route(window.scrollY); hoodRefocus('nbHood'); flashSaved(); },
-      function (ct, uf) { hoodCity(ct, uf); setBiz({ city: ct, uf: uf }).then(function () { route(window.scrollY); }); });
+    hoodWire('nbHood', function () { var bb = biz(); return { uf: bb.uf, city: bb.city }; }, function (v) { hoodSave(v); flashSaved(); },
+      function (ct, uf) { hoodCity(ct, uf); setBiz({ city: ct, uf: uf }); cityLabel('#bc', ct, uf); });
   }
   function refreshSendBtn() { var b = $('[data-act=continueSend]'); if (b) b.disabled = !bizReady(); }
   app.addEventListener('click', function (e) {
@@ -1157,7 +1157,6 @@
     if (e.target.closest('#lgx')) return setBiz({ logo: null }).then(route);
     if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); });
     if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { hoodCity(c, uf); setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
-    var nx = e.target.closest('[data-nbhoodx]'); if (nx) { hoodDel(+nx.dataset.nbhoodx); flashSaved(); return route(window.scrollY); }
     var cc = e.target.closest('[data-cpcopy]'); if (cc) return (navigator.clipboard ? navigator.clipboard.writeText(cc.dataset.cpcopy) : Promise.reject()).then(function () { toast('ok', t('copied')); }, function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
     if (e.target.closest('[data-act=addProf]')) return addProfSheet(function (id) { addProf(id); route(); });
     var rp = e.target.closest('[data-rmprof]'); if (rp) { var ps2 = profsOf().filter(function (x) { return x !== rp.dataset.rmprof; }); setv('profs', ps2); if (ps2.indexOf(S.set.prof) < 0) setv('prof', ps2[0]); return route(); }
@@ -2445,6 +2444,12 @@
   function isPractice(d) { return !!d.practice; }
 
   // ---- Início = "Agora" ----
+  /** [M2.25-3] 이미 쓰던 업체: 부르는 이름이 비어 있으면 한 번 안내 */
+  function callTip() {
+    var b = biz(); if (!b.name || b.call || S.set.callTip) return '';
+    return '<section class="card call-tip tb-row"><div class="tb-t"><b>' + esc(t('call_tip_t')) + '</b><span>' + esc(t('call_tip_b', { b: b.name })) + '</span></div><div class="row"><button type="button" class="btn" data-calltip="go">' + esc(t('call_tip_go')) + '</button><button type="button" class="link" data-calltip="x">' + esc(t('tip_ok')) + '</button></div></section>';
+  }
+  app.addEventListener('click', function (e) { var c = e.target.closest('[data-calltip]'); if (!c) return; setv('callTip', true); if (c.dataset.calltip === 'go') { S.callGo = 1; go('#/negocio'); } else route(window.scrollY); });
   function vHome() {
     if (!S.set.prof) return vWelcome();
     var b = biz(), now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
@@ -2478,6 +2483,7 @@
       (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
       (dr ? '<article class="hm-card me draft-bar" data-dr="' + dr.id + '"><div class="row-b hm-h"><b>' + esc(t('hm_draft_t')) + '</b><span class="mut sm">nº ' + esc(dr.num) + '</span></div><p>' + esc(t('hm_draft_b', { c: dr.client.nick || t('hm_draft_nocli'), n: dr.lines.length })) + '</p><a class="btn big-b" href="#/editar/' + dr.id + '">' + esc(t('hm_draft_btn')) + '</a></article>' : '') +
       mine.map(function (m) { return '<article class="hm-card me' + (m.d.unread ? ' news' : '') + '" data-hd="' + m.d.id + '">' + head(m.d) + nowCard(m.d, m.x, { news: true }) + tellCard(m.d) + '</article>'; }).join('') +
+      callTip() + // [M2.25-3] 내 차례 카드 아래(급한 것을 밀지 않게)
       (wait.length ? '<span class="hm-sec">' + esc(t('hm_wait', { n: wait.length })) + '</span>' + wait.map(function (m) {
         var n = m.x.now;
         return '<article class="hm-row' + (m.d.unread ? ' news' : '') + '">' + tellCard(m.d) + '<span class="hm-clock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>' +
@@ -2622,7 +2628,7 @@
     var b = biz(), ps = (d.profs && d.profs.length ? d.profs : profsOf()).map(function (x) { var p = profOf(x); return p ? { id: x, names: p.names || {} } : null; }).filter(Boolean);
     var mine = {}; S.docs.forEach(function (doc) { if (doc.kind === 'orc' && !doc.practice) doc.lines.forEach(function (l) { if (!l.material) mine[l.id] = (mine[l.id] || 0) + 1; }); });
     var top = Object.keys(mine).sort(function (x, y) { return mine[y] - mine[x]; }).slice(0, 6).map(function (id) { var l = null; S.docs.some(function (doc) { return doc.lines.some(function (x) { if (x.id === id) { l = x; return true; } }); }); return l ? PdfDoc.lineName(l, 'pt') : ''; }).filter(Boolean);
-    return { name: b.name, logo: b.logo || null, profs: ps, profName: ps[0] ? (ps[0].names.pt || ps[0].id) : '', uf: d.uf, city: d.city, hoods: d.hoods, bio: d.bio, wa: b.wa || '', items: top, lang: lang };
+    return { name: b.name, logo: b.logo || null, profs: ps, profName: ps[0] ? (ps[0].names.pt || ps[0].id) : '', uf: d.uf, city: d.city, hoods: d.hoods, bio: d.bio, wa: b.wa || '', items: top, lang: lang, call: b.call || '', addr: d.addr && d.addr.show ? { rua: d.addr.rua, num: d.addr.num, comp: d.addr.comp, show: true } : null }; // [M2.25] 거리·번지는 켰을 때만
   }
   /** convite: depois do 1º orçamento enviado ou do 1º pagamento confirmado — o que vier primeiro, uma vez só */
   function bizInvite(kind) {
@@ -2655,12 +2661,12 @@
       (bp ? '' : regAnyPre(pre) ? '' : '<p class="rg-new">' + esc(t('rg_new')) + '</p>') + // [M2.22] "확인만 하세요" 는 실제로 채운 칸에만(칸마다 filledHint)
       '<section class="card"><div class="row" style="align-items:center;gap:12px"><span class="p-logo lg" id="pubLg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span>' +
       (pre.logo || pre.name ? '<span class="mut sm">' + esc(t('bz_reg_logo')) + '</span>' : '<span class="mut sm">' + esc(t('rg_logo_auto')) + '</span>') + '</div>' +
-      '<label>' + esc(t('biz_name')) + '<input id="pubName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' + filledHint(pre.name && b.name) +
+      '<label>' + esc(t('biz_name2')) + '<input id="pubName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' + filledHint(pre.name && b.name) + callField('pubCall', b.call) +
       '<span class="mut sm">' + esc(t('bz_reg_profs')) + '</span><div class="chips">' + profsOf().map(chip).join('') + '</div>' + filledHint(pre.profs) + '</section>' +
       '<section class="card"><label>' + esc(t('biz_wa')) + '<input id="pubWa" inputmode="tel" autocomplete="tel-national" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="pubWh"></div>' + filledHint(pre.wa && b.wa) + '<span class="mut sm">' + esc(t('rg_q4_b')) + '</span></section>' +
       '<section class="card"><span class="mut sm">' + esc(t('bz_reg_area')) + '</span>' +
       '<div class="pick-row" id="pubCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' + filledHint(pre.city && d.city) +
-      hoodField('hoodIn', d.hoods, 'hoodx') +
+      '<span class="mut sm hd-lbl">' + esc(t('hd_lbl2')) + '</span>' + hoodField('hoodIn', d.hoods) +
       '<label class="full">' + esc(t('bz_reg_bio')) + '<input id="pubBio" maxlength="140" value="' + esc(d.bio) + '" placeholder="' + esc(t('bz_reg_bio_ph')) + '"></label></section>' +
       (bp && bp.founder ? '<section class="card fd on">' + founderNo(bp) + '<b>' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</b></section>'
         : fi ? (fi.open ? '<section class="card fd"><b>' + esc(founderText(fi)) + '</b><span class="mut sm">' + esc(t('bz_fd_b', { d: fi.discount })) + '</span></section>' : '<p class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>') : '') +
@@ -2675,13 +2681,12 @@
     var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 400); }; };
     $('.pub-reg').addEventListener('input', function () { this.querySelectorAll('.err').forEach(function (x) { x.remove(); }); });
     $('#pubName').addEventListener('input', deb(function () { var v = $('#pubName').value.trim(); if (v.length >= 2) setBiz({ name: v }); var lg = $('#pubLg'); if (lg && !biz().logo) lg.textContent = initials(v || '?'); }));
+    $('#pubCall').addEventListener('input', deb(function () { setBiz({ call: $('#pubCall').value.trim() }); })); // [M2.25-3]
     var pw = $('#pubWa'); Inp.phoneMask(pw, function (v) { phoneHint($('#pubWh'), v); }); pw.addEventListener('input', deb(function () { var e = Inp.phoneE164(pw.value); if (e) setBiz({ wa: e }); }));
-    hoodWire('hoodIn', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city, hoods: dd.hoods }; },
-      function (v) { var dd = pubDraft(); if (dd.hoods.length < 6 && dd.hoods.map(hoodKey).indexOf(hoodKey(v)) < 0) dd.hoods.push(v); save({ hoods: dd.hoods }); vPub(); hoodRefocus('hoodIn'); },
-      function (ct, uf) { save({ city: ct, uf: uf }); });
+    hoodWire('hoodIn', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city }; }, function (v) { save({ hoods: v }); },
+      function (ct, uf) { save({ city: ct, uf: uf }); cityLabel('#pubCity', ct, uf); });
     $('.pub-reg').addEventListener('click', function (e) {
       var c = e.target.closest('#pubCity'); if (c) return citySheet(d.uf || b.uf || Inp.ufOfPhone(b.wa) || 'SP', d.city, function (ct, uf) { save({ city: ct, uf: uf }); closeSheet(); vPub(); });
-      var x = e.target.closest('[data-hoodx]'); if (x) { var dd = pubDraft(); dd.hoods.splice(+x.dataset.hoodx, 1); save({ hoods: dd.hoods }); return vPub(); }
       var pp = e.target.closest('[data-pubprof]'); if (pp) { var d2 = pubDraft(), i = d2.profs.indexOf(pp.dataset.pubprof); if (i >= 0) { if (d2.profs.length > 1) d2.profs.splice(i, 1); } else d2.profs.push(pp.dataset.pubprof); save({ profs: d2.profs }); return vPub(); }
     });
   }
@@ -2718,9 +2723,39 @@
       founderNo(bp) + (bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
       '<span class="mut sm">' + esc(t('bz_addr')) + '</span><div class="pub-url"><b>' + esc(url.replace('https://', '')) + '</b></div>' +
       '<div class="row"><button type="button" class="btn grow" data-act="pubCopy">' + esc(t('bz_copy')) + '</button><a class="btn ghost grow" href="' + esc(url) + '/" target="_blank" rel="noopener">' + esc(t('bz_view')) + '</a></div>' +
-      '<details class="pub-insta"><summary>' + esc(t('bz_insta')) + '</summary><ol class="ig-steps"><li><span class="ig-ph">' + svgIc('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/>', 22) + '</span>' + esc(t('bz_insta_1')) + '</li><li><span class="ig-ph">' + svgIc('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 22) + '</span>' + esc(t('bz_insta_2')) + '</li><li><span class="ig-ph">' + svgIc('<path d="M5 12l5 5 9-10"/>', 22) + '</span>' + esc(t('bz_insta_3')) + '</li></ol></details>' +
+      shareBox(bp) +
       '<div class="row"><a class="pill gray" href="#/pagina">' + esc(t('bz_edit')) + '</a><button type="button" class="pill gray" data-act="pubToggle">' + esc(bp.published ? t('bz_off') : t('bz_on')) + '</button>' + (bp.slugChanged ? '' : '<button type="button" class="pill gray" data-act="pubSlug">' + esc(t('bz_slug')) + '</button>') + '</div>' +
       '<button type="button" class="btn ghost wa" data-act="pubInvite">' + ICON.wa + esc(t('bz_invite')) + '</button>' + (bp.invites ? '<span class="mut sm">' + esc(t('bz_invites', { n: bp.invites })) + '</span>' : '') + '</section>';
+  }
+  /** [M2.25-5] 인스타·WhatsApp Business 프로필에 내 페이지 링크 넣기 — 복사 + 앱 열기 + 남는 안내 + 3단계 그림 */
+  function shareBox(bp) {
+    if (!S.srcAsk) { S.srcAsk = 1; Api.bizGet(bp.id, bp.key).then(function (g) { if (g && g.srcCounts) return setv('bizPub', Object.assign({}, bizPub(), { srcCounts: g.srcCounts })).then(function () { var el = $('#igCnt'); if (el) el.outerHTML = srcCnt(); }); }).catch(function () {}); }
+    var ph = function (inner) { return '<svg class="ig-pic" viewBox="0 0 64 96" aria-hidden="true"><rect x="4" y="2" width="56" height="92" rx="9" fill="none" stroke="currentColor" stroke-width="2.5"/>' + inner + '</svg>'; };
+    var pics = [
+      ph('<circle cx="32" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="14" y="40" width="36" height="9" rx="4.5" fill="currentColor"/><path d="M14 60h36M14 70h24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'),
+      ph('<path d="M14 20h36M14 32h36" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".45"/><rect x="11" y="42" width="42" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M18 48.5h22" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M45 45.5v6M42 48.5h6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'),
+      ph('<rect x="11" y="24" width="42" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M17 30.5h26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><rect x="14" y="62" width="36" height="12" rx="6" fill="currentColor"/><path d="M26 68l4 4 8-8" stroke="var(--card,#fff)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')];
+    return '<section class="ig-box"><b class="ig-h">' + esc(t('ig_h')) + '</b>' +
+      '<button type="button" class="btn ig-go" data-act="pubInsta">' + svgIc('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/>', 20) + esc(t('ig_go')) + '</button>' +
+      '<p class="ig-done" id="igDone" hidden></p>' +
+      '<ol class="ig-pics">' + pics.map(function (x, k) { return '<li>' + x + '<span><b>' + (k + 1) + '</b> ' + esc(t('ig_s' + (k + 1))) + '</span></li>'; }).join('') + '</ol>' +
+      srcCnt() +
+      '<button type="button" class="btn ghost wa ig-wb" data-act="pubWabiz">' + ICON.wa + esc(t('wb_go')) + '</button>' +
+      '<p class="ig-done" id="wbDone" hidden></p></section>';
+  }
+  function srcCnt() {
+    var c = (bizPub() || {}).srcCounts || {}, n = c['orca-insta'] || 0, w = c['orca-wabiz'] || 0;
+    return '<span id="igCnt" class="mut sm ig-cnt">' + (n || w ? esc([n ? t('ig_cnt', { n: n }) : '', w ? t('wb_cnt', { n: w }) : ''].filter(Boolean).join(' · ')) : '') + '</span>';
+  }
+  function pubShare(kind) {
+    var bp = bizPub(), url = Api.pubLink(bp.slug) + '/?src=' + (kind === 'insta' ? 'orca-insta' : 'orca-wabiz');
+    var box = $(kind === 'insta' ? '#igDone' : '#wbDone');
+    return copyText(url).then(function () {
+      if (box) { box.hidden = false; box.textContent = t(kind === 'insta' ? 'ig_done' : 'wb_done'); }
+      gaEv(kind === 'insta' ? 'share_insta' : 'share_wabiz', S.set.prof);
+      if (kind === 'insta') window.open('https://www.instagram.com/accounts/edit/', '_blank', 'noopener');
+      else if (/Android/i.test(navigator.userAgent)) location.href = 'intent://send#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end'; // 앱이 없으면 아무 일 없음 — 안내 글은 남음
+    });
   }
   function pubToggle() {
     var bp = bizPub(), on = !bp.published;
@@ -2801,79 +2836,130 @@
       return out;
     }));
   }
-  function hoodField(id, hoods, xattr) {
-    return '<div class="chips">' + hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-' + xattr + '="' + i + '">' + esc(x) + ' ×</button>'; }).join('') + '</div>' +
-      (hoods.length < 6 ? '<div class="hood-box"><input id="' + id + '" class="hd-in" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('hd_ph')) + '">' +
-        '<div class="hd-sug" id="' + id + 'S"></div><button type="button" class="hd-cep-b" id="' + id + 'C">' + svgIc('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 16) + esc(t('hd_cep')) + '</button><div id="' + id + 'Z"></div></div>'
-        : '<span class="mut sm">' + esc(t('hd_max')) + '</span>');
+  // [M2.25-1] 동네 칸 = 보통 글자 칸(전에는 고르면 칸 위 칩). 후보를 누르거나 Enter/다음 → 칸 안에 글자로 들어가고 다음 칸으로.
+  // 여러 동네는 "+ 동네 더 넣기"로 칸을 하나 더. 지우고 다시 쓸 수 있음. 바뀔 때마다 save(동네 목록)
+  function hoodField(id, hoods) {
+    var hs = hoods.length ? hoods : [''], a = (S.set.pubDraft || {}).addr || null;
+    return '<div class="hood-list" id="' + id + 'L">' + hs.map(function (x, i) { return hoodRow(id, i, x); }).join('') + '</div>' +
+      '<div class="hd-acts"><button type="button" class="link hd-more" id="' + id + 'M"' + (hs.length >= 6 ? ' hidden' : '') + '>' + esc(t('hd_more')) + '</button>' +
+      '<button type="button" class="hd-cep-b" id="' + id + 'C">' + svgIc('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 16) + esc(t('hd_cep')) + '</button></div>' +
+      '<div id="' + id + 'Z">' + (a && a.rua ? hoodAddrHtml(id, a) : '') + '</div>';
   }
-  function hoodRefocus(id) { setTimeout(function () { var i = $('#' + id); if (i) i.focus(); }, 0); }
-  /** 칸에 친 채로 "다음"·"등록"을 누르면 그 글도 넣음(공식 이름이 있으면 그것으로) */
+  function hoodRow(id, i, v) {
+    return '<div class="hood-box"><input' + (i ? '' : ' id="' + id + '"') + ' class="hd-in" data-hi="' + i + '" maxlength="40" autocomplete="off" enterkeyhint="next" value="' + esc(v || '') + '" placeholder="' + esc(t(i ? 'hd_ph2' : 'hd_ph')) + '"><div class="hd-sug"></div></div>';
+  }
+  /** CEP 로 찾은 주소: 거리(고칠 수 있음)·동네·도시 + 번지·보충(선택) + 공개 페이지에 거리·번지 보이기(기본 끔) */
+  function hoodAddrHtml(id, a) {
+    return '<div class="hd-addr"><label>' + esc(t('ad_rua')) + '<input id="' + id + 'Ar" maxlength="80" value="' + esc(a.rua || '') + '"></label>' +
+      '<div class="hd-where" id="' + id + 'Aw">' + esc([a.bairro, a.city ? a.city + (a.uf ? ' — ' + a.uf : '') : ''].filter(Boolean).join(' · ')) + (a.cep ? ' <span class="mut sm">CEP ' + esc(a.cep) + '</span>' : '') + '</div>' +
+      '<div class="row hd-opt"><label>' + esc(t('ad_num')) + ' <small>' + esc(t('opt')) + '</small><input id="' + id + 'An" maxlength="12" inputmode="text" value="' + esc(a.num || '') + '"></label>' +
+      '<label class="grow">' + esc(t('ad_comp')) + ' <small>' + esc(t('opt')) + '</small><input id="' + id + 'Ac" maxlength="40" value="' + esc(a.comp || '') + '"></label></div>' +
+      '<p class="mut sm">' + esc(t('ad_note')) + '</p>' +
+      '<label class="check"><input type="checkbox" id="' + id + 'As"' + (a.show ? ' checked' : '') + '> ' + esc(t('ad_show')) + '</label></div>';
+  }
+  function hoodSave(a) { var d = pubDraft(); d.hoods = a; setv('pubDraft', d); hoodSync(); }
+  function hoodAddrSave(a) { var d = pubDraft(); d.addr = a; setv('pubDraft', d); hoodSync(); }
+  function hoodVals(id) {
+    var L0 = $('#' + id + 'L'); if (!L0) return null;
+    var seen = {}, out = [];
+    L0.querySelectorAll('.hd-in').forEach(function (i) { var v = i.value.trim().replace(/\s+/g, ' '); var k = hoodKey(v); if (v.length >= 2 && !seen[k]) { seen[k] = 1; out.push(v); } });
+    return out.slice(0, 6);
+  }
+  /** 칸에 친 채로 "다음"·"등록"을 누를 때: 칸의 글을 그대로 목록으로(공식 이름이 있으면 그것으로) */
   function hoodFlush(id, d) {
-    var i = $('#' + id), v = i && i.value.trim(); if (!v || v.length < 2 || d.hoods.length >= 6) return false;
-    var nm2 = (S.hoodNow || []).filter(function (n) { return hoodKey(n) === hoodKey(v); })[0] || v;
-    if (d.hoods.map(hoodKey).indexOf(hoodKey(nm2)) >= 0) return false;
-    d.hoods.push(nm2); return true;
+    var v = hoodVals(id); if (!v) return false;
+    d.hoods = v.map(function (x) { return (S.hoodNow || []).filter(function (n) { return hoodKey(n) === hoodKey(x); })[0] || x; }); return true;
   }
-  function hoodWire(id, where, add, setCity) {
-    var inp = $('#' + id); if (!inp) return;
-    var box = $('#' + id + 'S'), list = [], w0 = where();
+  /** 다음 칸으로(같은 화면·창 안에서 이 칸 다음의 글자 칸). 없으면 키보드를 닫음 */
+  function focusNext(el) {
+    var root = el.closest('.sheet') || $('#app'), all = [].slice.call(root.querySelectorAll('input:not([type=checkbox]):not([type=file]):not([hidden]), textarea')).filter(function (x) { return x.offsetParent !== null && !x.disabled; });
+    var n = all[all.indexOf(el) + 1];
+    if (n) { n.focus(); if (n.scrollIntoView) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else el.blur();
+  }
+  function hoodWire(id, where, save, setCity) {
+    var L0 = $('#' + id + 'L'); if (!L0) return;
+    save = save || hoodSave;
+    var list = [];
     var official = function (v) { return list.filter(function (n) { return hoodKey(n) === hoodKey(v); })[0] || v; };
-    var load = function (w) { return hoodList(w.uf, w.city).then(function (l) { list = S.hoodNow = l; return l; }); };
-    load(w0).then(function () { if (inp.value) paint(); });
-    var paint = function () {
-      var raw = inp.value.trim(), q = hoodKey(raw);
-      if (q.length < 2) { box.innerHTML = ''; return; }
-      if (!where().city && !list.length) { box.innerHTML = '<small class="hd-src hd-nocity">' + esc(t('hd_nocity')) + '</small><button type="button" class="hd-o hd-new" data-hdo="' + esc(raw) + '">' + esc(t('hd_add', { n: raw })) + '</button>'; return; } // [M2.24-1] 도시를 안 골랐으면 후보가 없음 → 이유를 알려 줌
-      var have = where().hoods.map(hoodKey);
+    var load = function (w) { return hoodList(w.uf, w.city).then(function (l) { list = S.hoodNow = l; var ae = document.activeElement; if (ae && ae.classList.contains('hd-in') && L0.contains(ae)) paint(ae); return l; }); }; // 목록이 늦게 오면 치던 칸에 후보를 다시 그림
+    load(where());
+    var T0 = null, keep = function () { clearTimeout(T0); T0 = setTimeout(function () { var v = hoodVals(id); if (v) save(v); }, 300); };
+    var paint = function (inp) {
+      var box = inp.parentNode.querySelector('.hd-sug'), raw = inp.value.trim(), q = hoodKey(raw);
+      if (q.length < 2 || document.activeElement !== inp) { box.innerHTML = ''; return; }
+      if (!where().city && !list.length) { box.innerHTML = '<small class="hd-src hd-nocity">' + esc(t('hd_nocity')) + '</small>'; return; } // [M2.24-1]
+      var have = [].slice.call(L0.querySelectorAll('.hd-in')).filter(function (x) { return x !== inp; }).map(function (x) { return hoodKey(x.value); });
       var m = list.map(function (n) {
-        var k = hoodKey(n); if (have.indexOf(k) >= 0) return null;
+        var k = hoodKey(n); if (have.indexOf(k) >= 0 || k === q) return null;
         var r = k.indexOf(q) === 0 ? 0 : hoodSlug(n).split('-').some(function (wd) { return wd.indexOf(q) === 0; }) ? 1 : k.indexOf(q) >= 0 ? 2 : 9;
         return r < 9 ? { n: n, r: r } : null;
       }).filter(Boolean).sort(function (a, b) { return a.r - b.r || a.n.length - b.n.length || a.n.localeCompare(b.n, 'pt'); }).slice(0, 6);
-      var exact = m.some(function (x) { return hoodKey(x.n) === q; }) || have.indexOf(q) >= 0;
       box.innerHTML = m.map(function (x) { return '<button type="button" class="hd-o" data-hdo="' + esc(x.n) + '">' + esc(x.n) + '</button>'; }).join('') +
-        (exact ? '' : '<button type="button" class="hd-o hd-new" data-hdo="' + esc(raw) + '">' + esc(t('hd_add', { n: raw })) + '</button>') +
         (m.length ? '<small class="hd-src">IBGE 2022 · © OpenStreetMap</small>' : ''); // 동네 목록 출처(OSM 은 ODbL — 출처 표시 필요)
     };
-    inp.addEventListener('input', paint);
-    box.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // 누르는 동안 칸에서 손이 떨어져 키보드가 닫히지 않게
-    box.addEventListener('click', function (e) { var o = e.target.closest('[data-hdo]'); if (o) add(official(o.dataset.hdo)); });
-    inp.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter') return; e.preventDefault();
-      var v = inp.value.trim(), f = box.querySelector('.hd-o:not(.hd-new)'); if (v.length < 2) return;
-      add(f ? f.dataset.hdo : official(v));
+    var pick = function (inp, v) { inp.value = v; inp.parentNode.querySelector('.hd-sug').innerHTML = ''; var vv = hoodVals(id); if (vv) save(vv); focusNext(inp); };
+    var wireIn = function (inp) {
+      inp.addEventListener('input', function () { paint(inp); keep(); });
+      inp.addEventListener('focus', function () { paint(inp); });
+      inp.addEventListener('blur', function () { setTimeout(function () { var b = inp.parentNode.querySelector('.hd-sug'); if (b && document.activeElement !== inp) b.innerHTML = ''; }, 200); var o = official(inp.value.trim()); if (inp.value.trim() && o !== inp.value.trim()) inp.value = o; keep(); });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return; e.preventDefault();
+        var f = inp.parentNode.querySelector('.hd-o'), v0 = inp.value.trim(), ex = list.some(function (n) { return hoodKey(n) === hoodKey(v0); }); pick(inp, !ex && f && hoodKey(v0).length >= 2 ? f.dataset.hdo : official(v0)); // 이름을 다 쳤으면 그 이름 그대로
+      });
+      var box = inp.parentNode.querySelector('.hd-sug');
+      box.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // 누르는 동안 칸에서 손이 떨어져 키보드가 닫히지 않게
+      box.addEventListener('click', function (e) { var o = e.target.closest('[data-hdo]'); if (o) pick(inp, o.dataset.hdo); });
+    };
+    L0.querySelectorAll('.hd-in').forEach(wireIn);
+    var mb = $('#' + id + 'M');
+    mb.addEventListener('click', function () {
+      var n = L0.querySelectorAll('.hd-in').length; if (n >= 6) return;
+      L0.insertAdjacentHTML('beforeend', hoodRow(id, n, '')); var ni = L0.lastElementChild.querySelector('.hd-in'); wireIn(ni); ni.focus();
+      if (n + 1 >= 6) mb.hidden = true;
     });
-    // CEP 로 찾기
+    // CEP 로 찾기 [M2.25-2] 결과(거리·동네·도시·UF)가 칸에 남음. 전에는 동네를 칩으로 넣자마자 화면을 다시 그려 CEP 칸·결과가 지워졌음
     var cb = $('#' + id + 'C'), zb = $('#' + id + 'Z');
+    var wireAddr = function (a) {
+      var g = function (k) { return $('#' + id + k); };
+      var put = function () { a.rua = g('Ar').value.trim(); a.num = g('An').value.trim(); a.comp = g('Ac').value.trim(); a.show = g('As').checked; hoodAddrSave(a); };
+      ['Ar', 'An', 'Ac'].forEach(function (k) { g(k).addEventListener('input', put); g(k).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); focusNext(this); } }); });
+      g('As').addEventListener('change', put);
+    };
+    var a0 = (S.set.pubDraft || {}).addr; if (a0 && a0.rua && $('#' + id + 'Ar')) wireAddr(Object.assign({}, a0));
     cb.addEventListener('click', function () {
       cb.hidden = true;
-      zb.innerHTML = '<label class="hd-cep">' + esc(t('hd_cep_l')) + '<input id="' + id + 'Zi" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000"></label><div class="hint" id="' + id + 'Zh"></div>';
+      zb.innerHTML = '<label class="hd-cep">' + esc(t('hd_cep_l')) + '<input id="' + id + 'Zi" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000"></label><div class="hint" id="' + id + 'Zh"></div><div id="' + id + 'Za"></div>';
       var zi = $('#' + id + 'Zi'), zh = $('#' + id + 'Zh'); zi.focus();
       zi.addEventListener('input', function () {
-        var dg = zi.value.replace(/\D/g, '').slice(0, 8); zi.value = dg.length > 5 ? dg.slice(0, 5) + '-' + dg.slice(5) : dg; zh.textContent = '';
+        var dg = zi.value.replace(/\D/g, '').slice(0, 8); zi.value = dg.length > 5 ? dg.slice(0, 5) + '-' + dg.slice(5) : dg; zh.textContent = ''; zh.className = 'hint';
         if (dg.length !== 8) return;
         zh.textContent = t('hd_cep_wait');
+        var bad = function () { zh.className = 'hint bad'; zh.textContent = t('hd_cep_no2'); var f = L0.querySelector('.hd-in'); if (f) f.focus(); };
         tfetch('https://viacep.com.br/ws/' + dg + '/json/', {}, 8000).then(function (r) { return r.ok ? r.json() : { erro: true }; }).then(function (j) {
-          if (!j || j.erro) { zh.textContent = t('hd_cep_no'); return; }
+          if (!j || j.erro) return bad();
           var w = where();
-          if (w.city && hoodKey(w.city) !== hoodKey(j.localidade)) { zh.textContent = t('hd_cep_other', { c: j.localidade + ' — ' + j.uf }); return; }
-          if (!w.city) setCity(j.localidade, j.uf);
-          if (!j.bairro) { zh.textContent = t('hd_cep_nob'); return; }
-          load({ uf: j.uf, city: j.localidade }).then(function () { gaEv('hood_cep', S.set.prof); add(official(j.bairro)); });
-        }, function () { zh.textContent = t('hd_cep_no'); });
+          if (w.city && hoodKey(w.city) !== hoodKey(j.localidade)) { zh.className = 'hint bad'; zh.textContent = t('hd_cep_other', { c: j.localidade + ' — ' + j.uf }); return; }
+          if (!w.city && setCity) setCity(j.localidade, j.uf);
+          zh.textContent = '';
+          load({ uf: j.uf, city: j.localidade }).then(function () {
+            gaEv('hood_cep', S.set.prof);
+            if (j.bairro) { var ins = [].slice.call(L0.querySelectorAll('.hd-in')), bn = official(j.bairro); if (!ins.some(function (x) { return hoodKey(x.value) === hoodKey(bn); })) { var e0 = ins.filter(function (x) { return !x.value.trim(); })[0] || ins[0]; e0.value = bn; } var vv = hoodVals(id); if (vv) save(vv); }
+            var a = { cep: dg.slice(0, 5) + '-' + dg.slice(5), rua: j.logradouro || '', bairro: j.bairro ? official(j.bairro) : '', city: j.localidade, uf: j.uf, num: '', comp: '', show: false };
+            hoodAddrSave(a);
+            $('#' + id + 'Za').innerHTML = hoodAddrHtml(id, a); wireAddr(a);
+            var an = $('#' + id + (a.rua ? 'An' : 'Ar')); if (an) an.focus();
+          });
+        }, bad);
       });
     });
   }
   // [M2.24-1] 내 업체·처음 정보 창의 동네 칸 — 자료는 등록과 같은 kv pubDraft.hoods. 등록한 업체면 공개 페이지에도 바로 반영(hoodSync)
-  function hoodBlock(id, xattr) { return '<span class="mut sm hd-lbl">' + esc(t('hd_lbl')) + '</span>' + hoodField(id, pubDraft().hoods, xattr); }
-  function hoodAdd(v, b) {
-    var dd = pubDraft(); if (dd.hoods.length >= 6 || dd.hoods.map(hoodKey).indexOf(hoodKey(v)) >= 0) return;
-    dd.hoods.push(v); if (!dd.city && b && b.city) { dd.city = b.city; dd.uf = b.uf; }
-    setv('pubDraft', dd); hoodSync();
-  }
-  function hoodDel(i) { var dd = pubDraft(); dd.hoods.splice(i, 1); setv('pubDraft', dd); hoodSync(); }
+  /** [M2.25-3] 부르는 이름(비면 상호). 손님 WhatsApp 첫인사·공개 페이지 "담당"·손님 화면 머리·손님 쪽 알림 글에 씀 */
+  function callField(id, v) { return '<label>' + esc(t('call_l')) + '<input id="' + id + '" maxlength="40" value="' + esc(v || '') + '" placeholder="' + esc(t('call_ph')) + '" autocomplete="nickname"></label><span class="mut sm call-h">' + esc(t('call_h')) + '</span>'; }
+  function hoodBlock(id) { return '<span class="mut sm hd-lbl">' + esc(t('hd_lbl')) + '</span>' + hoodField(id, pubDraft().hoods); }
   function hoodCity(ct, uf) { var dd = pubDraft(); if (dd.city !== ct) { dd.city = ct; dd.uf = uf; setv('pubDraft', dd); } }
+  /** 도시 줄 글만 바꿈(화면을 다시 그리면 쓰던 칸이 지워져서) */
+  function cityLabel(sel, ct, uf) { var e = $(sel + ' b'); if (e) { e.textContent = ct + (uf ? ' — ' + uf : '') + ' ›'; e.className = ''; } }
   var hoodSyncT = null;
   function hoodSync() {
     var bp = bizPub(); if (!bp) return;
@@ -2896,6 +2982,16 @@
     var fi = founderCache;
     if (!fi) { Api.founder().then(function (x) { founderCache = x; var el = $('#rgFd'); if (el) el.outerHTML = regFounder(); }).catch(function () {}); return '<div id="rgFd"></div>'; }
     return fi.open ? '<p id="rgFd" class="rg-fd">' + esc(founderText(fi)) + '</p>' : '<p id="rgFd" class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>';
+  }
+  /** [M2.25-4] 등록 첫 화면 창립 업체 카드 — 자리 다 차면 없음, 숫자는 서버가 left 를 줄 때(200곳 뒤)만 */
+  var FD_IC = '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>';
+  function regFdCard() {
+    var fi = founderCache, bp = bizPub();
+    if (bp && bp.founder) return '<div id="rgFd" class="fd-card yes"><span class="fd-ic">' + svgIc('<path d="M5 12l5 5 9-10"/>', 22) + '</span><b>' + esc(t('fd_yes')) + '</b></div>';
+    if (!fi) { Api.founder().then(function (x) { founderCache = x; var el = $('#rgFd'); if (el) el.outerHTML = regFdCard(); }).catch(function () {}); return '<div id="rgFd"></div>'; }
+    if (!fi.open) return '<div id="rgFd"></div>';
+    return '<section id="rgFd" class="fd-card"><span class="fd-ic">' + svgIc(FD_IC, 22) + '</span><div class="fd-tx"><b>' + esc(t('fd_card_t', { max: fi.max })) + '</b><ul><li>' + esc(t('fd_card_1', { d: fi.discount || 50 })) + '</li><li>' + esc(t('fd_card_2')) + '</li></ul>' +
+      (fi.left != null ? '<span class="fd-left">' + esc(t('bz_fd_left', { left: fi.left })) + '</span>' : '') + '</div></section>';
   }
   function vReg(n) {
     if (bizPub() && n !== 5) return go('#/negocio');
@@ -2921,32 +3017,32 @@
     } else if (n === 2) {
       h = '<h2 class="rg-q">' + esc(t('rg_q2')) + '</h2><section class="card"><div class="logo-row"><button type="button" class="p-logo lg" id="rgLg" aria-label="' + esc(t('add_logo')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</button>' +
         '<div><button type="button" class="pill gray" id="rgLg2">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button><span class="mut sm" style="display:block">' + esc(t('rg_logo_auto')) + '</span></div></div>' +
-        '<label>' + esc(t('biz_name')) + '<input id="rgName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' + filledHint(pre.name || pre.logo) + '</section><input type="file" id="rgLgf" accept="image/*" hidden>';
+        '<label>' + esc(t('biz_name2')) + '<input id="rgName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label>' + filledHint(pre.name || pre.logo) + callField('rgCall', b.call) + '</section><input type="file" id="rgLgf" accept="image/*" hidden>';
     } else if (n === 3) {
       h = '<h2 class="rg-q">' + esc(t('rg_q3')) + '</h2><section class="card">' +
         '<div class="pick-row" id="rgCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' + filledHint(pre.city && d.city) +
-        '<span class="mut sm">' + esc(t('bz_reg_area')) + '</span>' + hoodField('rgHood', d.hoods, 'rghoodx') + '</section>';
+        '<span class="mut sm">' + esc(t('bz_reg_area')) + '</span>' + hoodField('rgHood', d.hoods) + '</section>';
     } else {
       h = '<h2 class="rg-q">' + esc(t('rg_q4')) + '</h2><p class="mut sm">' + esc(t('rg_q4_b')) + '</p><section class="card"><label>' + esc(t('biz_wa')) + '<input id="rgWa" inputmode="tel" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678" autocomplete="tel-national"></label><div class="hint" id="rgWh"></div>' + filledHint(pre.wa && b.wa) + '</section>' +
         '<section class="card pub-yn"><b>' + esc(t('bz_pub_y')) + '</b><span class="mut sm">' + esc(t('bz_pub_y_b')) + '</span><b>' + esc(t('bz_pub_n')) + '</b><span class="mut sm">' + esc(t('bz_pub_n_b')) + '</span></section>';
     }
-    app.innerHTML = head + '<main class="scroll pad-b rg">' + regBar(n) + regFounder() + h +
+    app.innerHTML = head + '<main class="scroll pad-b rg">' + regBar(n) + (n === 1 ? regFdCard() : regFounder()) + h +
       '<button type="button" class="btn big-b rg-next" data-rgnext="' + n + '">' + esc(n === 4 ? t('bz_reg_go') : t('rg_next')) + '</button></main>';
     $('main.rg').addEventListener('input', function () { this.querySelectorAll('.err').forEach(function (x) { x.remove(); }); }); // 고쳐 쓰기 시작하면 칸 아래 안내를 지움
     var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 400); }; };
     if (n === 2) {
+      $('#rgCall').addEventListener('input', deb(function () { setBiz({ call: $('#rgCall').value.trim() }); })); // [M2.25-3]
       $('#rgName').addEventListener('input', deb(function () { setBiz({ name: $('#rgName').value.trim() }); var lg = $('#rgLg'); if (lg && !biz().logo) lg.textContent = initials($('#rgName').value || '?'); }));
       $('#rgLgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { setBiz({ logo: url }).then(function () { vReg(2); }); }); });
     }
-    if (n === 3) hoodWire('rgHood', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city, hoods: dd.hoods }; },
-      function (v) { var dd = pubDraft(); if (dd.hoods.length < 6 && dd.hoods.map(hoodKey).indexOf(hoodKey(v)) < 0) dd.hoods.push(v); setv('pubDraft', Object.assign(dd, {})); vReg(3); hoodRefocus('rgHood'); },
-      function (ct, uf) { setv('pubDraft', Object.assign(pubDraft(), { city: ct, uf: uf })); setBiz({ city: ct, uf: uf }); });
+    if (n === 3) hoodWire('rgHood', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city }; }, function (v) { setv('pubDraft', Object.assign(pubDraft(), { hoods: v })); },
+      function (ct, uf) { setv('pubDraft', Object.assign(pubDraft(), { city: ct, uf: uf })); setBiz({ city: ct, uf: uf }); cityLabel('#rgCity', ct, uf); });
     if (n === 4) { var bw = $('#rgWa'); Inp.phoneMask(bw, function (v) { phoneHint($('#rgWh'), v); }); bw.addEventListener('input', deb(function () { var e = Inp.phoneE164(bw.value); if (e || !bw.value) setBiz({ wa: e }); })); }
   }
   function regNext(n, btn) {
     var b = biz(), d = pubDraft();
     if (n === 1) { if (!profsOf().length) return fieldErr($('.rg-profs'), t('rg_need_prof')); setv('pubDraft', Object.assign(d, { profs: profsOf().slice(0, 3) })); return go('#/registro/2'); }
-    if (n === 2) { var nmv = ($('#rgName').value || '').trim(); if (nmv.length < 2) return fieldErr($('#rgName'), t('rg_need_name')); return setBiz({ name: nmv }).then(function () { go('#/registro/3'); }); }
+    if (n === 2) { var nmv = ($('#rgName').value || '').trim(); if (nmv.length < 2) return fieldErr($('#rgName'), t('rg_need_name')); return setBiz({ name: nmv, call: ($('#rgCall').value || '').trim() }).then(function () { go('#/registro/3'); }); }
     if (n === 3) { if (!d.city) return fieldErr($('#rgCity'), t('bz_need_city')); hoodFlush('rgHood', d); setv('pubDraft', d); return go('#/registro/4'); }
     var e = Inp.phoneE164($('#rgWa').value); if (!e) return fieldErr($('#rgWa'), t('bz_need_wa2'));
     btn.disabled = true;
@@ -2973,7 +3069,6 @@
     if (e.target.closest('#rgLg,#rgLg2')) return $('#rgLgf').click();
     var b = biz(), d = pubDraft();
     if (e.target.closest('#rgCity')) return citySheet(d.uf || b.uf || Inp.ufOfPhone(b.wa) || 'SP', d.city, function (ct, uf) { setv('pubDraft', Object.assign(d, { city: ct, uf: uf })); setBiz({ city: ct, uf: uf }).then(function () { closeSheet(); vReg(3); }); });
-    var hx = e.target.closest('[data-rghoodx]'); if (hx) { d.hoods.splice(+hx.dataset.rghoodx, 1); setv('pubDraft', d); return vReg(3); }
     var nx = e.target.closest('[data-rgnext]'); if (nx) return regNext(+nx.dataset.rgnext, nx);
     if (e.target.closest('[data-rgq]')) gaEv('reg_first_quote', S.set.prof);
   });
@@ -3060,6 +3155,8 @@
       case 'pushLater': setv('pushCard', 'no'); route(); return toast('info', t('push_later_t'));
       case 'pubSave': return pubSave(el);
       case 'pubInvite': return invite();
+      case 'pubInsta': return pubShare('insta');
+      case 'pubWabiz': return pubShare('wabiz');
       case 'pubCopy': { var bpc = bizPub(); return copyText(Api.pubLink(bpc.slug) + '/').then(function () { toast('ok', t('bz_copied')); }); }
       case 'pubToggle': return pubToggle();
       case 'pubSlug': return pubSlugSheet();

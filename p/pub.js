@@ -12,7 +12,7 @@
   function initials(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
   function profName(d, L) { var p = (d.profs || [])[0]; return p ? ((p.names || {})[L] || (p.names || {}).pt || d.profName || '') : (d.profName || ''); }
   function profNames(d, L) { return (d.profs || []).map(function (p) { return (p.names || {})[L] || (p.names || {}).pt || p.id; }).join(' · ') || d.profName || ''; }
-  function area(d) { return [(d.hoods || []).join(', '), d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : ''].filter(Boolean).join(' · '); }
+  function area(d) { var a = d.addr; return [a && a.rua ? a.rua + (a.num ? ', ' + a.num : '') + (a.comp ? ' — ' + a.comp : '') : '', (d.hoods || []).join(', '), d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : ''].filter(Boolean).join(' · '); }
   function waNum(d) { var n = String(d.wa || '').replace(/\D/g, ''); return n.length >= 10 && n.length <= 11 ? '55' + n : n; }
   function star(on, sz) { return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" aria-hidden="true" fill="' + (on ? '#F2A900' : 'none') + '" stroke="' + (on ? '#F2A900' : '#C9CCC5') + '" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>'; }
   function stars(n, sz) { var h = ''; for (var i = 1; i <= 5; i++) h += star(i <= Math.round(n), sz || 18); return '<span class="pf-st" aria-label="' + n + '/5">' + h + '</span>'; }
@@ -36,11 +36,11 @@
     if (d.fair) badges.push('<span class="pf-b fair">' + esc(p.pfFair) + '</span>');
     if (d.quotes) badges.push('<span class="pf-b">' + esc(fill(p.pfQuotes, { n: d.quotes })) + '</span>');
     if (d.replyMs) badges.push('<span class="pf-b">' + esc(replyTxt(d.replyMs, L)) + '</span>');
-    var wa = waNum(d), msg = fill(p.pfWaMsg, { b: d.name || '' }), cpn = root.PUB_CUPOM || ''; // [M2.24-2] 쿠폰 링크(?c=)로 왔으면 견적 요청 글에 코드
+    var wa = waNum(d), msg = fill(p.pfWaMsg, { b: d.call || d.name || '' }), cpn = root.PUB_CUPOM || ''; // [M2.24-2] 쿠폰 링크(?c=)로 왔으면 견적 요청 글에 코드
     if (cpn) msg += ' Tenho o cupom ' + cpn + '.';
     var h = '<main class="pf-main" itemscope>' +
       '<section class="card pf-head"><div class="pf-id"><span class="p-logo lg pf-logo">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="">' : esc(initials(d.name))) + '</span>' +
-      '<div><h1>' + esc(d.name) + '</h1><span class="pf-prof">' + esc(profNames(d, L)) + '</span>' + (area(d) ? '<span class="pf-area">' + esc(area(d)) + '</span>' : '') + '</div></div>' +
+      '<div><h1>' + esc(d.name) + '</h1>' + (d.call && d.call !== d.name ? '<span class="pf-call">' + esc(fill(p.pfCall, { c: d.call })) + '</span>' : '') + '<span class="pf-prof">' + esc(profNames(d, L)) + '</span>' + (area(d) ? '<span class="pf-area">' + esc(area(d)) + '</span>' : '') + '</div></div>' +
       (d.ratingCount ? '<div class="pf-rate">' + stars(d.rating, 20) + '<b>' + esc(String(d.rating).replace('.', L === 'pt' || L === 'es' ? ',' : '.')) + '</b><span class="mut sm">' + esc(fill(p.pfStars, { n: d.ratingCount })) + '</span></div>' : '') +
       (badges.length ? '<div class="pf-bs">' + badges.join('') + '</div>' : '') +
       (d.bio ? '<p class="pf-bio">' + esc(d.bio) + '</p>' : '') +
@@ -103,5 +103,5 @@
   box.addEventListener('click', function (e) { if (e.target.closest('#pfWa')) ga('profile_wa_click', { prof: ((data.profs || [])[0] || {}).id || '', city: data.city || '' }); });
   if (data) paint();
   if (!slug) { data = { notFound: true }; paint(); return; }
-  root.Api.pub(slug).then(function (r) { data = r; paint(); }, function (e) { if (e && e.status === 404) { data = { notFound: true }; paint(); } else if (!data) { box.innerHTML = langSel() + '<main class="pf-main"><section class="card pf-empty"><p class="mut">' + esc((root.DOC_T[L] || root.DOC_T.pt).page.net) + '</p></section></main>'; } });
+  root.Api.pub(slug, ((root.PUB_Q || location.search).match(/[?&]src=(orca-[a-z]+)/) || [])[1]).then(function (r) { data = r; paint(); }, function (e) { if (e && e.status === 404) { data = { notFound: true }; paint(); } else if (!data) { box.innerHTML = langSel() + '<main class="pf-main"><section class="card pf-empty"><p class="mut">' + esc((root.DOC_T[L] || root.DOC_T.pt).page.net) + '</p></section></main>'; } });
 })(typeof window !== 'undefined' ? window : globalThis);

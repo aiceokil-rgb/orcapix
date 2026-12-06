@@ -804,3 +804,8 @@ zh: {
   };
   Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
 })();
+// [M2.25] 부르는 이름 "담당 {c}"
+(function () {
+  var P = { ko: { pfCall: '담당 {c}', cnSee: '보기' }, pt: { pfCall: 'Atendimento: {c}', cnSee: 'Ver' }, en: { pfCall: 'Contact: {c}', cnSee: 'View' }, es: { pfCall: 'Atención: {c}', cnSee: 'Ver' }, zh: { pfCall: '负责人 {c}', cnSee: '查看' } };
+  Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
+})();

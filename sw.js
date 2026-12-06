@@ -1,8 +1,8 @@
 /* OrçaPix — service worker: funciona sem internet (orçamento offline) e mostra avisos de resposta do cliente.
  * Ao publicar mudança, aumente VERSION para os aparelhos pegarem os arquivos novos. */
-var VERSION = 'orcapix-v1.2.6-1';
+var VERSION = 'orcapix-v1.2.7-1';
 var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'i18n-ajuda.js', 'pix.js', 'calc.js', 'steps.js', 'inputs.js', 'doc-i18n.js', 'ev.js', 'contract.js', 'kit/duriup-kit.js', 'db.js', 'api.js', 'pdfdoc.js', 'typo.js',
-  'vendor/qrcode.js', 'vendor/jspdf.umd.min.js', 'data/catalog.json', 'data/cidades.json', 'manifest.json', 'icons/icon-192.png', 'icons/favicon-48.png'];
+  'vendor/qrcode.js', 'vendor/jspdf.umd.min.js', 'data/catalog.json', 'data/cidades.json', 'manifest.json', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/badge-96.png'];
 importScripts('db.js', 'api.js', 'ev.js');
 
 self.addEventListener('install', function (e) {
@@ -54,10 +54,10 @@ self.addEventListener('push', function (ev) {
         if (best) { title = OrcaEv.text(L, best.e, { nick: best.d.client.nick, num: best.d.num, kind: best.d.kind }, best.both); body = OrcaEv.t(L, 'open'); url = './#/r/' + best.d.id; }
         else if (Date.now() - ptest < 120000) { title = OrcaEv.t(L, 'test'); body = OrcaEv.t(L, 'test_sub'); }
         else { title = 'OrçaPix'; body = OrcaEv.t(L, 'news'); }
-        return self.registration.showNotification(title, { body: body, icon: 'icons/icon-192.png', badge: 'icons/favicon-48.png', tag: best ? best.d.id : 'orcapix', renotify: true, data: { url: url } });
+        return self.registration.showNotification(title, { body: body, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: best ? best.d.id : 'orcapix', renotify: true, actions: [{ action: 'open', title: OrcaEv.t(L, 'see') }], data: { url: url } }); // [M2.25-6B] 흰 단색 배지 + 보기
       });
     });
-  }).catch(function () { return self.registration.showNotification('OrçaPix', { body: OrcaEv.t('pt', 'news'), icon: 'icons/icon-192.png', data: { url: './' } }); }));
+  }).catch(function () { return self.registration.showNotification('OrçaPix', { body: OrcaEv.t('pt', 'news'), icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', data: { url: './' } }); }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();

@@ -70,6 +70,7 @@
     var end = function () { if (x0 == null) return; x0 = null; e.style.transition = ''; e.style.transform = ''; e.style.opacity = ''; if (Math.abs(dx) > 70 || dy > 40) { e.dataset.swiped = 1; e.classList.remove('on'); setTimeout(function () { delete e.dataset.swiped; }, 50); } };
     e.addEventListener('pointerup', end); e.addEventListener('pointercancel', end);
   }
+  function who(b) { b = b || {}; return b.call && b.call !== b.name ? b.call + ' (' + b.name + ')' : (b.name || ''); } // [M2.25-3] 부르는 이름 먼저
   function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   function name(l) { return PdfDoc.lineName(l, L); }
 
@@ -99,7 +100,7 @@
     else if (d.kind === 'orc') { bar = [P('cpS1'), P('cpS2'), last]; cu = s === 1 ? 0 : s < 4 ? 1 : 2; }
     if (bar && !st.canceled) h += '<ol class="steps cp-steps">' + bar.map(function (x, i) { return '<li class="' + (i < cu ? 'done' : i === cu ? 'on' : '') + '"><span></span>' + (i + 1) + ' ' + esc(x) + '</li>'; }).join('') + '</ol>';
     h += '<main class="scroll">';
-    if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: b.name })) + '</p></section>';
+    if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: who(b) })) + '</p></section>';
     var act = '';
     if (!st.canceled && (d.kind === 'cob' || d.kind === 'rec')) act = moneyBlock(t); // [M2.9-7]
     else if (!st.canceled) {
@@ -112,7 +113,7 @@
     if (orcFirst) h += act;
     var prev = st.prev ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
     var now = d.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {});
-    h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b><span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : d.kind === 'orc' && (d.depositPct || 0) > 10 && K.page.fairAlt ? '<span class="fair-b alt">' + esc(PdfDoc.fill(K.page.fairAlt, { p: d.depositPct })) + '</span>' : '') + '</div>' +
+    h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b>' + (b.call && b.call !== b.name ? '<span class="q-call">' + esc(P('pfCall', { c: b.call })) + '</span>' : '') + '<span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : d.kind === 'orc' && (d.depositPct || 0) > 10 && K.page.fairAlt ? '<span class="fair-b alt">' + esc(PdfDoc.fill(K.page.fairAlt, { p: d.depositPct })) + '</span>' : '') + '</div>' +
       '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + '<span class="q-meta"><span class="nw">' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + '</span>' + (st.v > 1 ? ' · <span class="nw">' + esc(P('version', { v: st.v })) + '</span>' : '') + '</span></span><span class="huge">' + brl(t.total) + '</span>' +
       (d.kind === 'cob' || d.kind === 'rec' ? '' : '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span>') + '</div>' +
       (orcFirst && s === 1 && !prev ? '<details class="cp-items"><summary>' + esc(P('cpItems', { n: d.lines.length })) + '</summary>' : '') +
@@ -130,7 +131,7 @@
     if (!st.canceled && st.paid && st.paid.all) h += reviewBlock(); // [M2.18-4]
     if (!st.canceled) h = h.replace('<!--push-->', '') + pushBlock(); // [M2.16-4a]
     if (!st.canceled) h += linksBlock(); // [M2.18] página do profissional · achar profissionais · cadastrar
-    h += '</main><footer class="o-foot"><span class="f-l">' + esc(P('payDirect', { b: b.name })) + '</span><span class="f-l"><a href="../buscar/?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a></span><span class="f-l"><a href="../privacidade/">' + esc(P('privacy')) + '</a> · ' + esc(P('madeWith')) + '</span></footer>'; // [M2.10-3] GA aqui também → link da política
+    h += '</main><footer class="o-foot"><span class="f-l">' + esc(P('payDirect', { b: who(b) })) + '</span><span class="f-l"><a href="../buscar/?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a></span><span class="f-l"><a href="../privacidade/">' + esc(P('privacy')) + '</a> · ' + esc(P('madeWith')) + '</span></footer>'; // [M2.10-3] GA aqui também → link da política
     app.innerHTML = h;
     var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
     var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
@@ -144,7 +145,7 @@
     if (adGone) return;
     var old = document.getElementById('oad'); if (old) old.remove(); // 언어를 바꾸면 글도 다시(처음 그린 언어로 남았음)
     var a = document.createElement('div'); a.id = 'oad'; a.className = 'o-ad';
-    a.innerHTML = '<a class="ad" href="../?src=orca-cliente" target="_blank" rel="noopener"><img src="../icons/icon-192.png" alt=""><span class="ad-t"><b>' + esc(P('adT')) + '</b><span>' + esc(P('adS')) + '</span></span><span class="o-ad-go">' + esc(P('adGo')) + ' ›</span></a><button type="button" class="o-ad-x" aria-label="' + esc(P('updX')) + '">×</button>';
+    a.innerHTML = '<a class="ad" href="../?src=orca-cliente-ad" target="_blank" rel="noopener"><img src="../icons/icon-192.png" alt=""><span class="ad-t"><b>' + esc(P('adT')) + '</b><span>' + esc(P('adS')) + '</span></span><span class="o-ad-go">' + esc(P('adGo')) + ' ›</span></a><button type="button" class="o-ad-x" aria-label="' + esc(P('updX')) + '">×</button>';
     a.querySelector('.o-ad-x').onclick = function () { adGone = true; a.remove(); document.body.classList.remove('has-oad'); };
     a.querySelector('a').onclick = function () { try { if (window.gtag) gtag('event', 'client_ad_click', { prof: (st && st.doc && st.doc.profId) || '' }); } catch (e) { /* sem GA */ } };
     document.body.appendChild(a); document.body.classList.add('has-oad');
@@ -162,7 +163,7 @@
     if (c && !c.querySelector('.news-h')) {
       c.classList.add('news');
       c.insertAdjacentHTML('afterbegin', '<button type="button" class="news-h" data-a="newsgo"><span class="news-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' + esc(P('cnews')) + '</span>' +
-        '<b>' + esc(P(hk, { b: st.doc.biz.name, v: st.v })) + '</b><span>' + esc(P(dk)) + '</span>' + (c.querySelector('.btn') ? '<span class="news-go">' + esc(P('cnGo')) + ' ↓</span>' : '') + '</button>');
+        '<b>' + esc(P(hk, { b: who(st.doc.biz), v: st.v })) + '</b><span>' + esc(P(dk)) + '</span>' + (c.querySelector('.btn') ? '<span class="news-go">' + esc(P('cnGo')) + ' ↓</span>' : '') + '</button>');
     }
     var seen = function () { ls('orcapix.seenSig.' + T, OPush.sig(st)); var b = document.querySelector('.news-b'); if (b) b.classList.add('still'); document.removeEventListener('pointerdown', seen, true); };
     clearTimeout(newsT); newsT = setTimeout(seen, 8000); document.addEventListener('pointerdown', seen, true);
@@ -182,7 +183,7 @@
   function iosNoPush() { var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); return ios && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches); }
   function pushBlock() {
     if (!acted()) return '';
-    var b = st.doc.biz.name, on = ls('orcapix.cpush.' + T);
+    var b = who(st.doc.biz), on = ls('orcapix.cpush.' + T);
     if (on && typeof Notification !== 'undefined' && Notification.permission === 'granted') return '<section class="card cpush on tb-row"><div class="tb-t"><b>' + esc(P('cpushOnT')) + '</b><span>' + esc(P('cpushOnS', { b: b })) + '</span></div><button type="button" class="link" data-a="cpushOff">' + esc(P('cpushOff')) + '</button></section>';
     if (iosNoPush()) return ls('orcapix.cpushNo.' + T) ? '' : '<section class="card cpush"><p class="mut sm">' + esc(P('cpushIos')) + '</p><button type="button" class="link" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></section>';
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined' || ls('orcapix.cpushNo.' + T)) return '';
@@ -199,7 +200,7 @@
       return x[0].pushManager.getSubscription().then(function (old) { return old || x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(x[1].key) }); });
     }).then(function (sub) { return Api.csub(T, sub.toJSON()); }).then(function () {
       ls('orcapix.cpush.' + T, 1); return pushKeep(true);
-    }).then(function () { render(); toast('ok', P('cpushOn', { b: st.doc.biz.name })); }, function (e) {
+    }).then(function () { render(); toast('ok', P('cpushOn', { b: who(st.doc.biz) })); }, function (e) {
       if (btn) btn.disabled = false;
       toast(e && e.code === 'denied' ? 'warn' : 'err', e && e.code === 'denied' ? P('cpushNo') : P('cpushFail'));
     });
@@ -214,7 +215,7 @@
   /** com avisos ligados: guarda o "resumo" atual — o service worker só avisa do que mudar depois disto */
   function pushKeep(force) {
     if (!window.OPush || !(force || ls('orcapix.cpush.' + T))) return Promise.resolve();
-    return OPush.put({ t: T, b: st.doc.biz.name, L: L, base: Api.BASE, sig: OPush.sig(st) }).catch(function () {});
+    return OPush.put({ t: T, b: who(st.doc.biz), L: L, base: Api.BASE, sig: OPush.sig(st) }).catch(function () {});
   }
   /** [M2.13-A3] contrato que ainda não vale: só para ler antes (sem datas combinadas, sem assinatura) */
   function draftBlock(t) {
@@ -243,7 +244,7 @@
     var opts = '<details class="cp-more"' + (replied ? '' : '') + '><summary class="btn ghost full">' + esc(P('cpChange')) + '</summary><span class="mut sm">' + esc(P('cpPick')) + '</span><div class="ans-grid">' +
       ['mudar', 'caro', 'negociar', 'comparando'].map(function (x) { return '<button type="button" data-r="' + x + '">' + esc(r[x]) + '</button>'; }).join('') + '</div>' +
       (d.coupon ? '' : '<button type="button" class="link" data-r="cupom">' + esc(P('haveCoupon')) + '</button>') + '</details>';
-    if (replied) return '<section class="card ans cp-now wait"><span class="cp-k">' + esc(P('cpWait', { b: b.name })) + '</span><p class="ok-b" style="align-self:flex-start">' + esc(P('youReplied', { r: r[lr.type] || lr.type })) + '</p><p class="mut">' + esc(P('cpWaitReply', { b: b.name })) + '</p>' +
+    if (replied) return '<section class="card ans cp-now wait"><span class="cp-k">' + esc(P('cpWait', { b: who(b) })) + '</span><p class="ok-b" style="align-self:flex-start">' + esc(P('youReplied', { r: r[lr.type] || lr.type })) + '</p><p class="mut">' + esc(P('cpWaitReply', { b: who(b) })) + '</p>' +
       '<button type="button" class="btn full" data-r="aceito">' + esc(P('cpYes')) + '</button>' + opts + '</section>';
     return '<section class="card ans cp-now"><span class="cp-k">' + esc(P('cpNow')) + '</span><h1>' + esc(P('cpH1', { n: d.client.nick })) + '</h1>' +
       '<div class="row-b cp-tot"><span class="mut">' + esc(P('cpTotal')) + '</span><b>' + brl(t0.total) + '</b></div>' +
@@ -268,11 +269,11 @@
   /** [M2.9-7] Cobrança Pix (a receber) e Recibo (já recebido) — o cliente nunca marca "pago"; só avisa "Já paguei" */
   function moneyBlock(t) {
     var d = st.doc, b = d.biz, paid = st.paid && st.paid.all, claimed = st.lastPago && st.lastPago.ver === st.v;
-    if (d.kind === 'rec' || paid) return '<section class="card"><div class="row-b"><h2>' + esc(P('recTitle')) + '</h2><span class="ok-b">' + esc(D().paid || 'PAGO') + '</span></div><p class="ok-big">✓ ' + esc(P(d.kind === 'rec' ? 'recPaid' : 'paidOk', { b: b.name, v: brl(t.total) })) + '</p><button type="button" class="btn ghost" data-a="receipt">' + esc(P('receiptDl')) + '</button></section>';
+    if (d.kind === 'rec' || paid) return '<section class="card"><div class="row-b"><h2>' + esc(P('recTitle')) + '</h2><span class="ok-b">' + esc(D().paid || 'PAGO') + '</span></div><p class="ok-big">✓ ' + esc(P(d.kind === 'rec' ? 'recPaid' : 'paidOk', { b: who(b), v: brl(t.total) })) + '</p><button type="button" class="btn ghost" data-a="receipt">' + esc(P('receiptDl')) + '</button></section>';
     var pl = PdfDoc.pixPayload(d, t.total);
     return '<section class="card pix-q"><h2>' + esc(P('cobTitle')) + ' · ' + brl(t.total) + '</h2>' + (pl ? '<img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button>' : '') + '</section>' +
       '<section class="card how"><h2>' + esc(P('howPay')) + '</h2><ol><li>' + esc(P('howPay1')) + '</li><li>' + esc(P('howPay2')) + '</li><li>' + esc(P('howPay3')) + '</li></ol></section>' +
-      '<section class="card">' + (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: b.name })) + '</p>' : '<p class="mut sm">' + esc(P('iPaidSub', { b: b.name })) + '</p><button type="button" class="btn full" data-a="ipaid" data-part="all">' + esc(P('iPaid')) + '</button>') + '</section>';
+      '<section class="card">' + (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: who(b) })) + '</p>' : '<p class="mut sm">' + esc(P('iPaidSub', { b: who(b) })) + '</p><button type="button" class="btn full" data-a="ipaid" data-part="all">' + esc(P('iPaid')) + '</button>') + '</section>';
   }
   /** [M2.9-5] contrato inteiro na página quando os dois assinaram (PDF fica num botão pequeno em cima) */
   function contractFull(t) {
@@ -311,8 +312,8 @@
   }
   function dateBlock(t) {
     var s = st.schedule, a = st.schedAns, b = st.doc.biz;
-    if (!s) return '<section class="card cp-now wait"><span class="cp-k">' + esc(P('cpWait', { b: b.name })) + '</span><h2>' + esc(P('accepted')) + '</h2><p class="mut">' + esc(P('waitDate', { b: b.name })) + '</p></section>';
-    if (a && !a.ok) return '<section class="card cp-now wait"><span class="cp-k">' + esc(P('cpWait', { b: b.name })) + '</span><h2>' + esc(P('askedOther')) + '</h2><p class="mut">' + (a.alt ? esc(Contract.fmtDate(a.alt, L)) + '. ' : '') + esc(P('waitAnswer', { b: b.name })) + '</p></section>';
+    if (!s) return '<section class="card cp-now wait"><span class="cp-k">' + esc(P('cpWait', { b: who(b) })) + '</span><h2>' + esc(P('accepted')) + '</h2><p class="mut">' + esc(P('waitDate', { b: who(b) })) + '</p></section>';
+    if (a && !a.ok) return '<section class="card cp-now wait"><span class="cp-k">' + esc(P('cpWait', { b: who(b) })) + '</span><h2>' + esc(P('askedOther')) + '</h2><p class="mut">' + (a.alt ? esc(Contract.fmtDate(a.alt, L)) + '. ' : '') + esc(P('waitAnswer', { b: who(b) })) + '</p></section>';
     return '<section class="card cp-now"><span class="cp-k">' + esc(P('cpNow')) + '</span><div class="row-b"><h2>' + esc(P('proposed')) + '</h2></div>' + kvs(t) +
       '<button type="button" class="btn" data-a="dateOk">' + esc(P('confirmDate')) + '</button>' +
       (form && form.alt ? altChips() + '<label>' + esc(P('noteLbl')) + '<input id="an" maxlength="300"></label><button type="button" class="btn ghost" data-a="dateAlt">' + esc(P('askDate')) + '</button>'
@@ -340,12 +341,12 @@
     var pj = f.pj != null ? f.pj : !!(pf && pf.doc && pf.doc.length === 14);
     var nm0 = f.nm != null ? f.nm : (pf && pf.name) || '', doc0 = f.cpf != null ? f.cpf : (pf && pf.doc ? Inp.docText(pf.doc) : ''), ad0 = f.addr != null ? f.addr : (pf && pf.addr) || '';
     var ea = early(), rd = f.read != null ? f.read : ea; // [M2.13-A2] contrato junto: o texto já vem aberto, embaixo do orçamento
-    var h = (ea ? '<section class="card cp-now"><span class="cp-k">' + esc(sg.client ? P('cpWait', { b: b.name }) : P('cpNow')) + '</span><h2>' + esc(P('ctReadSign')) + '</h2><p class="mut sm">' + esc(P('ctReadSignSub')) + '</p>' + kvs(t) + '</section>' : '<section class="card">' + kvs(t, true) + '</section>') +
-      '<section class="card' + (ea ? '' : ' cp-now') + '">' + (ea ? '' : '<span class="cp-k">' + esc(sg.client ? P('cpWait', { b: b.name }) : P('cpNow')) + '</span>') + '<div class="row-b"><h2>' + esc(P('contract')) + '</h2><button type="button" class="link" data-a="read">' + esc(rd ? P('close') : P('readContract')) + '</button></div>';
+    var h = (ea ? '<section class="card cp-now"><span class="cp-k">' + esc(sg.client ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span><h2>' + esc(P('ctReadSign')) + '</h2><p class="mut sm">' + esc(P('ctReadSignSub')) + '</p>' + kvs(t) + '</section>' : '<section class="card">' + kvs(t, true) + '</section>') +
+      '<section class="card' + (ea ? '' : ' cp-now') + '">' + (ea ? '' : '<span class="cp-k">' + esc(sg.client ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span>') + '<div class="row-b"><h2>' + esc(P('contract')) + '</h2><button type="button" class="link" data-a="read">' + esc(rd ? P('close') : P('readContract')) + '</button></div>';
     if (rd) h += ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: st.v, lang: L }));
     if (form && form.ask) return h + '</section>' + askBlock();
     var askBtn = '<button type="button" class="link" data-a="askOpen">' + esc(P('askContract')) + '</button>';
-    if (sg.client) return h + '<p class="ok-big">' + esc(P('signedWait', { b: b.name })) + '</p><p class="mut">' + esc(P('signedWaitSub', { b: b.name })) + '</p>' + askBtn + '</section>';
+    if (sg.client) return h + '<p class="ok-big">' + esc(P('signedWait', { b: who(b) })) + '</p><p class="mut">' + esc(P('signedWaitSub', { b: who(b) })) + '</p>' + askBtn + '</section>';
     if (isOwn()) h += '<label class="chk big agree"><input type="checkbox" id="agr"' + (f.agr ? ' checked' : '') + '> ' + esc(P('agree')) + '</label><p class="err" id="e_agr"></p>'; // [M2.13-B3] contrato do profissional: "Li e concordo" 
     h += cvChanges();
     if (ls('orcapix.signed.' + T)) h += '<p class="warn-box">' + esc(P('changed')) + '</p>';
@@ -390,7 +391,7 @@
     }
     if (!rv) rv = { stars: r ? r.stars : 0, chips: (r ? r.chips : []).slice(), text: r ? r.text : '', edit: !!r };
     var CH = [['pontual', 'rvPontual'], ['limpo', 'rvLimpo'], ['preco', 'rvPreco'], ['gentil', 'rvGentil']];
-    return '<section class="card rv-card" id="rvCard"><span class="cp-k">' + esc(P('rvK')) + '</span><h2>' + esc(P('rvQ', { b: b.name })) + '</h2>' +
+    return '<section class="card rv-card" id="rvCard"><span class="cp-k">' + esc(P('rvK')) + '</span><h2>' + esc(P('rvQ', { b: who(b) })) + '</h2>' +
       '<div class="rv-stars" role="radiogroup">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-a="rvStar" data-n="' + n + '" aria-label="' + n + '" aria-checked="' + (n === rv.stars) + '" role="radio">' + STAR(n <= rv.stars) + '</button>'; }).join('') + '</div>' +
       '<p class="err" id="e_rvs"></p>' +
       '<div class="rv-chips">' + CH.map(function (c) { return '<button type="button" class="chip-s' + (rv.chips.indexOf(c[0]) >= 0 ? ' on' : '') + '" data-a="rvChip" data-v="' + c[0] + '">' + esc(P(c[1])) + '</button>'; }).join('') + '</div>' +
@@ -409,12 +410,12 @@
     var depOk = st.paid && st.paid.deposit, claimed = st.lastPago && st.lastPago.part === 'deposit';
     var pl = t.deposit > 0 && !depOk ? PdfDoc.pixPayload(d, t.deposit) : null;
     var nc = st.noContract && !st.contractDone;
-    if (depOk) return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') + '<section class="card"><p class="ok-big">' + esc(P('depPaidOk', { b: b.name })) + '</p><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span></section>' + (nc ? '' : contractFull(t));
+    if (depOk) return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') + '<section class="card"><p class="ok-big">' + esc(P('depPaidOk', { b: who(b) })) + '</p><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span></section>' + (nc ? '' : contractFull(t));
     return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') +
-      (nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: b.name })) + '</p></section>'
+      (nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: who(b) })) + '</p></section>'
         : '') +
-      (pl ? '<section class="card pix-q cp-now"><span class="cp-k">' + esc(claimed ? P('cpWait', { b: b.name }) : P('cpNow')) + '</span><h2>' + esc(P('pixDeposit', { v: brl(t.deposit) })) + '</h2><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span>' +
-          (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: b.name })) + '</p>' : '<button type="button" class="btn ghost full" data-a="ipaid" data-part="deposit">' + esc(P('iPaid')) + '</button>') + '</section>'
+      (pl ? '<section class="card pix-q cp-now"><span class="cp-k">' + esc(claimed ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span><h2>' + esc(P('pixDeposit', { v: brl(t.deposit) })) + '</h2><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span>' +
+          (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: who(b) })) + '</p>' : '<button type="button" class="btn ghost full" data-a="ipaid" data-part="deposit">' + esc(P('iPaid')) + '</button>') + '</section>'
         : '<section class="card"><p>' + esc(P('noDepositPay', { v: brl(t.total) })) + '</p></section>') +
       (nc ? '' : contractFull(t));
   }
@@ -521,7 +522,7 @@
     if (a === 'cpushLater') { ls('orcapix.cpushNo.' + T, 1); return render(); }
     if (r === 'aceito') {
       if (!confirm(P('acceptConfirm', { v: brl(Calc.docTotals(st.doc).total) }))) return;
-      Api.reply(T, { type: 'aceito' }).then(load).then(function () { toast('ok', P('notified', { b: b.name })); }, function (x) { err(x); });
+      Api.reply(T, { type: 'aceito' }).then(load).then(function () { toast('ok', P('notified', { b: who(b) })); }, function (x) { err(x); });
       return;
     }
     if (r) { form = { type: r }; return render(); }
@@ -539,7 +540,7 @@
       st.doc.lines.forEach(function (l) { if (form.qty[l.id] != null && form.qty[l.id] !== l.qty && !form.rm[l.id]) qty[l.id] = form.qty[l.id]; });
       el.disabled = true;
       return Api.reply(T, { type: 'mudar', qty: qty, remove: rmv, want: form.want || null, note: form.note || '' }).then(function () { form = null; return load(); })
-        .then(function () { toast('ok', P('changeSent', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+        .then(function () { toast('ok', P('changeSent', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
     }
     if (a === 'askOpen') { saveForm(); form = Object.assign(form || {}, { ask: true }); return render(); }
     if (a === 'askCancel') { form.ask = false; return render(); }
@@ -549,25 +550,25 @@
       if (!wh.length && !nt) return fieldErr('what', P('needWhat'));
       el.disabled = true;
       return Api.reply(T, { type: 'contrato', what: wh, note: nt }).then(function () { form.ask = false; form.what = {}; return load(); })
-        .then(function () { toast('ok', P('askSent', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+        .then(function () { toast('ok', P('askSent', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
     }
     if (a === 'ipaid') { // [M2.9-7] só um aviso — quem marca pago é o profissional
       el.disabled = true;
-      return Api.reply(T, { type: 'pago', part: el.dataset.part || 'all' }).then(load).then(function () { toast('ok', P('paidSent', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+      return Api.reply(T, { type: 'pago', part: el.dataset.part || 'all' }).then(load).then(function () { toast('ok', P('paidSent', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
     }
     if (a === 'receipt') return loadJsPdf().then(function () { var dd = Object.assign(asDoc(), { kind: 'rec', rec: { amount: Calc.docTotals(st.doc).total, date: iso((st.paid && st.paid.all) || Date.now()), part: 'all' } }); download(PdfDoc.quote(dd, { feitoCom: false, bizPage: st.bizPage ? Api.SITE + '/p/' + st.bizPage + '/' : null }), PdfDoc.fileName(dd)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
     if (a === 'sendCode') {
       var code = (document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
       if (!code) { toast('warn', P('needCode')); return document.getElementById('code').focus(); }
       el.disabled = true;
-      Api.reply(T, { type: 'cupom', code: code }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('gotCoupon', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+      Api.reply(T, { type: 'cupom', code: code }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('gotCoupon', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
     if (a === 'sendForm') {
       var want = document.getElementById('want'), rm = Array.prototype.map.call(document.querySelectorAll('.chk input:checked'), function (x) { return x.value; });
       el.disabled = true;
       Api.reply(T, { type: form.type, want: want && +want.dataset.cents ? +want.dataset.cents : null, remove: rm, note: document.getElementById('note').value }).then(function () { form = null; return load(); })
-        .then(function () { toast('ok', P(want && +want.dataset.cents ? 'sentWant' : 'willAnswer', { b: b.name })); }, function (x) { el.disabled = false; err(x); });
+        .then(function () { toast('ok', P(want && +want.dataset.cents ? 'sentWant' : 'willAnswer', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
     if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines, link: st.canceled ? null : location.href.split('#')[0], bizPage: st.bizPage ? Api.SITE + '/p/' + st.bizPage + '/' : null }), PdfDoc.fileName(st.doc)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
@@ -576,7 +577,7 @@
     if (a === 'showAlt') { form = { alt: true }; return render(); }
     if (a === 'dateAlt') {
       var dd = document.getElementById('ad').value; if (!dd) return toast('warn', P('pickDay'));
-      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('altSent', { b: b.name })); }, function (x) { err(x); });
+      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('altSent', { b: who(b) })); }, function (x) { err(x); });
     }
     // [M2.7-4] antes: "Ler contrato" redesenhava a tela e apagava a assinatura desenhada; erros só num aviso de 2 s no alto
     // (CNPJ no campo de CPF, nome sem sobrenome) — parecia que a tela "voltava" para nome/CPF. Agora tudo fica e o erro aparece no campo.
@@ -643,7 +644,7 @@
   }
   var unseen = 0, baseTitle = document.title;
   function ownerNews(o, j) {
-    var b = j.doc.biz.name, m = null;
+    var b = who(j.doc.biz), m = null;
     if (j.v !== o.v) m = P('newsVersion', { b: b, v: j.v });
     else if (j.canceled && !o.canceled) m = P('canceled');
     else if (j.noContract && !o.noContract) m = P('newsNoContract', { b: b });

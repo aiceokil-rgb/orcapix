@@ -1131,3 +1131,49 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+// [M2.25] 동네 칸 글자 입력 · CEP 주소 · 부르는 이름 · 창립 카드 · 인스타/WhatsApp Business 링크
+(function () {
+  var N = {
+    ko: { hd_ph2: '다른 동네', hd_more: '+ 동네 더 넣기', hd_lbl2: '일하는 동네 (손님이 이 동네로 찾으면 보여요)', hd_cep_no2: '이 CEP를 못 찾았어요. 동네를 직접 써 주세요',
+      ad_rua: '거리', ad_num: '번지', ad_comp: '보충 (건물·호수)', opt: '선택', ad_note: '번지는 안 써도 돼요. 쓰더라도 손님에게는 동네와 도시만 보여요.', ad_show: '내 페이지에 거리·번지도 보여 주기',
+      biz_name2: '상호 (가게·업체 이름)', call_l: '손님이 뭐라고 부르면 될까요?', call_ph: '예: 마르코스', call_h: '손님이 연락할 때 이 이름으로 불러요. 예: 마르코스, 아나 언니',
+      call_tip_t: '부르는 이름을 넣어 보세요', call_tip_b: '지금은 손님에게 "{b}" 로 보여요. 사람 이름을 넣으면 손님이 더 편하게 연락해요.', call_tip_go: '이름 넣기',
+      fd_card_t: '창립 업체 {max}곳', fd_card_1: 'Pro 가 나오면 평생 {d}% 할인', fd_card_2: '공개 페이지에 "창립 업체 2026" 배지', fd_yes: '창립 업체예요',
+      ig_h: '인스타·WhatsApp 프로필에 내 페이지 넣기', ig_go: '내 페이지 링크 복사하고 인스타 열기', ig_done: "복사됐어요. 인스타에서 '링크' → '외부 링크 추가'에 붙여 넣으세요",
+      ig_s1: '프로필 편집', ig_s2: "'링크' → '외부 링크 추가'", ig_s3: '붙여 넣고 저장', ig_cnt: '인스타에서 온 손님 {n}명',
+      wb_go: '링크 복사 · WhatsApp Business', wb_done: "복사됐어요. WhatsApp Business 에서 '설정' → '비즈니스 도구' → '비즈니스 프로필' → '웹사이트'에 붙여 넣으세요", wb_cnt: 'WhatsApp 프로필에서 온 손님 {n}명' },
+    pt: { hd_ph2: 'Outro bairro', hd_more: '+ Adicionar outro bairro', hd_lbl2: 'Bairros onde trabalha (aparece quando procuram esses bairros)', hd_cep_no2: 'Não encontramos este CEP. Escreva o bairro',
+      ad_rua: 'Rua', ad_num: 'Número', ad_comp: 'Complemento', opt: 'opcional', ad_note: 'Não precisa pôr o número. Mesmo que ponha, o cliente só vê o bairro e a cidade.', ad_show: 'Mostrar rua e número na minha página',
+      biz_name2: 'Nome do negócio', call_l: 'Como seus clientes podem te chamar?', call_ph: 'Ex.: Marcos', call_h: 'É o nome que aparece quando o cliente fala com você. Ex.: Marcos, Dona Ana',
+      call_tip_t: 'Diga como os clientes podem te chamar', call_tip_b: 'Hoje o cliente vê "{b}". Com o seu nome, ele fala com você mais à vontade.', call_tip_go: 'Pôr meu nome',
+      fd_card_t: '{max} negócios fundadores', fd_card_1: '{d}% de desconto para sempre quando o Pro chegar', fd_card_2: 'Selo "Fundador 2026" na sua página', fd_yes: 'Você é negócio fundador',
+      ig_h: 'Sua página no perfil do Instagram e do WhatsApp', ig_go: 'Copiar link e abrir o Instagram', ig_done: "Copiado! No Instagram, toque em 'Links' → 'Adicionar link externo' e cole",
+      ig_s1: 'Editar perfil', ig_s2: "'Links' → 'Adicionar link externo'", ig_s3: 'Colar e salvar', ig_cnt: '{n} clientes vieram do Instagram',
+      wb_go: 'Copiar link · WhatsApp Business', wb_done: "Copiado! No WhatsApp Business: 'Configurações' → 'Ferramentas comerciais' → 'Perfil comercial' → 'Site' e cole", wb_cnt: '{n} clientes vieram do perfil do WhatsApp' },
+    en: { hd_ph2: 'Another neighborhood', hd_more: '+ Add another neighborhood', hd_lbl2: 'Neighborhoods you work in (shown when people search them)', hd_cep_no2: "We couldn't find this CEP. Please type the neighborhood",
+      ad_rua: 'Street', ad_num: 'Number', ad_comp: 'Unit / building', opt: 'optional', ad_note: "You don't need the number. Even if you add it, clients only see the neighborhood and city.", ad_show: 'Show street and number on my page',
+      biz_name2: 'Business name', call_l: 'What can your clients call you?', call_ph: 'E.g.: Marcos', call_h: 'This is the name clients see when they talk to you. E.g.: Marcos, Ms. Ana',
+      call_tip_t: 'Add the name clients can call you', call_tip_b: 'Clients now see "{b}". With your own name they feel freer to reach out.', call_tip_go: 'Add my name',
+      fd_card_t: '{max} founding businesses', fd_card_1: '{d}% off for life when Pro launches', fd_card_2: '"Founder 2026" badge on your page', fd_yes: 'You are a founding business',
+      ig_h: 'Put your page on your Instagram and WhatsApp profile', ig_go: 'Copy link & open Instagram', ig_done: "Copied! In Instagram, tap 'Links' → 'Add external link' and paste",
+      ig_s1: 'Edit profile', ig_s2: "'Links' → 'Add external link'", ig_s3: 'Paste and save', ig_cnt: '{n} clients came from Instagram',
+      wb_go: 'Copy link · WhatsApp Business', wb_done: "Copied! In WhatsApp Business: 'Settings' → 'Business tools' → 'Business profile' → 'Website' and paste", wb_cnt: '{n} clients came from your WhatsApp profile' },
+    es: { hd_ph2: 'Otro barrio', hd_more: '+ Agregar otro barrio', hd_lbl2: 'Barrios donde trabajas (se ve cuando buscan esos barrios)', hd_cep_no2: 'No encontramos este CEP. Escribe el barrio',
+      ad_rua: 'Calle', ad_num: 'Número', ad_comp: 'Complemento', opt: 'opcional', ad_note: 'No hace falta el número. Aunque lo pongas, el cliente solo ve el barrio y la ciudad.', ad_show: 'Mostrar calle y número en mi página',
+      biz_name2: 'Nombre del negocio', call_l: '¿Cómo te pueden llamar tus clientes?', call_ph: 'Ej.: Marcos', call_h: 'Es el nombre que ve el cliente cuando habla contigo. Ej.: Marcos, Doña Ana',
+      call_tip_t: 'Pon cómo te pueden llamar', call_tip_b: 'Ahora el cliente ve "{b}". Con tu nombre te escribe con más confianza.', call_tip_go: 'Poner mi nombre',
+      fd_card_t: '{max} negocios fundadores', fd_card_1: '{d}% de descuento de por vida cuando llegue Pro', fd_card_2: 'Insignia "Fundador 2026" en tu página', fd_yes: 'Eres negocio fundador',
+      ig_h: 'Pon tu página en tu perfil de Instagram y WhatsApp', ig_go: 'Copiar enlace y abrir Instagram', ig_done: "¡Copiado! En Instagram, toca 'Enlaces' → 'Agregar enlace externo' y pega",
+      ig_s1: 'Editar perfil', ig_s2: "'Enlaces' → 'Agregar enlace externo'", ig_s3: 'Pegar y guardar', ig_cnt: '{n} clientes vinieron de Instagram',
+      wb_go: 'Copiar enlace · WhatsApp Business', wb_done: "¡Copiado! En WhatsApp Business: 'Ajustes' → 'Herramientas para la empresa' → 'Perfil de empresa' → 'Sitio web' y pega", wb_cnt: '{n} clientes vinieron de tu perfil de WhatsApp' },
+    zh: { hd_ph2: '其他街区', hd_more: '+ 再加一个街区', hd_lbl2: '服务的街区（有人搜索这些街区时会显示）', hd_cep_no2: '找不到这个 CEP，请直接填写街区',
+      ad_rua: '街道', ad_num: '门牌号', ad_comp: '补充（楼栋·房号）', opt: '可选', ad_note: '门牌号可以不填。就算填了，客户也只看到街区和城市。', ad_show: '在我的页面显示街道和门牌号',
+      biz_name2: '商号（店铺·公司名称）', call_l: '客户怎么称呼您？', call_ph: '例：马科斯', call_h: '客户联系您时会用这个名字称呼。例：马科斯、安娜姐',
+      call_tip_t: '填写客户对您的称呼', call_tip_b: '现在客户看到的是“{b}”。填上您的名字，客户联系起来更自在。', call_tip_go: '填写名字',
+      fd_card_t: '创始商家 {max} 家', fd_card_1: 'Pro 上线后终身 {d}% 折扣', fd_card_2: '公开页面显示“创始商家 2026”徽章', fd_yes: '您是创始商家',
+      ig_h: '把我的页面放到 Instagram·WhatsApp 简介', ig_go: '复制链接并打开 Instagram', ig_done: '已复制。在 Instagram 点“链接”→“添加外部链接”并粘贴',
+      ig_s1: '编辑主页', ig_s2: '“链接”→“添加外部链接”', ig_s3: '粘贴并保存', ig_cnt: '从 Instagram 来的客户 {n} 位',
+      wb_go: '复制链接 · WhatsApp Business', wb_done: '已复制。在 WhatsApp Business：“设置”→“商务工具”→“商家资料”→“网站”并粘贴', wb_cnt: '从 WhatsApp 简介来的客户 {n} 位' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();
