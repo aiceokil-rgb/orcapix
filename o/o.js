@@ -102,7 +102,7 @@
     var prev = st.prev ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
     var now = d.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {});
     h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b><span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : d.kind === 'orc' && (d.depositPct || 0) > 10 && K.page.fairAlt ? '<span class="fair-b alt">' + esc(PdfDoc.fill(K.page.fairAlt, { p: d.depositPct })) + '</span>' : '') + '</div>' +
-      '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + ' · ' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + (st.v > 1 ? ' · ' + esc(P('version', { v: st.v })) : '') + '</span><span class="huge">' + brl(t.total) + '</span>' +
+      '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + '<span class="q-meta"><span class="nw">' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + '</span>' + (st.v > 1 ? ' · <span class="nw">' + esc(P('version', { v: st.v })) + '</span>' : '') + '</span></span><span class="huge">' + brl(t.total) + '</span>' +
       (d.kind === 'cob' || d.kind === 'rec' ? '' : '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span>') + '</div>' +
       (orcFirst && s === 1 && !prev ? '<details class="cp-items"><summary>' + esc(P('cpItems', { n: d.lines.length })) + '</summary>' : '') +
       '<div class="q-lines">' + d.lines.map(function (l) {
@@ -119,7 +119,7 @@
     if (!st.canceled && st.paid && st.paid.all) h += reviewBlock(); // [M2.18-4]
     if (!st.canceled) h = h.replace('<!--push-->', '') + pushBlock(); // [M2.16-4a]
     if (!st.canceled) h += linksBlock(); // [M2.18] página do profissional · achar profissionais · cadastrar
-    h += '</main><footer class="o-foot">' + esc(P('payDirect', { b: b.name })) + '<br>' + esc(P('madeWith')) + ' · <a href="../?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a><br><a href="../privacidade/">' + esc(P('privacy')) + '</a></footer>'; // [M2.10-3] GA aqui também → link da política
+    h += '</main><footer class="o-foot"><span class="f-l">' + esc(P('payDirect', { b: b.name })) + '</span><span class="f-l"><a href="../?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a></span><span class="f-l"><a href="../privacidade/">' + esc(P('privacy')) + '</a> · ' + esc(P('madeWith')) + '</span></footer>'; // [M2.10-3] GA aqui também → link da política
     app.innerHTML = h;
     var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
     var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
@@ -151,7 +151,7 @@
   function pushBlock() {
     if (!acted()) return '';
     var b = st.doc.biz.name, on = ls('orcapix.cpush.' + T);
-    if (on && typeof Notification !== 'undefined' && Notification.permission === 'granted') return '<section class="card cpush on"><p class="mut sm">' + esc(P('cpushOn', { b: b })) + '</p><button type="button" class="link" data-a="cpushOff">' + esc(P('cpushOff')) + '</button></section>';
+    if (on && typeof Notification !== 'undefined' && Notification.permission === 'granted') return '<section class="card cpush on tb-row"><div class="tb-t"><b>' + esc(P('cpushOnT')) + '</b><span>' + esc(P('cpushOnS', { b: b })) + '</span></div><button type="button" class="link" data-a="cpushOff">' + esc(P('cpushOff')) + '</button></section>';
     if (iosNoPush()) return ls('orcapix.cpushNo.' + T) ? '' : '<section class="card cpush"><p class="mut sm">' + esc(P('cpushIos')) + '</p><button type="button" class="link" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></section>';
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined' || ls('orcapix.cpushNo.' + T)) return '';
     if (Notification.permission === 'denied') return '<section class="card cpush"><p class="mut sm">' + esc(P('cpushNo')) + '</p></section>';
@@ -246,7 +246,7 @@
   function contractFull(t) {
     var sg = st.signs || {}, K = D().contract;
     var parts = Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client && sg.client.name, clientCpf: sg.client && sg.client.cpf, clientAddr: sg.client && sg.client.addr, version: st.v, lang: L });
-    var sig = function (x, who) { return x ? '<div class="sig-box">' + (x.sig ? '<img src="' + esc(x.sig) + '" alt="">' : '') + '<b>' + esc(who) + ' · ' + esc(x.name || '') + '</b><span>' + esc(P('signedBy', { n: x.name || '', d: new Date(x.at).toLocaleString(D().loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })) + '</span></div>' : ''; };
+    var sig = function (x, who) { return x ? '<div class="sig-box">' + (x.sig ? '<img src="' + esc(x.sig) + '" alt="">' : '') + '<b>' + esc(who) + ' · ' + esc(x.name || '') + '</b><span>' + esc(PdfDoc.fill((D().contract || {}).signedAt || '{d}', { d: new Date(x.at).toLocaleString(D().loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })) + '</span></div>' : ''; }; // [M2.20] 이름은 위 줄에 있으니 날짜만
     return '<section class="card contract-full"><div class="row-b"><h2>' + esc(P('contractFull')) + '</h2><button type="button" class="pill gray" data-a="contract">' + DL + 'PDF</button></div>' + ctHtml(parts) +
       '<div class="sig-row">' + sig(sg.client, K.client_l) + sig(sg.owner && Object.assign({}, sg.owner, { name: sg.owner.name || st.doc.biz.name }), K.contractor_l) + '</div></section>';
   }

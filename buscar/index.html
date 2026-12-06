@@ -17,6 +17,7 @@
 </head>
 <body>
 <main class="bs" id="bs"></main>
+<script src="/typo.js"></script>
 <script src="/doc-i18n.js"></script>
 <script>
 /* [M2.18] "Achar profissionais" — fase 2. Por enquanto: aviso + convite para o profissional se cadastrar. */
@@ -25,7 +26,7 @@
   var p = DOC_T[L].page, e = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   document.documentElement.lang = { pt: 'pt-BR', en: 'en', es: 'es', ko: 'ko', zh: 'zh-Hans' }[L];
   document.getElementById('bs').innerHTML = '<img src="/icons/icon-192.png" alt="" width="72" height="72" style="align-self:center;border-radius:18px"><h1>' + e(p.bsT) + '</h1><p>' + e(p.bsSub) + '</p>' +
-    '<a class="btn big-b" href="/?src=orca-buscar">' + e(p.bsReg) + '</a><a class="link" href="/">' + e(p.bsHome) + '</a>';
+    '<p class="bs-reg">' + e(p.bsRegT || p.bsReg) + '</p><a class="btn big-b" href="/?src=orca-buscar">' + e(p.bsRegBtn || p.bsReg) + '</a><a class="link" href="/">' + e(p.bsHome) + '</a>';
 })();
 </script>
 <script src="/kit/duriup-kit.js"></script>
