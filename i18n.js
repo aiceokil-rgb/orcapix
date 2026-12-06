@@ -1020,3 +1020,30 @@ var I18N_CRI = {
   var C = { ko: { bz_inv_t: '{b}, 브랜드가 찾을 수 있게 할까요?' }, pt: { bz_inv_t: 'Quer que marcas encontrem {b}?' }, en: { bz_inv_t: 'Let brands find {b}?' }, es: { bz_inv_t: '¿Quieres que las marcas encuentren a {b}?' }, zh: { bz_inv_t: '要让品牌方找到{b}吗？' } };
   if (typeof I18N_CRI !== 'undefined') Object.keys(C).forEach(function (l) { if (I18N_CRI[l]) Object.assign(I18N_CRI[l], C[l]); });
 })();
+
+/* M2.21 (1205) — primeira tela conforme o caminho: dois cartões (orçamento / cadastrar) e cadastro em 4 passos. */
+(function () {
+  var N = {
+    ko: { wl_title: '무엇부터 할까요?', wl_sub: '하나를 고르세요. 다른 쪽은 나중에 언제든 할 수 있어요.', wl_q_t: '견적 보내기', wl_q_b: '손님이 있을 때 — 1분 만에 견적을 만들어 WhatsApp 으로 보내요', wl_r_t: '내 업체 등록하기', wl_r_b: '손님이 나를 찾게 — 내 업체 페이지가 생겨요',
+      rg_s1: '하는 일', rg_s2: '상호', rg_s3: '지역', rg_s4: 'WhatsApp', rg_tip: '1분이면 끝나요. 다 하면 손님이 나를 찾을 수 있는 내 업체 페이지가 생겨요.', rg_next: '다음',
+      rg_q1: '어떤 일을 하세요?', rg_q1_b: '3개까지 고를 수 있어요.', rg_q2: '상호와 로고', rg_logo_auto: '로고가 없으면 상호 첫 글자로 만들어요', rg_q3: '어디에서 일하세요?', rg_q4: '견적 요청을 받을 WhatsApp', rg_q4_b: '손님이 내 페이지에서 "견적 받기"를 누르면 이 번호로 와요.',
+      rg_need_prof: '하는 일을 하나 골라 주세요', rg_need_name: '상호를 써 주세요(2글자 이상)', rg_done_t: '등록했어요 — 내 페이지가 생겼어요', rg_done_b: '첫 견적을 보내 보면 손님 화면과 Pix 결제까지 한 번에 볼 수 있어요.', rg_first_quote: '첫 견적 만들어 보기', rg_later: '나중에 할게요' },
+    pt: { wl_title: 'Por onde começar?', wl_sub: 'Escolha um. O outro dá para fazer depois, quando quiser.', wl_q_t: 'Mandar um orçamento', wl_q_b: 'Tem cliente agora — faça o orçamento em 1 minuto e mande pelo WhatsApp', wl_r_t: 'Cadastrar meu negócio', wl_r_b: 'Para os clientes acharem você — ganhe a página do seu negócio',
+      rg_s1: 'Serviço', rg_s2: 'Nome', rg_s3: 'Região', rg_s4: 'WhatsApp', rg_tip: 'Leva 1 minuto. No fim você ganha a página do seu negócio, onde os clientes acham você.', rg_next: 'Continuar',
+      rg_q1: 'O que você faz?', rg_q1_b: 'Pode escolher até 3.', rg_q2: 'Nome do negócio e logo', rg_logo_auto: 'Sem logo, usamos as iniciais do nome', rg_q3: 'Onde você trabalha?', rg_q4: 'WhatsApp para receber pedidos', rg_q4_b: 'Quando o cliente tocar "Pedir orçamento" na sua página, a mensagem chega neste número.',
+      rg_need_prof: 'Escolha pelo menos um serviço', rg_need_name: 'Escreva o nome do negócio (2 letras ou mais)', rg_done_t: 'Cadastrado — sua página está no ar', rg_done_b: 'Mande o primeiro orçamento para ver a tela do cliente e o Pix de uma vez.', rg_first_quote: 'Fazer o primeiro orçamento', rg_later: 'Depois' },
+    en: { wl_title: 'Where do you want to start?', wl_sub: 'Pick one. You can do the other any time later.', wl_q_t: 'Send a quote', wl_q_b: 'You have a client now — make a quote in 1 minute and send it on WhatsApp', wl_r_t: 'Register my business', wl_r_b: 'So clients can find you — get your business page',
+      rg_s1: 'Work', rg_s2: 'Name', rg_s3: 'Area', rg_s4: 'WhatsApp', rg_tip: 'Takes 1 minute. At the end you get your business page, where clients find you.', rg_next: 'Next',
+      rg_q1: 'What do you do?', rg_q1_b: 'You can pick up to 3.', rg_q2: 'Business name and logo', rg_logo_auto: 'No logo? We use the initials of the name', rg_q3: 'Where do you work?', rg_q4: 'WhatsApp for quote requests', rg_q4_b: 'When a client taps "Ask for a quote" on your page, it comes to this number.',
+      rg_need_prof: 'Pick at least one kind of work', rg_need_name: 'Write the business name (2 letters or more)', rg_done_t: 'Registered — your page is live', rg_done_b: 'Send your first quote to see the client screen and the Pix payment at once.', rg_first_quote: 'Make my first quote', rg_later: 'Later' },
+    es: { wl_title: '¿Por dónde empezar?', wl_sub: 'Elige uno. El otro lo puedes hacer después, cuando quieras.', wl_q_t: 'Enviar un presupuesto', wl_q_b: 'Tienes un cliente ahora — haz el presupuesto en 1 minuto y envíalo por WhatsApp', wl_r_t: 'Registrar mi negocio', wl_r_b: 'Para que los clientes te encuentren — obtén la página de tu negocio',
+      rg_s1: 'Trabajo', rg_s2: 'Nombre', rg_s3: 'Zona', rg_s4: 'WhatsApp', rg_tip: 'Toma 1 minuto. Al final tienes la página de tu negocio, donde los clientes te encuentran.', rg_next: 'Siguiente',
+      rg_q1: '¿Qué haces?', rg_q1_b: 'Puedes elegir hasta 3.', rg_q2: 'Nombre del negocio y logo', rg_logo_auto: 'Sin logo, usamos las iniciales del nombre', rg_q3: '¿Dónde trabajas?', rg_q4: 'WhatsApp para recibir pedidos', rg_q4_b: 'Cuando el cliente toque "Pedir presupuesto" en tu página, llega a este número.',
+      rg_need_prof: 'Elige al menos un trabajo', rg_need_name: 'Escribe el nombre del negocio (2 letras o más)', rg_done_t: 'Registrado — tu página está en línea', rg_done_b: 'Envía tu primer presupuesto para ver la pantalla del cliente y el Pix de una vez.', rg_first_quote: 'Hacer mi primer presupuesto', rg_later: 'Después' },
+    zh: { wl_title: '先做哪一件？', wl_sub: '选一个。另一个以后随时都能做。', wl_q_t: '发报价', wl_q_b: '现在有客户 — 1 分钟做好报价，用 WhatsApp 发出', wl_r_t: '登记我的店', wl_r_b: '让客户找到你 — 获得你的店铺页面',
+      rg_s1: '工作', rg_s2: '店名', rg_s3: '地区', rg_s4: 'WhatsApp', rg_tip: '1 分钟就好。完成后你会有自己的店铺页面，客户可以找到你。', rg_next: '下一步',
+      rg_q1: '你做什么工作？', rg_q1_b: '最多可选 3 个。', rg_q2: '店名和标志', rg_logo_auto: '没有标志时，用店名的首字母', rg_q3: '你在哪里工作？', rg_q4: '接收报价请求的 WhatsApp', rg_q4_b: '客户在你的页面点"要报价"时，消息会发到这个号码。',
+      rg_need_prof: '请至少选一个工作', rg_need_name: '请填写店名（2 个字以上）', rg_done_t: '已登记 — 你的页面上线了', rg_done_b: '发出第一份报价，就能一次看到客户界面和 Pix 付款。', rg_first_quote: '做第一份报价', rg_later: '以后再说' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.2';
+  var VERSION = '1.2.3';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -177,7 +177,7 @@
 
   // primeiro uso: escolher profissão
   function vOnboard() {
-    app.innerHTML = '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
+    app.innerHTML = '<header class="top">' + (curHash() === '#/prof' ? '<a class="ib" data-back href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' : '') + '<div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
       '<main class="scroll"><h1 class="h1">' + esc(t('onb_title')) + '</h1><p class="mut">' + esc(t('onb_sub')) + '</p><div class="profs">' +
       S.cat.professions.map(function (p) { return '<button type="button" class="prof" data-prof="' + p.id + '"><span class="pi">' + profIcon(p.id) + '</span>' + esc(nm(p)) + '</button>'; }).join('') +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p><p class="mut sm onb-cri">' + esc(t('onb_criador')) + '</p></main>';
@@ -1064,7 +1064,7 @@
   // ao escolher a foto do logo o Android pode recarregar a aba, e o que estava digitado na folha se perdia.
   function setBiz(patch) {
     var nb = Object.assign({}, biz(), patch);
-    return setv('biz', nb).then(function () { flashSaved(); afterBiz(); toast('ok', t('logo' in patch ? (patch.logo ? 't_logo' : 't_logo_off') : 'saved')); });
+    return setv('biz', nb).then(function () { flashSaved(); afterBiz(); if (curHash().indexOf('#/registro') === 0) return; /* [M2.21] 등록 단계에선 '저장됨' 알림이 다음 버튼을 가림 → 안 띄움 */ toast('ok', t('logo' in patch ? (patch.logo ? 't_logo' : 't_logo_off') : 'saved')); });
   }
   function flashSaved() { var e = $('#savedTag'); if (e) { e.classList.add('on'); clearTimeout(flashSaved.h); flashSaved.h = setTimeout(function () { e.classList.remove('on'); }, 1400); } }
   function profsOf() { var p = S.set.profs && S.set.profs.length ? S.set.profs : (S.set.prof ? [S.set.prof] : []); return p.filter(profOf); }
@@ -2364,7 +2364,7 @@
 
   // ---- Início = "Agora" ----
   function vHome() {
-    if (!S.set.prof) return vOnboard();
+    if (!S.set.prof) return vWelcome();
     var b = biz(), now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     var real = S.docs.filter(function (d) { return !isPractice(d); });
     var month = real.filter(function (d) { return (d.sentAt || d.createdAt) >= m0 && d.kind !== 'rec'; }), sent = month.filter(function (d) { return d.sentAt; });
@@ -2554,7 +2554,7 @@
         li(svgIc('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 20), esc(t('bz_inv_2'))) +
         li(svgIc('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', 20), esc(t('bz_inv_3'))) + '</ul><p class="mut sm">' + esc(t('bz_inv_note')) + '</p>' +
         '<button type="button" class="btn big-b" id="bzGo">' + esc(t('bz_inv_go')) + '</button><button type="button" class="link" id="bzLater">' + esc(t('bz_inv_later')) + '</button></div>', function (el) {
-        el.addEventListener('click', function (e) { if (e.target.closest('#bzGo')) { closeSheet(); go('#/pagina'); } if (e.target.closest('#bzLater')) closeSheet(); });
+        el.addEventListener('click', function (e) { if (e.target.closest('#bzGo')) { closeSheet(); regFrom = 'prompt'; go('#/pagina'); } if (e.target.closest('#bzLater')) closeSheet(); });
       });
     }, 3300); // "보냈어요" 알림(3초)이 큰 버튼을 가리지 않게 그 뒤에
   }
@@ -2565,7 +2565,7 @@
   var founderCache = null;
   function vPub() {
     var b = biz(), bp = bizPub(), d = pubDraft(), fi = founderCache;
-    if (!bp && !S.set.regStarted) { setv('regStarted', true); gaEv('register_start', S.set.prof); }
+    if (!bp) regStart(regFrom || 'biz'); // [M2.21] {from}
     if (!fi) Api.founder().then(function (x) { founderCache = x; if (curHash() === '#/pagina') vPub(); }).catch(function () {});
     var chip = function (x) { var p = profOf(x); return '<button type="button" class="chip-s' + (d.profs.indexOf(x) >= 0 ? ' on' : '') + '" data-pubprof="' + x + '">' + esc(p ? nm(p) : x) + '</button>'; };
     var h = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b pub-reg">' +
@@ -2601,7 +2601,7 @@
     (bp ? Api.bizSave(bp.id, bp.key, { data: data }) : Api.bizCreate(data, S.set.refBy)).then(function (r) {
       var nb = bp ? Object.assign({}, bp, { slug: r.slug, published: r.published, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: r.slugChanged, invites: r.invites })
         : { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 };
-      if (!bp) gaEv('register_finish', S.set.prof);
+      if (!bp) gaEv('register_finish', S.set.prof, { from: regFrom || 'biz' });
       return setv('bizPub', nb).then(function () {
         toast('ok', t(bp ? 't_bz_saved' : 't_bz_reg'));
         go('#/negocio');
@@ -2640,13 +2640,135 @@
     });
   }
 
+  // ======================= M2.21 (1205) 들어온 길에 맞는 첫 화면 =======================
+  // 등록하려고 들어옴(손님 페이지·공개 페이지·업체 찾기의 "내 업체 등록", 동료 초대, #/pagina) → 등록부터(#/registro/1~4 → 끝).
+  // 그냥 처음 엶 → "지금" 자리에 두 카드(견적 보내기 / 내 업체 등록하기). 이미 등록했으면 등록 링크로 와도 내 업체(#/negocio).
+  var ENTRY_Q = location.search; // [M2.21] 들어온 주소의 ?src·?go — kit 가 지우기 전에
+  var REG_SRC = ['orca-cliente', 'orca-convite', 'orca-perfil', 'orca-buscar'];
+  var regFrom = null; // register_start{from}: link | home | prompt | biz
+  function regStart(from) {
+    if (bizPub() || S.set.regStarted) return;
+    setv('regStarted', true); gaEv('register_start', S.set.prof, { from: from || regFrom || 'biz' });
+  }
+  /** 처음 열 때 한 번: 주소의 ?src·?go·#/pagina 를 보고 갈 곳을 정함(주소의 ?… 는 지워 새로고침해도 다시 안 함) */
+  function entryRoute() {
+    var q; try { q = new URLSearchParams(ENTRY_Q); } catch (e) { return; } // kit 가 stats() 에서 ?src 를 주소창에서 지우므로 시작 때 받아 둔 것을 씀
+    var src = q.get('src') || '', goReg = q.get('go') === 'reg' || REG_SRC.indexOf(src) >= 0 || (location.hash || '').indexOf('#/pagina') === 0;
+    if (src) { gaEv('entry', S.set.prof, { src: src }); if (!S.set.entrySrc) setv('entrySrc', src); }
+    if (location.search) history.replaceState(null, '', location.pathname + (location.hash || '')); // (src 꼬리표 GA 는 kit 가 utm 으로 보냄)
+    if (!goReg) return;
+    regFrom = 'link';
+    var to = bizPub() ? '#/negocio' : S.set.prof ? '#/pagina' : '#/registro/1';
+    history.replaceState(null, '', location.pathname + to);
+  }
+  /** 처음 연 사람(직업도 안 고름): 두 카드 */
+  function vWelcome() {
+    var card = function (k, ic, tt, sub) { return '<button type="button" class="wl-card" data-start="' + k + '"><span class="wl-ic">' + svgIc(ic, 26) + '</span><span class="wl-tx"><b>' + esc(tt) + '</b><span>' + esc(sub) + '</span></span><span class="wl-go" aria-hidden="true">›</span></button>'; };
+    app.innerHTML = '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
+      '<main class="scroll"><h1 class="h1">' + esc(t('wl_title')) + '</h1><p class="mut">' + esc(t('wl_sub')) + '</p><div class="wl-cards">' +
+      card('quote', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', t('wl_q_t'), t('wl_q_b')) +
+      card('reg', '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>', t('wl_r_t'), t('wl_r_b')) +
+      '</div><p class="mut sm">' + esc(t('onb_note')) + '</p></main>';
+  }
+  // ---- 등록 4단계 ----
+  var REG_STEPS = ['rg_s1', 'rg_s2', 'rg_s3', 'rg_s4'];
+  function regBar(n) {
+    return '<ol class="rg-bar">' + REG_STEPS.map(function (k, i) { var c = i + 1 < n ? 'done' : i + 1 === n ? 'now' : ''; return '<li class="' + c + '"><span>' + (i + 1 < n ? '✓' : i + 1) + '</span>' + esc(t(k)) + '</li>'; }).join('') + '</ol>';
+  }
+  function regFounder() {
+    var fi = founderCache;
+    if (!fi) { Api.founder().then(function (x) { founderCache = x; var el = $('#rgFd'); if (el) el.outerHTML = regFounder(); }).catch(function () {}); return '<div id="rgFd"></div>'; }
+    return fi.open ? '<p id="rgFd" class="rg-fd">' + esc(t('bz_fd_t', { max: fi.max, left: fi.left })) + '</p>' : '<p id="rgFd" class="mut sm fd-end">' + esc(t('bz_fd_closed')) + '</p>';
+  }
+  function vReg(n) {
+    if (bizPub() && n !== 5) return go('#/negocio');
+    regStart(regFrom || 'link');
+    var b = biz(), d = pubDraft(), h = '';
+    var head = '<header class="bar"><a class="ib" data-back href="' + (n > 1 && n < 5 ? '#/registro/' + (n - 1) : S.set.prof ? '#/negocio' : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('bz_reg_t')) + '</h1></header>';
+    if (n === 5) { // 끝: 내 페이지 미리 보기
+      var bp = bizPub(), p0 = profOf(S.set.prof), url = bp ? Api.pubLink(bp.slug) : '';
+      app.innerHTML = '<header class="bar"><h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b rg rg-done">' +
+        '<p class="rg-ok">' + svgIc('<path d="M20 6 9 17l-5-5"/>', 28) + '<b>' + esc(t('rg_done_t')) + '</b></p>' +
+        '<section class="card rg-prev"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="p-logo lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div style="min-width:0"><b>' + esc(b.name || '') + '</b><span class="mut sm" style="display:block">' + esc([p0 ? nm(p0) : '', d.city].filter(Boolean).join(' · ')) + '</span></div></div>' +
+        (bp && bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
+        (url ? '<div class="pub-url"><b>' + esc(url.replace('https://', '')) + '</b></div><a class="btn ghost" href="' + esc(url) + '/" target="_blank" rel="noopener">' + esc(t('bz_view')) + '</a>' : '') + '</section>' +
+        '<p class="mut">' + esc(t('rg_done_b')) + '</p>' +
+        '<a class="btn big-b" href="#/novo" data-rgq="1">' + esc(t('rg_first_quote')) + '</a><a class="link center rg-later" href="#/">' + esc(t('rg_later')) + '</a></main>';
+      return;
+    }
+    if (n === 1) {
+      var sel = profsOf();
+      h = (S.set.rgTip ? '' : '<div class="rg-tip"><span>' + esc(t('rg_tip')) + '</span><button type="button" class="link" data-rgtip>' + esc(t('tip_ok')) + '</button></div>') +
+        '<h2 class="rg-q">' + esc(t('rg_q1')) + '</h2><p class="mut sm">' + esc(t('rg_q1_b')) + '</p><div class="chips rg-profs">' +
+        S.cat.professions.map(function (p) { return '<button type="button" class="chip-s' + (sel.indexOf(p.id) >= 0 ? ' on' : '') + '" data-rgprof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') + '</div>';
+    } else if (n === 2) {
+      h = '<h2 class="rg-q">' + esc(t('rg_q2')) + '</h2><section class="card"><div class="logo-row"><button type="button" class="p-logo lg" id="rgLg" aria-label="' + esc(t('add_logo')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</button>' +
+        '<div><button type="button" class="pill gray" id="rgLg2">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button><span class="mut sm" style="display:block">' + esc(t('rg_logo_auto')) + '</span></div></div>' +
+        '<label>' + esc(t('biz_name')) + '<input id="rgName" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '"></label></section><input type="file" id="rgLgf" accept="image/*" hidden>';
+    } else if (n === 3) {
+      h = '<h2 class="rg-q">' + esc(t('rg_q3')) + '</h2><section class="card">' +
+        '<div class="pick-row" id="rgCity"><span>' + esc(t('city')) + '</span><b class="' + (d.city ? '' : 'teal') + '">' + esc(d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : t('bz_reg_city')) + ' ›</b></div>' +
+        '<span class="mut sm">' + esc(t('bz_reg_area')) + '</span><div class="chips">' + d.hoods.map(function (x, i) { return '<button type="button" class="chip-s on" data-rghoodx="' + i + '">' + esc(x) + ' ×</button>'; }).join('') +
+        (d.hoods.length < 6 ? '<label class="chip-s other">' + esc(t('bz_reg_hood_add')) + '<input id="rgHood" maxlength="40" placeholder="' + esc(t('bz_reg_hood_ph')) + '"></label>' : '') + '</div></section>';
+    } else {
+      h = '<h2 class="rg-q">' + esc(t('rg_q4')) + '</h2><p class="mut sm">' + esc(t('rg_q4_b')) + '</p><section class="card"><label>' + esc(t('biz_wa')) + '<input id="rgWa" inputmode="tel" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="rgWh"></div></section>' +
+        '<section class="card pub-yn"><b>' + esc(t('bz_pub_y')) + '</b><span class="mut sm">' + esc(t('bz_pub_y_b')) + '</span><b>' + esc(t('bz_pub_n')) + '</b><span class="mut sm">' + esc(t('bz_pub_n_b')) + '</span></section>';
+    }
+    app.innerHTML = head + '<main class="scroll pad-b rg">' + regBar(n) + regFounder() + h +
+      '<button type="button" class="btn big-b rg-next" data-rgnext="' + n + '">' + esc(n === 4 ? t('bz_reg_go') : t('rg_next')) + '</button></main>';
+    $('main.rg').addEventListener('input', function () { this.querySelectorAll('.err').forEach(function (x) { x.remove(); }); }); // 고쳐 쓰기 시작하면 칸 아래 안내를 지움
+    var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 400); }; };
+    if (n === 2) {
+      $('#rgName').addEventListener('input', deb(function () { setBiz({ name: $('#rgName').value.trim() }); var lg = $('#rgLg'); if (lg && !biz().logo) lg.textContent = initials($('#rgName').value || '?'); }));
+      $('#rgLgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { setBiz({ logo: url }).then(function () { vReg(2); }); }); });
+    }
+    if (n === 3) { var hi = $('#rgHood'); if (hi) hi.addEventListener('change', function () { var v = hi.value.trim(); if (!v) return; var dd = pubDraft(); if (dd.hoods.indexOf(v) < 0) dd.hoods.push(v); setv('pubDraft', Object.assign(dd, {})); vReg(3); }); }
+    if (n === 4) { var bw = $('#rgWa'); Inp.phoneMask(bw, function (v) { phoneHint($('#rgWh'), v); }); bw.addEventListener('input', deb(function () { var e = Inp.phoneE164(bw.value); if (e || !bw.value) setBiz({ wa: e }); })); }
+  }
+  function regNext(n, btn) {
+    var b = biz(), d = pubDraft();
+    if (n === 1) { if (!profsOf().length) return fieldErr($('.rg-profs'), t('rg_need_prof')); setv('pubDraft', Object.assign(d, { profs: profsOf().slice(0, 3) })); return go('#/registro/2'); }
+    if (n === 2) { var nmv = ($('#rgName').value || '').trim(); if (nmv.length < 2) return fieldErr($('#rgName'), t('rg_need_name')); return setBiz({ name: nmv }).then(function () { go('#/registro/3'); }); }
+    if (n === 3) { if (!d.city) return fieldErr($('#rgCity'), t('bz_need_city')); return go('#/registro/4'); }
+    var e = Inp.phoneE164($('#rgWa').value); if (!e) return fieldErr($('#rgWa'), t('bz_need_wa'));
+    btn.disabled = true;
+    setBiz({ wa: e, city: b.city || d.city, uf: b.uf || d.uf }).then(function () {
+      return Api.bizCreate(pubData(pubDraft()), S.set.refBy);
+    }).then(function (r) {
+      gaEv('register_finish', S.set.prof, { from: regFrom || 'link' });
+      return setv('bizPub', { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 }).then(function () { setv('bizAsked', 'reg'); toast('ok', t('t_bz_reg')); go('#/registro/5'); });
+    }, function (er) { btn.disabled = false; fail(er, function () { regNext(4, btn); }); });
+  }
+  app.addEventListener('click', function (e) {
+    var s = e.target.closest('[data-start]');
+    if (s) { if (s.dataset.start === 'reg') { regFrom = 'home'; return go('#/registro/1'); } return go('#/prof'); }
+    if (!/^#\/registro/.test(location.hash)) return;
+    var pr = e.target.closest('[data-rgprof]');
+    if (pr) {
+      var id = pr.dataset.rgprof, ps = profsOf().slice(), i = ps.indexOf(id);
+      var add = function (pid) { if (ps.indexOf(pid) < 0) ps.push(pid); if (ps.length > 3) ps.shift(); setv('profs', ps); if (!S.set.prof || ps.indexOf(S.set.prof) < 0) setv('prof', ps[0]); gaEv('prof_select', pid); vReg(1); };
+      if (i >= 0) { ps.splice(i, 1); setv('profs', ps); setv('prof', ps[0] || null); return vReg(1); }
+      if (id === 'outro') return otherProfSheet(function (pid) { closeSheet(); add(pid); });
+      return add(id);
+    }
+    if (e.target.closest('[data-rgtip]')) { setv('rgTip', true); var tp = $('.rg-tip'); if (tp) tp.remove(); return; }
+    if (e.target.closest('#rgLg,#rgLg2')) return $('#rgLgf').click();
+    var b = biz(), d = pubDraft();
+    if (e.target.closest('#rgCity')) return citySheet(d.uf || b.uf || Inp.ufOfPhone(b.wa) || 'SP', d.city, function (ct, uf) { setv('pubDraft', Object.assign(d, { city: ct, uf: uf })); setBiz({ city: ct, uf: uf }).then(function () { closeSheet(); vReg(3); }); });
+    var hx = e.target.closest('[data-rghoodx]'); if (hx) { d.hoods.splice(+hx.dataset.rghoodx, 1); setv('pubDraft', d); return vReg(3); }
+    var nx = e.target.closest('[data-rgnext]'); if (nx) return regNext(+nx.dataset.rgnext, nx);
+    if (e.target.closest('[data-rgq]')) gaEv('reg_first_quote', S.set.prof);
+  });
+
   // ---------- rotas ----------
   function go(h) { closeAnySheet(); if (location.hash === h) route(); else { navProg = true; location.hash = h; } }
   function route(scrollY) {
     if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
     closeSheet(); lastHash = curHash();
     var h = location.hash || '#/', m;
-    if (!S.set.prof && h.indexOf('#/mais') !== 0 && h.indexOf('#/negocio') !== 0) return vOnboard();
+    if ((m = h.match(/^#\/registro\/([1-5])/))) return vReg(+m[1]); // [M2.21] 등록 4단계 + 끝
+    if (!S.set.prof && h === '#/prof') return vOnboard(); // [M2.21] "견적 보내기" 카드 → 직업 고르기
+    if (!S.set.prof && h.indexOf('#/mais') !== 0 && h.indexOf('#/negocio') !== 0) return vWelcome(); // [M2.21] 처음: 두 카드
     if (h === '#/' || h === '') vHome();
     else if (h.indexOf('#/novo') === 0) {
       // [M2.7-1·2] sempre vazio e com número novo; continuar um rascunho só pela faixa "Continuar orçamento" do Início
@@ -2953,7 +3075,7 @@
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
     try { var rf = new URLSearchParams(location.search).get('ref'); if (rf && /^[A-Za-z0-9]{8,32}$/.test(rf) && !S.set.refBy) setv('refBy', rf); } catch (e) { /* nada */ } // [M2.18] convite de colega
     try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
-    navInit(); kitInit(); loadAds(); route(); sync(true); // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
+    kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
     // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa
     setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });

@@ -589,3 +589,27 @@ body .dk-m-msg,body .dk-m-row span{word-break:normal;overflow-wrap:break-word}
 x-nw{white-space:nowrap}x-nb{display:inline}
 .seg{display:flex}.seg button{flex:1 1 auto;white-space:nowrap;overflow:hidden;min-width:0;padding-left:8px;padding-right:8px}
 .o-foot .f-l{text-wrap:balance}
+
+/* ===== M2.21 (1205) 처음 화면 두 카드 · 등록 4단계 ===== */
+.wl-cards{display:flex;flex-direction:column;gap:12px;margin:8px 0 16px}
+.wl-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 16px;font:inherit;color:var(--ink);cursor:pointer}
+.wl-card:active{border-color:var(--teal)}
+.wl-ic{flex:none;width:48px;height:48px;border-radius:14px;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center}
+.wl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.wl-tx b{font:700 17px "Inter Tight",Inter,sans-serif}.wl-tx span{font-size:13.5px;color:var(--muted);line-height:1.4}
+.wl-go{flex:none;font-size:26px;color:var(--teal)}
+.rg{display:flex;flex-direction:column;gap:12px}
+.rg-bar{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.rg-bar li{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);text-align:center;white-space:nowrap}
+.rg-bar li span{width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.rg-bar li.now{color:var(--teal);font-weight:700}.rg-bar li.now span{background:var(--teal);color:#fff}.rg-bar li.done span{background:var(--teal-soft);color:var(--teal)}
+.rg-fd{margin:0;align-self:flex-start;font-size:12.5px;font-weight:600;color:var(--orange);background:var(--orange-soft);padding:5px 12px;border-radius:999px}
+.rg-tip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--dark);color:var(--on-dark);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;position:relative}
+.rg-tip span{flex:1 1 12em;min-width:0}.rg-tip .link{color:#7DD3C8;margin-left:auto}
+.rg-q{margin:4px 0 0;font:700 20px "Inter Tight",Inter,sans-serif}
+.rg-profs{display:flex;flex-wrap:wrap;gap:8px}
+.rg-next{margin-top:4px}
+.rg .btn.big-b{flex:none} /* .scroll 이 세로 flex 라 big-b(flex:1)가 남는 높이를 다 먹어 둥근 큰 덩어리가 됨 */
+.rg-ok{display:flex;align-items:center;gap:10px;margin:4px 0;color:var(--teal)}.rg-ok b{font:700 19px "Inter Tight",Inter,sans-serif;color:var(--ink)}
+.rg-prev{display:flex;flex-direction:column;gap:10px}
+.rg-later{align-self:center}
+.rg-prev .fd-b{white-space:normal;align-self:flex-start;max-width:100%;line-height:1.4} /* 긴 배지 글은 칸 안에서 줄바꿈 */

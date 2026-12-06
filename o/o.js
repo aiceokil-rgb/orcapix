@@ -119,7 +119,7 @@
     if (!st.canceled && st.paid && st.paid.all) h += reviewBlock(); // [M2.18-4]
     if (!st.canceled) h = h.replace('<!--push-->', '') + pushBlock(); // [M2.16-4a]
     if (!st.canceled) h += linksBlock(); // [M2.18] página do profissional · achar profissionais · cadastrar
-    h += '</main><footer class="o-foot"><span class="f-l">' + esc(P('payDirect', { b: b.name })) + '</span><span class="f-l"><a href="../?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a></span><span class="f-l"><a href="../privacidade/">' + esc(P('privacy')) + '</a> · ' + esc(P('madeWith')) + '</span></footer>'; // [M2.10-3] GA aqui também → link da política
+    h += '</main><footer class="o-foot"><span class="f-l">' + esc(P('payDirect', { b: b.name })) + '</span><span class="f-l"><a href="../buscar/?src=orca-cliente">' + esc(P('findPros')) + '</a> · <a href="../?src=orca-cliente">' + esc(P('register')) + '</a></span><span class="f-l"><a href="../privacidade/">' + esc(P('privacy')) + '</a> · ' + esc(P('madeWith')) + '</span></footer>'; // [M2.10-3] GA aqui também → link da política
     app.innerHTML = h;
     var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
     var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
