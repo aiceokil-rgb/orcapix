@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.7';
+  var VERSION = '1.2.8';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -269,31 +269,43 @@
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       (d.quick ? '' : '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
-      '<button type="button" class="pill gray tb" data-act="toPdf"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + esc(t('preview_txt')) + '</button>' +
-      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : sentV ? t('ed_send_v', { v: sentV + 1, c: d.client.nick }) : t('ed_send', { c: d.client.nick })) + '</span></button></footer>');
+      '<button type="button" class="pill gray tb tb-ic" data-act="toPdf" aria-label="' + esc(t('preview_txt')) + '" title="' + esc(t('preview_txt')) + '"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + svgIc('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22) + '</button>' + // [M2.26-2] 미리 보기는 눈 아이콘(보내기 버튼 글 자리)
+      '<span class="snd-w">' + (d.client.nick ? '<span class="to-l">' + esc(t('ed_to', { c: d.client.nick })) + (sentV ? ' · ' + esc(t('ed_to_v', { v: sentV + 1 })) : '') + '</span>' : '') + // [M2.26-2] 이름은 버튼 밖 작은 글로
+      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : t('ed_send')) + '</span></button></span></footer>');
     var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
     footPad();
     setTimeout(function () { edHint(d, tt); }, 350);
   }
-  /** [M2.24-4] 품목을 넣어 금액이 생기면 한 번: "다 넣었으면 … ↓" 말풍선 + 버튼까지 스크롤 + 버튼이 2~3번 은은히 빛남.
-   *  칸에 입력 중이면 칸을 벗어난 뒤에. 문서마다 한 번(kv nhSeen). 움직임 줄이기 설정이면 빛남 없이 테두리만(app.css) */
+  /** [M2.26-1] 금액이 바뀔 때마다(품목 추가·수정·삭제·할인·쿠폰·선금…): 보내기 버튼(빠른 청구는 "Pix로 청구하기")이 다시 은은히 빛나고
+   *  말풍선이 3초쯤 보였다 사라짐. 버튼까지 스크롤은 문서마다 첫 번째만(kv nhSeen). 칸에 입력 중이면 칸을 벗어난 뒤에.
+   *  처음 연 문서는 지금 상태를 기준으로 삼고(열기만 해서는 안 빛남), 한 번도 안내 못 본 문서는 한 번 보여 줌. 움직임 줄이기면 테두리만(app.css) */
+  var nhSig = {}, nhT = null;
+  function edSig(d, tt) { return JSON.stringify([d.lines.map(function (l) { return [l.id, l.name, l.qty, l.price, l.unit]; }), d.discountType, d.discount, d.coupon && d.coupon.code, d.extra, d.depositPct, d.qkHow, tt.total]); }
   function edHint(d, tt) {
-    if (!d || !d.lines.length || !(tt.total > 0) || (S.set.nhSeen || {})[d.id] || !/^#\/(novo|editar)/.test(curHash()) || sheetOpen() || $('.gd-w')) return;
+    if (!d || !/^#\/(novo|editar)/.test(curHash())) return;
+    var sg = edSig(d, tt), seenAll = S.set.nhSeen || {};
+    if (nhSig[d.id] === undefined) nhSig[d.id] = d.lines.length && !seenAll[d.id] ? '' : sg;
+    if (sg === nhSig[d.id] || !d.lines.length || !(tt.total > 0) || sheetOpen() || $('.gd-w')) return;
     var bt = d.quick ? $('.qk-go.main') : $('footer.foot [data-act=sendNow]');
-    if (!bt || bt.disabled || $('.nh-tip')) return;
+    if (!bt || bt.disabled) return;
     var ae = document.activeElement;
-    if (ae && ae.matches && ae.matches('input,textarea') && $('#app').contains(ae)) { ae.addEventListener('blur', function () { setTimeout(function () { edHint(E || d, totals(E || d)); }, 300); }, { once: true }); return; }
-    var seen = Object.assign({}, S.set.nhSeen || {}); seen[d.id] = Date.now();
-    var ks = Object.keys(seen); if (ks.length > 60) ks.sort(function (a, b) { return seen[a] - seen[b]; }).slice(0, ks.length - 60).forEach(function (k) { delete seen[k]; });
-    setv('nhSeen', seen);
+    if (ae && ae.matches && ae.matches('input,textarea') && $('#app').contains(ae)) { if (!ae.dataset.nhw) { ae.dataset.nhw = 1; ae.addEventListener('blur', function () { delete ae.dataset.nhw; setTimeout(function () { if (E) edHint(E, totals(E)); }, 300); }, { once: true }); } return; }
+    nhSig[d.id] = sg;
+    var first = !seenAll[d.id];
+    if (first) {
+      var seen = Object.assign({}, seenAll); seen[d.id] = Date.now();
+      var ks = Object.keys(seen); if (ks.length > 60) ks.sort(function (a, b) { return seen[a] - seen[b]; }).slice(0, ks.length - 60).forEach(function (k) { delete seen[k]; });
+      setv('nhSeen', seen);
+    }
+    clearTimeout(nhT); document.querySelectorAll('.nh-tip').forEach(function (x) { x.remove(); }); document.querySelectorAll('.nh-glow').forEach(function (x) { x.classList.remove('nh-glow'); });
     var tip = document.createElement('div'); tip.className = 'nh-tip' + (d.quick ? '' : ' fixed'); tip.setAttribute('role', 'status');
-    tip.textContent = d.quick ? t('nh_qk') : t('nh_send', { c: d.client.nick || '' });
-    if (d.quick) { bt.parentNode.insertBefore(tip, bt); bt.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    tip.textContent = d.quick ? t('nh_qk') : t('nh_send');
+    if (d.quick) { bt.parentNode.insertBefore(tip, bt); if (first) bt.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
     else { document.body.appendChild(tip); var f = $('footer.foot'); tip.style.bottom = ((f ? f.offsetHeight : 80) + 10) + 'px'; }
-    bt.classList.add('nh-glow');
-    var off = function () { tip.remove(); bt.classList.remove('nh-glow'); document.removeEventListener('pointerdown', off, true); window.removeEventListener('hashchange', off); };
-    setTimeout(function () { document.addEventListener('pointerdown', off, true); }, 600); window.addEventListener('hashchange', off); setTimeout(off, 9000);
-    gaEv('next_hint', d.prof, { step: d.quick ? 'qk' : 'send' });
+    void bt.offsetWidth; bt.classList.add('nh-glow');
+    var off = function () { clearTimeout(nhT); tip.remove(); bt.classList.remove('nh-glow'); document.removeEventListener('pointerdown', off, true); window.removeEventListener('hashchange', off); };
+    setTimeout(function () { document.addEventListener('pointerdown', off, true); }, 600); window.addEventListener('hashchange', off); nhT = setTimeout(off, 3200);
+    if (first) gaEv('next_hint', d.prof, { step: d.quick ? 'qk' : 'send' });
   }
   /** [M2.16-2] a barra fixa de baixo (total · pré-visualizar · enviar) cobria o preço do último item: o espaço embaixo
    *  do conteúdo era fixo (110px) e a barra cresceu quando o botão virou "Enviar para João". Agora = altura real da barra. */
@@ -2404,7 +2416,7 @@
     if (!tl || Date.now() - tl.at > 2 * 86400000 || !d.server || !d.client.phone) return '';
     var push = !!r.clientPush;
     return '<div class="tell' + (push ? ' small' : '') + '">' + (push || !big ? '' : '<p>' + esc(t('wa_tell_sub', { c: d.client.nick })) + '</p>') +
-      '<button type="button" class="' + (push || !big ? 'link tell-go' : 'btn wa big-b tell-go') + '" data-tell="' + d.id + '">' + (push || !big ? '' : ICON.wa) + esc(push ? t('wa_tell_push') : t('wa_tell', { c: d.client.nick })) + '</button>' +
+      '<button type="button" class="' + (push || !big ? 'link tell-go' : 'btn wa big-b tell-go') + '" data-tell="' + d.id + '">' + (push || !big ? '' : ICON.wa) + esc(push ? t('wa_tell_push') : t('wa_tell')) + '</button>' +
       (big ? '<button type="button" class="link tell-x" data-tellx="' + d.id + '">' + esc(t('wa_tell_close')) + '</button>' : '') + '</div>';
   }
   document.addEventListener('click', function (e) {

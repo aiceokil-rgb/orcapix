@@ -697,3 +697,12 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .ig-pics li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;color:var(--ink)}
 .ig-pic{width:56px;height:84px;color:var(--teal)}
 .ig-cnt:empty{display:none}
+/* [M2.26] 보내기 버튼 글 고정 · 받는 사람은 버튼 위 작은 글 */
+.foot .snd-w{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:3px}
+.foot .snd-w .btn{width:100%}
+.foot .to-l{font-size:12px;line-height:1.2;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot .tb-ic{width:52px;height:52px;min-height:52px;padding:0;display:flex;align-items:center;justify-content:center;flex:none;align-self:flex-end}
+.foot .snd-w .btn{padding:0 12px;gap:6px}
+.foot{gap:8px}.foot .tot{font-size:22px}
+.foot .btn[data-act=sendNow]{padding:0 10px}
+.foot .btn[data-act=sendNow] .sn{overflow:visible;text-overflow:clip;flex:none} /* 글은 고정이라 줄이지 않고, 넘치면 typo.js FIT 가 글자 크기를 맞춤 */

@@ -1177,3 +1177,19 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+// [M2.26] 버튼 글은 하는 일만(이름은 버튼 밖) · 보내기 버튼 이름 고정
+(function () {
+  var N = {
+    ko: { ed_send: '손님에게 보내기', ed_to: '받는 사람: {c}', ed_to_v: '{v}차', nh_send: '다 넣었으면 손님에게 보내세요 ↓',
+      ns_send_btn: '손님에게 견적 보내기', ns_sign_btn: '계약서에 서명하기', ns_rec_btn: '손님에게 영수증 보내기', ns_cob_send_btn: '손님에게 청구 보내기', wa_tell: 'WhatsApp 으로 알리기' },
+    pt: { ed_send: 'Enviar ao cliente', ed_to: 'Para: {c}', ed_to_v: 'versão {v}', nh_send: 'Terminou? Envie ao cliente ↓',
+      ns_send_btn: 'Enviar orçamento', ns_sign_btn: 'Assinar o contrato', ns_rec_btn: 'Enviar recibo', ns_cob_send_btn: 'Enviar cobrança', wa_tell: 'Avisar pelo WhatsApp' },
+    en: { ed_send: 'Send to client', ed_to: 'To: {c}', ed_to_v: 'version {v}', nh_send: 'All set? Send it to the client ↓',
+      ns_send_btn: 'Send the quote', ns_sign_btn: 'Sign the contract', ns_rec_btn: 'Send the receipt', ns_cob_send_btn: 'Send the charge', wa_tell: 'Tell on WhatsApp' },
+    es: { ed_send: 'Enviar al cliente', ed_to: 'Para: {c}', ed_to_v: 'versión {v}', nh_send: '¿Listo? Envíalo al cliente ↓',
+      ns_send_btn: 'Enviar presupuesto', ns_sign_btn: 'Firmar el contrato', ns_rec_btn: 'Enviar recibo', ns_cob_send_btn: 'Enviar cobro', wa_tell: 'Avisar por WhatsApp' },
+    zh: { ed_send: '发给客户', ed_to: '收件人：{c}', ed_to_v: '第 {v} 版', nh_send: '都填好了？发给客户 ↓',
+      ns_send_btn: '发送报价', ns_sign_btn: '签署合同', ns_rec_btn: '发送收据', ns_cob_send_btn: '发送收款请求', wa_tell: '通过 WhatsApp 告知' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();
