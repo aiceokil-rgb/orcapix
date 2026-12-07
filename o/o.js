@@ -516,7 +516,7 @@
   }
 
   app.addEventListener('input', function (e) { if (e.target.id === 'nm') nameHint(); });
-  app.addEventListener('change', function (e) { if (e.target.id === 'olang') { L = e.target.value; ls('orcapix.olang.' + T, L); document.documentElement.lang = D().loc || 'pt-BR'; render(); } }); // [M2.27] lang 도 바꿔야 한국어 낱말 단위 줄바꿈(M2.20)이 먹음
+  app.addEventListener('change', function (e) { if (e.target.id === 'olang') { L = e.target.value; ls('orcapix.olang.' + T, L); document.documentElement.lang = D().loc || 'pt-BR'; render(); var ub = document.getElementById('upd'); if (ub) { ub.remove(); verPaint(); } } }); // [M2.29-3] 새 버전 띠도 새 언어로 // [M2.27] lang 도 바꿔야 한국어 낱말 단위 줄바꿈(M2.20)이 먹음
   app.addEventListener('click', function (e) {
     var pv = e.target.closest('[data-pv]'); if (pv) { Array.prototype.forEach.call(pv.parentNode.querySelectorAll('.chip-s'), function (x) { x.classList.toggle('on', x === pv); }); document.getElementById(pv.dataset.pv).value = pv.dataset.v; return; }
     var wt = e.target.closest('[data-want]'); if (wt) { Array.prototype.forEach.call(wt.parentNode.querySelectorAll('.chip-s'), function (x) { x.classList.toggle('on', x === wt); }); var wi = document.getElementById('want'); wi.value = Inp.moneyText(+wt.dataset.want); wi.dataset.cents = wt.dataset.want; return; }

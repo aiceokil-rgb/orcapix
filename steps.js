@@ -48,9 +48,9 @@
       if (st === 'draft') set('cob_send', 'me', 'ns_cob_send_t', 'ns_cob_send_b', d.lines.length && c ? 'ns_cob_send_btn' : 'ns_finish_btn', d.lines.length && c ? 'send' : 'edit');
       else if (st === 'to_receive') set('cob_pay', 'client', 'ns_wait_t', 'ns_cob_wait_b', null, null, 'ns_remind', 'cobRemind');
       else if (st === 'claimed') set('cob_ok', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'cobPaid');
-      else set('cob_ok', 'done', 'ns_done_t', 'ns_done_b');
+      else set('cob_ok', 'done', 'ns_all_t', 'ns_all_b', null, null, d.recId ? 'ns_see_rec' : null, d.recId ? 'seeRec' : null); // [M2.29-2] 끝 = 초록 카드 + 할 일 없음
     } else if (d.kind === 'os') {
-      if (st === 'done') set('os_sign', 'done', 'ns_os_done_t', 'ns_os_done_b');
+      if (st === 'done') set('os_sign', 'done', 'ns_all_t', 'ns_os_done_b');
       else set('os_work', 'me', 'ns_os_t', 'ns_os_b', 'ns_os_btn', 'edit');
     } else if (st === 'draft') set(early ? 'qc' : 'send', 'me', 'ns_send_t', 'ns_send_b', d.lines.length && c ? 'ns_send_btn' : 'ns_finish_btn', d.lines.length && c ? 'send' : 'edit');
     else if (st === 'sent' || st === 'viewed') set('reply', 'client', 'ns_wait_t', st === 'viewed' ? 'ns_viewed_b' : 'ns_unseen_b', null, null, 'ns_remind', 'nudge');
@@ -75,7 +75,7 @@
       if (claimed && asked) set('rest', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'allPaid');
       else if (asked) set('rest', 'client', 'ns_wait_t', 'ns_rest_wait_b', null, null, 'ns_remind', 'chargeRest');
       else set('work', 'me', 'ns_work_t', 'ns_work_b', 'ns_work_btn', 'chargeRest', 'ns_got_alt', 'allPaid');
-    } else if (st === 'paid') set(steps[steps.length - 1] || 'rest', 'done', 'ns_done_t', 'ns_done_b');
+    } else if (st === 'paid') set(steps[steps.length - 1] || 'rest', 'done', 'ns_all_t', 'ns_all_b', null, null, d.recId ? 'ns_see_rec' : 'ns_mk_rec', d.recId ? 'seeRec' : 'mkRec'); // [M2.29-2] 영수증은 고를 수 있는 다음 일
     var i = steps.indexOf(now.k), all = now.who === 'done';
     return { st: st, now: now, steps: steps.map(function (k, j) { return { k: k, s: all || j < i ? 'done' : j === i ? 'now' : 'todo' }; }) };
   }

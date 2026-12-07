@@ -36,6 +36,7 @@
     pdf.setProperties({ title: title, creator: 'OrçaPix' });
     return {
       pdf: pdf, L: lang, t: T(lang), W: 210, H: 297,
+      cjk: !!cjk,
       font: function (bold) { if (cjk) pdf.setFont(f.name, 'normal'); else pdf.setFont('helvetica', bold ? 'bold' : 'normal'); },
       c: function (s) { return cjk ? String(s == null ? '' : s).replace(/[\u{1F000}-\u{1FFFF}☀-➿]/gu, '') : clean(s); },
       date: function (ms) { return new Date(ms).toLocaleDateString(T(lang).loc || 'pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
@@ -74,6 +75,13 @@
 
   function header(X, doc, y, title) {
     var pdf = X.pdf, W = X.W, b = doc.biz || {}, t = X.t;
+    // [M2.29-4] 문서 이름은 맨 위 가운데 크게(굵게), 번호·날짜·유효기간은 그 아래 작은 글 — 전에는 오른쪽 위 작은 글
+    pdf.setTextColor.apply(pdf, INK); X.font(true); pdf.setFontSize(21);
+    if (X.cjk) { pdf.setDrawColor.apply(pdf, INK); pdf.setLineWidth(0.32); } // ko/zh 글꼴엔 굵은 판이 없어 테두리를 덧그려 굵게
+    pdf.text(X.c(title || t.kind[doc.kind] || t.kind.orc), W / 2, y + 6, { align: 'center', renderingMode: X.cjk ? 'fillThenStroke' : 'fill' });
+    X.font(false); pdf.setFontSize(9.5); pdf.setTextColor.apply(pdf, MUTED);
+    pdf.text(X.c([t.no + ' ' + (doc.num || '—'), X.date(doc.createdAt || Date.now()), !title && doc.kind === 'orc' && doc.validDays ? fill(t.validUntil, { d: X.date((doc.createdAt || Date.now()) + doc.validDays * 86400000) }) : ''].filter(Boolean).join(' · ')), W / 2, y + 12, { align: 'center' });
+    y += 18;
     if (b.logo) { try { pdf.addImage(b.logo, 'JPEG', 15, y, 16, 16); } catch (e) { b = Object.assign({}, b, { logo: null }); } }
     if (!b.logo) {
       pdf.setFillColor.apply(pdf, TEAL); pdf.roundedRect(15, y, 16, 16, 3, 3, 'F');
@@ -86,11 +94,6 @@
     var wa = b.wa && root.Inp ? Inp.phoneText(b.wa) : b.wa;
     pdf.text(X.c([b.docid ? 'CPF/CNPJ ' + b.docid : '', wa || '', b.city || ''].filter(Boolean).join(' · ')), 35, y + 11);
     if (b.prof) pdf.text(X.c(b.prof), 35, y + 15.5);
-    pdf.setTextColor.apply(pdf, TEAL); X.font(true); pdf.setFontSize(14);
-    pdf.text(X.c(title || t.kind[doc.kind] || t.kind.orc), W - 15, y + 6, { align: 'right' });
-    X.font(false); pdf.setFontSize(9); pdf.setTextColor.apply(pdf, MUTED);
-    pdf.text(X.c(t.no + ' ' + (doc.num || '—') + ' · ' + X.date(doc.createdAt || Date.now())), W - 15, y + 11, { align: 'right' });
-    if (!title && doc.kind === 'orc' && doc.validDays) pdf.text(X.c(fill(t.validUntil, { d: X.date((doc.createdAt || Date.now()) + doc.validDays * 86400000) })), W - 15, y + 15.5, { align: 'right' });
     y += 20;
     pdf.setDrawColor.apply(pdf, TEAL); pdf.setLineWidth(0.6); pdf.line(15, y, W - 15, y);
     return y + 6;

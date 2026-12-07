@@ -835,3 +835,8 @@ zh: {
   };
   Object.keys(P).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, P[l]); });
 })();
+// [M2.29-4] Pix 청구 문서 이름(PDF·미리 보기 맨 위) — 없어서 "ORÇAMENTO" 로 나왔음
+(function () {
+  var K = { pt: 'COBRANÇA PIX', en: 'PIX CHARGE', es: 'COBRO PIX', ko: 'Pix 청구', zh: 'Pix 收款' };
+  Object.keys(K).forEach(function (l) { if (DOC_T[l]) DOC_T[l].kind.cob = K[l]; });
+})();

@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.9';
+  var VERSION = '1.2.10';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -246,7 +246,7 @@
         : '<span class="av">+</span><div><b>' + esc(t('pick_client')) + '</b><span>' + esc(t('pick_client_sub')) + '</span></div>') + '</section>' +
       (d.kind === 'orc' && d.isNew && !d.lines.length && d.client.nick && lastFor(d) ? '<button type="button" class="link sm repeat" data-act="repeatLast">↻ ' + esc(t('repeat_last')) + '</button>' : '') +
       '<section class="card"><div class="row-b"><h2>' + esc(d.quick ? t('qk_what') : t('items')) + '</h2><button type="button" class="link sm" data-act="prof">' + esc(nm(p)) + ' ▾</button></div>' +
-      d.lines.filter(function (l) { return !l.material; }).map(lineRow).join('') +
+      d.lines.map(lineRow).join('') + // [M2.29-1] 재료 품목도 여기(전에는 접힌 추가 옵션 안 재료 칸에만 그려져 '눌러도 안 들어감'처럼 보였고, 빠른 청구엔 그 칸이 없어 아예 안 보였음)
       (d.lines.length && !S.set.itemHintDone ? '<p class="item-hint">' + esc(t('item_hint')) + '</p>' : '') +
       '<button type="button" class="add-big" data-act="allitems">+ ' + esc(t('add_item_big')) + '</button></section>' +
       (d.kind === 'orc' && d.prof === 'criador' ? '<section class="card rows">' + depRow + '</section>' : '') + // [M2.15-6] criador: só o sinal fica fora
@@ -254,8 +254,7 @@
       '<section class="card rows">' +
       '<div class="r" data-act="discount"><span>' + esc(t('discount')) + '</span><b class="' + (d.discount ? '' : 'teal') + '">' + (d.discount ? '- ' + brl(tt.discount) + (d.discountType === 'percent' ? ' (' + String(d.discount).replace('.', ',') + '%)' : '') : d.coupon ? esc(t('coupon') + ' ' + d.coupon.code) : esc(t('add'))) + '</b></div>' +
       (d.kind === 'orc' ? '<div class="r" data-act="valid"><span>' + esc(t('validity')) + '</span><b>' + esc(t('n_days', { n: d.validDays })) + '</b></div>' : '') +
-      (d.kind === 'cob' ? '' : '<div class="r col" data-act="materials"><div class="row-b"><span>' + esc(t('materials_before')) + '</span><b class="teal">' + (tt.materials ? brl(tt.materials) : esc(t('add'))) + '</b></div>' +
-      d.lines.filter(function (l) { return l.material; }).map(lineRow).join('') + '</div>') +
+      (d.kind === 'cob' ? '' : '<div class="r col" data-act="materials"><div class="row-b"><span>' + esc(t('materials_before')) + '</span><b class="teal">' + (tt.materials ? brl(tt.materials) : esc(t('add'))) + '</b></div></div>') +
       (d.kind === 'orc' && d.prof !== 'criador' ? depRow : '') +
       '<div class="r" data-act="notes"><span>' + esc(t('notes')) + '</span><b class="' + (d.notes ? 'trunc' : 'teal') + '">' + esc(d.notes || t('add')) + '</b></div>' +
       '<div class="r" data-act="coupon"><span>' + esc(t('coupon')) + '</span><b class="' + (d.coupon ? '' : 'teal') + '">' + (d.coupon ? esc(d.coupon.code) + ' · −' + brl(tt.coupon) : esc(t('add'))) + '</b></div>' +
@@ -317,7 +316,7 @@
   window.addEventListener('resize', function () { footPad(); });
   function lineRow(l) {
     var i = E.lines.indexOf(l);
-    return '<div class="line" data-i="' + i + '"><div class="ln-t" data-act="price"><span>' + esc(PdfDoc.lineName(l, lang)) + '</span><span class="' + (l.price ? 'mut' : 'warn') + '">' + (l.price ? brl(l.price) + (l.unit !== 'un' ? ' / ' + esc(unitName(l.unit)) : '') : esc(t('set_price'))) + '</span></div>' +
+    return '<div class="line" data-i="' + i + '"><div class="ln-t" data-act="price"><span>' + esc(PdfDoc.lineName(l, lang)) + (l.material ? ' <small class="mat-t">' + esc(t('mat_tag')) + '</small>' : '') + '</span><span class="' + (l.price ? 'mut' : 'warn') + '">' + (l.price ? brl(l.price) + (l.unit !== 'un' ? ' / ' + esc(unitName(l.unit)) : '') : esc(t('set_price'))) + '</span></div>' +
       '<div class="step"><button type="button" data-q="-1" aria-label="' + esc(t('less')) + '">−</button><span class="qn">' + String(l.qty).replace('.', ',') + '</span><button type="button" data-q="1" aria-label="' + esc(t('more_q')) + '">+</button></div>' +
       '<span class="ln-a">' + money(Calc.lineAmount(l.qty, l.price)) + '</span>' +
       '<button type="button" class="trash" data-del="' + i + '" aria-label="' + esc(t('remove')) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>';
@@ -356,8 +355,8 @@
       (d.sentAt ? '<a class="strip" href="#/r/' + d.id + '"><i style="background:' + STATUS_COLOR[st] + '"></i>' + esc(t('s_' + st)) + (dirty ? ' · ' + esc(t('changed_not_sent')) : '') + '<span>' + esc(t('see_history')) + ' ›</span></a>' : '') +
       '<div class="dlang"><span>' + esc(t('doc_lang')) + '</span>' + DLANGS.map(function (x) { return '<button type="button" class="' + (x === L ? 'on' : '') + '" data-dlang="' + x + '">' + x.toUpperCase() + '</button>'; }).join('') + '</div>' +
       '<main class="scroll pad-b"><article class="paper" lang="' + esc(K.loc) + '">' +
-      '<div class="p-top"><div class="p-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || t('your_business')) + '</b><span>' + esc([b.docid ? 'CPF/CNPJ ' + b.docid : '', Inp.phoneText(b.wa)].filter(Boolean).join(' · ')) + '</span></div></div>' +
-      '<div class="p-kind"><b>' + esc(K.kind[d.kind]) + '</b><span>' + esc(K.no) + ' ' + esc(d.num) + ' · ' + dfmt(d.createdAt) + '</span>' + (d.kind === 'orc' && d.validDays ? '<span>' + esc(F(K.validUntil, { d: dfmt(d.createdAt + d.validDays * 86400000) })) + '</span>' : '') + '</div></div>' +
+      '<div class="p-ttl"><h2>' + esc(K.kind[d.kind] || K.kind.orc) + '</h2><span>' + esc([K.no + ' ' + d.num, dfmt(d.createdAt), d.kind === 'orc' && d.validDays ? F(K.validUntil, { d: dfmt(d.createdAt + d.validDays * 86400000) }) : ''].filter(Boolean).join(' · ')) + '</span></div>' + // [M2.29-4] 문서 이름 맨 위 가운데 크게
+      '<div class="p-top"><div class="p-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div><b>' + esc(b.name || t('your_business')) + '</b><span>' + esc([b.docid ? 'CPF/CNPJ ' + b.docid : '', Inp.phoneText(b.wa)].filter(Boolean).join(' · ')) + '</span></div></div></div>' +
       '<div class="p-cli"><span>' + esc(K.client) + '</span><b>' + esc(d.client.nick) + '</b>' + (d.client.phone ? '<span>' + esc(Inp.phoneText(d.client.phone)) + '</span>' : '') + '</div>' +
       (d.kind === 'os' && (o.date || o.address) ? '<div class="p-cli">' + (o.date ? '<span>' + esc(K.os.date) + ': ' + dfmt(new Date(o.date + 'T12:00').getTime()) + '</span>' : '') + (o.address ? '<span>' + esc(K.os.address) + ': ' + esc(o.address) + '</span>' : '') + '</div>' : '') +
       '<table class="p-tab"><thead><tr><th>' + esc(K.desc) + '</th><th>' + esc(K.qty) + '</th><th>' + esc(K.unit) + '</th><th>' + esc(K.total) + '</th></tr></thead><tbody>' +
@@ -2431,13 +2430,13 @@
   /** cartão "Agora é sua vez / a vez do cliente": título, 2 linhas, um botão grande e (se houver) uma alternativa pequena */
   var lastWho = {}; // [M2.16-1] de quem era a vez na última vez que desenhei (para "acabou de virar minha vez")
   function nowCard(d, x, opt) {
-    var n = x.now, me = n.who === 'me', cls = me ? 'me' : n.who === 'client' ? 'cli' : 'end';
+    var n = x.now, me = n.who === 'me', cls = me ? 'me' : n.who === 'client' ? 'cli' : n.who === 'done' ? 'end all' : 'end'; // [M2.29-2] 끝 = 초록
     if (me && lastWho[d.id] && lastWho[d.id] !== 'me') cls += ' arrive'; lastWho[d.id] = n.who;
     if (d.unread && opt && opt.news) cls += ' news';
     var tipK = me && { resp: 'reply', deal: 'deal', depositPaid: 'dep' }[n.act];
     var tip = opt && opt.tips && tipK && !(S.set.tips || {})[tipK] ? '<div class="ns-tip"><span>' + esc(t('tip_' + tipK)) + '</span><button type="button" class="link" data-tipok="' + tipK + '">' + esc(t('tip_ok')) + '</button></div>' : '';
     if (me && n.red) cls += ' urgent'; // [M2.27-2] 손님이 서명함 → 내가 서명하고 보낼 차례 = 빨강
-    return '<section class="ns-card ' + cls + '">' + (me && n.red ? '<div class="ns-urg" role="note"><span class="ns-arr" aria-hidden="true">' + ICON_HAND + '</span><b>' + esc(t('ns_urg')) + '</b></div>' : '') + '<span class="ns-k">' + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : 'ns_end')) + '</span>' +
+    return '<section class="ns-card ' + cls + '">' + (me && n.red ? '<div class="ns-urg" role="note"><span class="ns-arr" aria-hidden="true">' + ICON_HAND + '</span><b>' + esc(t('ns_urg')) + '</b></div>' : '') + '<span class="ns-k">' + (n.who === 'done' ? ICON_OK + ' ' : '') + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : n.who === 'done' ? 'ns_nothing' : 'ns_end')) + '</span>' +
       (d.unread && opt && opt.news ? '<button type="button" class="news-b' + (opt.seen ? ' still' : '') + '" data-newsgo="' + d.id + '">' + ICON_DOWN + esc(t('news')) + '</button>' : '') +
       '<h2>' + esc(nsT(n.title, n.v)) + '</h2>' + (n.body ? '<p>' + esc(nsT(n.body, n.v)) + '</p>' : '') + tip +
       (me && n.btn ? '<span class="ns-here" aria-hidden="true">' + esc(t('here')) + ICON_DOWN + '</span>' : '') + // [M2.20] 버튼 바로 위에서 ↓ 로 가리킴(KIL 1205)
@@ -2477,6 +2476,8 @@
     if (act === 'chargeRest') return charge(d, 'rest');
     if (act === 'depositPaid') return confirmPaid(d, 'deposit');
     if (act === 'allPaid' || act === 'cobPaid') return confirmPaid(d, 'all');
+    if (act === 'mkRec') return startFrom(d, 'rec'); // [M2.29-2]
+    if (act === 'seeRec') return go('#/d/' + d.recId);
     if (act === 'cobRemind') { window.open(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t)), '_blank'); return toast('ok', t('t_wa_ready')); }
   }
   document.addEventListener('click', function (e) {
@@ -2566,7 +2567,9 @@
     }).join('');
     app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(t('k_' + d.kind)) + '</h1><span>' + esc((d.client.nick || '—') + ' · ' + brl(tt.total)) + ' · nº ' + esc(d.num) + (p ? ' · ' + esc(nm(p)) : '') + (isPractice(d) ? ' · ' + esc(t('prac_tag')) : '') + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
       tellCard(d, true) +
-      (x.steps.length ? '<ol class="vsteps' + (wasNew ? ' seen-now' : '') + '" aria-label="' + esc(t('d_history')) + '">' + steps + '</ol>' : nowCard(d, x, { tips: true })) +
+      (x.steps.length ? '<ol class="vsteps' + (wasNew ? ' seen-now' : '') + '" aria-label="' + esc(t('d_history')) + '">' + steps +
+        (x.now.who === 'done' ? '<li class="vs now fin"><span class="vs-n">' + ICON_OK + '</span>' + nowCard(d, x, {}) + '</li>' : '') + // [M2.29-2] 다 끝나면 "지금" 칸이 없어 아무 카드도 안 보였음
+        '</ol>' : nowCard(d, x, { tips: true })) +
       '<div class="dt-foot"><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('dt_view', { k: t('k_' + d.kind) })) + '</a></div>' +
       '<details class="dt-more"' + (S.set.dtMoreOpen ? ' open' : '') + '><summary class="pill gray">' + esc(t('dt_more')) + '</summary>' +
       '<section class="card det-top"><div class="row-b"><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span><span class="mut sm">' + ddmm(d.createdAt) + '/' + new Date(d.createdAt).getFullYear() + '</span></div>' +
@@ -3441,7 +3444,7 @@
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
     try { var rf = new URLSearchParams(location.search).get('ref'); if (rf && /^[A-Za-z0-9]{8,32}$/.test(rf) && !S.set.refBy) setv('refBy', rf); } catch (e) { /* nada */ } // [M2.18] convite de colega
     try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
-    kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
+    kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); booted = true; afterBoot.splice(0).forEach(function (f) { try { f(); } catch (e) { /* nada */ } }); // [M2.29-3] // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
     // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa
     setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });
@@ -3449,12 +3452,16 @@
   // ---- [M2.23-2] 새 버전 = 화면 아래 큰 띠(탭 바로 위, 진한 바탕 + "지금 업데이트"). 전에는 위에 작은 알약이라 못 알아봤음.
   // 알아채는 길 두 가지: 서비스 워커가 바뀜(controllerchange) / sw.js 의 판(orcapix-vX.Y.Z-n)이 지금 판과 다름(열 때·돌아올 때·10분마다).
   // × 는 이번 화면만 닫음 — 다음 화면 이동(route) 때 다시 나옴.
-  var updOn = false, updChk = 0;
+  // [M2.29-3] 띠 글을 언어를 읽기 전(기본 pt)에 만들면 한국어 화면에 포어가 남았음 → 부팅 뒤에만, 언어가 바뀌면 글을 다시 만듦
+  var updOn = false, updChk = 0, booted = false, afterBoot = [];
+  function whenBooted(f) { if (booted) f(); else afterBoot.push(f); }
   function updPaint() {
     var old = $('#upd');
     if (!updOn) return;
+    if (!booted) return whenBooted(updPaint);
+    if (old && old.dataset.l !== lang) { old.remove(); old = null; }
     if (!old) {
-      old = document.createElement('div'); old.id = 'upd'; old.className = 'upd-band'; old.setAttribute('role', 'status');
+      old = document.createElement('div'); old.id = 'upd'; old.className = 'upd-band'; old.setAttribute('role', 'status'); old.dataset.l = lang;
       old.innerHTML = '<div class="upd-t"><b>' + esc(t('upd_t')) + '</b><span>' + esc(t('upd_s')) + '</span></div><button type="button" class="upd-go">' + esc(t('upd_go')) + '</button><button type="button" class="upd-x" aria-label="' + esc(t('upd_x')) + '">×</button>';
       old.querySelector('.upd-go').onclick = function () { updGo(this); };
       old.querySelector('.upd-x').onclick = function () { old.remove(); document.body.classList.remove('has-upd'); };
@@ -3480,7 +3487,7 @@
   }
   (function () { // 방금 업데이트했으면 "새 버전 v… 로 바뀌었어요" 3초
     var f = null; try { f = localStorage.getItem('orcapix.updFrom'); localStorage.removeItem('orcapix.updFrom'); } catch (e) { /* nada */ }
-    if (f && f !== VERSION) setTimeout(function () { toast('ok', t('upd_done', { v: VERSION }), { ms: 3000 }); }, 800);
+    if (f && f !== VERSION) whenBooted(function () { setTimeout(function () { toast('ok', t('upd_done', { v: VERSION }), { ms: 3000 }); }, 800); });
   })();
   setTimeout(function () { updCheck(true); }, 4000);
   setInterval(function () { if (document.visibilityState === 'visible') updCheck(true); }, 600000);

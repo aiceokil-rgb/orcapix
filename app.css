@@ -754,3 +754,11 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .bar-c{column-gap:2px}
 .bar-c .bar-r,.bar-c .bar-l{gap:4px}.bar-c .bar-r>.ib,.bar-c .bar-r>.help,.bar-c .bar-r>.bell,.bar-c .bar-l>.ib{width:44px;height:44px;min-width:44px;margin:0 -3px} /* 누르는 곳은 44px 그대로, 옆 칸과 3px 겹쳐 자리만 줄임 */
 .bar-c{position:sticky}.bar-c .bar-r>.saved-tag{position:absolute;right:12px;top:calc(100% - 6px)}
+/* [M2.29-4] 미리 보기 문서 맨 위 가운데 큰 문서 이름(PDF 와 같은 모양) */
+.paper .p-ttl{text-align:center;margin:0 0 12px}.paper .p-ttl h2{margin:0;font-size:22px;font-weight:800;color:#1B2420;letter-spacing:.02em;line-height:1.2}
+.paper .p-ttl span{display:block;font-size:11px;color:#5B635E;margin-top:3px}
+/* [M2.29-1] 재료 품목 표시 · [M2.29-2] 다 끝난 카드 = 초록 */
+.mat-t{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--wait-bg,#F1F5F4);color:var(--muted);font-size:11px;font-weight:600;vertical-align:1px}
+.ns-card.end.all{background:var(--done-bg);box-shadow:inset 0 0 0 2px #16A34A}.ns-card.end.all .ns-k{color:#15803D}
+.vs.fin .vs-n{background:#16A34A;color:#fff}
+
