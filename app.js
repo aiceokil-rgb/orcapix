@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.10';
+  var VERSION = '1.2.11';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -135,13 +135,14 @@
 
   /** estado do documento para filtros e cores (SPEC §3.2 fluxo) */
   function status(d) { return Steps.status(d); } // [M2.15] mesmo código, agora em steps.js (o próximo passo usa ele)
-  var STATUS_COLOR = { draft: '#6B736E', sent: '#1D4ED8', viewed: '#1D4ED8', replied: '#1D4ED8', done: '#0E6B3E', accepted: '#0E6B3E', scheduling: '#0E6B3E', sign: '#0E6B3E', deposit: '#B45309', working: '#0E6B3E', paid: '#0E6B3E', canceled: '#6B736E', to_receive: '#B45309', claimed: '#B45309' };
+  var ICON_ED = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'; // [M2.28-7] 수정 = 선 연필(이모지·✎ 글자 대신)
+  var STATUS_COLOR = { draft: '#6B736E', sent: '#0F766E', viewed: '#0F766E', replied: '#0F766E', done: '#0E6B3E', accepted: '#0E6B3E', scheduling: '#0E6B3E', sign: '#0E6B3E', deposit: '#6B736E', working: '#0E6B3E', paid: '#0E6B3E', canceled: '#6B736E', to_receive: '#6B736E', claimed: '#B91C1C' }; // [M2.28-1] 주황(#B45309)은 기다림(선금·받을 돈)에 쓰였음 → 기다림 회색, 손님 '냈어요'(내가 확인할 일) 빨강, 보낸 것 청록
   var FILTERS = { all: null, sent: ['sent', 'viewed', 'replied'], approved: ['accepted', 'scheduling', 'sign', 'working'], receivable: ['deposit', 'working', 'to_receive', 'claimed'], paid: ['paid'] };
 
   // ---------- telas ----------
   function nav(active) {
     var it = [['home', '#/', ICON.home, t('tab_home')], ['docs', '#/docs', ICON.docs, t('tab_docs')], ['clients', '#/clientes', ICON.users, t('tab_clients')], ['more', '#/mais', ICON.dots, t('tab_more')]];
-    return '<nav class="nav">' + it.map(function (x) { return '<a href="' + x[1] + '"' + (x[0] === active ? ' class="on"' : '') + '>' + x[2] + (x[0] === 'home' ? '<b class="nav-n" hidden></b>' : '') + '<span>' + esc(x[3]) + '</span></a>'; }).join('') + '</nav>';
+    return '<nav class="nav">' + it.map(function (x) { return '<a href="' + x[1] + '"' + (x[0] === active ? ' class="on"' : '') + '>' + x[2] + (x[0] === 'home' ? '<b class="nav-n" hidden></b>' : x[0] === 'docs' ? '<b class="nav-t" hidden aria-label="' + esc(t('todo_tab')) + '">!</b>' : '') + '<span>' + esc(x[3]) + '</span></a>'; }).join('') + '</nav>';
   }
   function adSlot() {
     var a = S.ads[S.adI % (S.ads.length || 1)];
@@ -319,7 +320,8 @@
     return '<div class="line" data-i="' + i + '"><div class="ln-t" data-act="price"><span>' + esc(PdfDoc.lineName(l, lang)) + (l.material ? ' <small class="mat-t">' + esc(t('mat_tag')) + '</small>' : '') + '</span><span class="' + (l.price ? 'mut' : 'warn') + '">' + (l.price ? brl(l.price) + (l.unit !== 'un' ? ' / ' + esc(unitName(l.unit)) : '') : esc(t('set_price'))) + '</span></div>' +
       '<div class="step"><button type="button" data-q="-1" aria-label="' + esc(t('less')) + '">−</button><span class="qn">' + String(l.qty).replace('.', ',') + '</span><button type="button" data-q="1" aria-label="' + esc(t('more_q')) + '">+</button></div>' +
       '<span class="ln-a">' + money(Calc.lineAmount(l.qty, l.price)) + '</span>' +
-      '<button type="button" class="trash" data-del="' + i + '" aria-label="' + esc(t('remove')) + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>';
+      '<button type="button" class="ln-b" data-act="price">' + ICON_ED + esc(t('ed_btn')) + '</button>' + // [M2.28-7] 눈에 보이는 수정(줄 누르기도 그대로)
+      '<button type="button" class="ln-b del" data-del="' + i + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>' + esc(t('del_btn')) + '</button></div>';
   }
   function unitName(u) { var x = S.cat.units[u]; return x ? (x[lang] || x.pt) : u; }
   function allCustom() { var c = S.set.custom || {}, out = []; Object.keys(c).forEach(function (k) { out = out.concat(c[k]); }); return out; }
@@ -407,7 +409,8 @@
     var st = status(d), tt = totals(d), p = profOf(d.prof);
     return '<div class="doc-w' + (d.unread ? ' news' : '') + (todoRed(d) ? ' todo' : '') + '"><a class="doc" data-did="' + d.id + '" href="#/d/' + d.id + '"><div><b>' + esc(d.client.nick || '—') + (d.unread ? ' <span class="news-b still">' + esc(t('news')) + '</span>' : '') + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(p ? nm(p) : '') + '</span>' + todoTag(d) + '</div>' +
       '<div class="r"><b>' + brl(tt.total) + '</b><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span></div></a>' +
-      (d.lines.length && d.client.nick && st !== 'canceled' ? '<button type="button" class="wa-b" data-wadoc="' + d.id + '" aria-label="' + esc(t('send_wa')) + '">' + ICON.wa + '</button>' : '') + '</div>';
+      (d.lines.length && d.client.nick && st !== 'canceled' ? '<button type="button" class="wa-b" data-wadoc="' + d.id + '" aria-label="' + esc(t('send_wa')) + '">' + ICON.wa + '</button>' : '') +
+      (st !== 'canceled' ? '<button type="button" class="pill gray doc-ed" data-doced="' + d.id + '">' + ICON_ED + esc(t('ed_btn')) + '</button>' : '') + '</div>'; // [M2.28-7] 눈에 보이는 수정(줄 누르기·길게 누르기도 그대로)
   }
 
   // Resposta / histórico do documento
@@ -544,8 +547,9 @@
     app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_clients')) + '</h1>' + helpBtn('clientes') + '</div>' +
       '<div class="row"><button type="button" class="btn grow" data-act="newClient">+ ' + esc(t('new_client')) + '</button><button type="button" class="pill gray" data-act="importClients">' + esc(t('import_short')) + '</button></div></header><main class="scroll">' +
       (list.length ? list.map(function (c) {
-        return '<div class="doc"><span class="av">' + esc(initials(c.nick)) + '</span><div class="grow"><b>' + esc(c.nick) + '</b><span>' + esc([Inp.phoneText(c.phone || ''), c.city].filter(Boolean).join(' · ') || t('no_phone')) + (c.n ? ' · ' + esc(t('client_line', { n: c.n, v: brl(c.paid) })) : '') + '</span></div>' +
-          (c.phone ? '<a class="wa-b" href="' + waLink(c.phone, '') + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICON.wa + '</a>' : '') + '<a class="pill gray" href="#/novo?c=' + encodeURIComponent(c.nick) + '&p=' + encodeURIComponent(c.phone || '') + '">' + esc(t('new_short')) + '</a></div>';
+        return '<div class="doc cl-row" data-ck="' + esc(clientKey(c)) + '"><span class="av">' + esc(initials(c.nick)) + '</span><div class="grow"><b>' + esc(c.nick) + '</b><span>' + esc([Inp.phoneText(c.phone || ''), c.city].filter(Boolean).join(' · ') || t('no_phone')) + (c.n ? ' · ' + esc(t('client_line', { n: c.n, v: brl(c.paid) })) : '') + '</span>' +
+          '</div>' + // [M2.28-7] 손님 수정·삭제(전에는 없었음)
+          (c.phone ? '<a class="wa-b" href="' + waLink(c.phone, '') + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICON.wa + '</a>' : '') + '<a class="pill gray" href="#/novo?c=' + encodeURIComponent(c.nick) + '&p=' + encodeURIComponent(c.phone || '') + '">' + esc(t('new_short')) + '</a>' + '<div class="cl-acts"><button type="button" class="pill gray" data-cled>' + ICON_ED + esc(t('ed_btn')) + '</button><button type="button" class="pill gray del-t" data-cldel>' + esc(t('del_btn')) + '</button></div></div>';
       }).join('') : '<p class="empty">' + esc(t('no_clients')) + '</p>') + '</main>' + adSlot() + nav('clients');
   }
 
@@ -708,7 +712,7 @@
     choiceSheet(t('m_lang'), [['pt', 'Português'], ['es', 'Español'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文']], lang, function (v) { lang = v; setv('lang', v); if (kitReady) try { DuriupKit.relang(); } catch (e) {} document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[v]; route(); });
   }
   function profSheet(cb) {
-    choiceSheet(t('m_prof'), S.cat.professions.map(function (p) { return [p.id, nm(p)]; }), S.set.prof, cb);
+    choiceSheet(t('m_prof'), allProfs().map(function (p) { return [p.id, nm(p)]; }), S.set.prof, cb); // [M2.28-15] 직접 적은 직업도
   }
 
   // [M2.1-7] chave Pix: primeiro o tipo (chips), depois o campo certo para o tipo
@@ -1009,6 +1013,7 @@
   function bellPaint() {
     var n = unreadN(), txt = n > 99 ? '99+' : String(n);
     $$('.bell-n,.nav-n').forEach(function (x) { x.textContent = txt; x.hidden = !n; });
+    var todo = S.docs.some(function (d) { return !d.isNew && todoRed(d); }); $$('.nav-t').forEach(function (x) { x.hidden = !todo; }); // [M2.28-2] 서명하고 보낼 일 = 문서 탭 빨간 "!"
     var b = $('.bell'); if (b) b.setAttribute('aria-label', t('avisos') + (n ? ' (' + n + ')' : ''));
     try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* sem Badging API */ }
   }
@@ -1216,8 +1221,8 @@
     var ok = couponValid(c);
     return '<div class="cp-row' + (ok ? '' : ' off') + '"><div class="cp-main" data-cp="' + c.id + '"><div class="row-b"><b class="cp-code">' + esc(c.code) + '</b><b class="cp-v">' + esc(couponText(c)) + '</b></div>' + (c.name ? '<span>' + esc(c.name) + '</span>' : '') +
       '<span class="mut sm">' + esc(couponState(c)) + (c.min ? ' · ' + esc(t('cp_min_s', { v: brl(c.min) })) : '') + '</span></div>' +
-      '<div class="row"><button type="button" class="pill gray" data-cptog="' + c.id + '">' + esc(c.off ? t('cp_on') : t('cp_off_b')) + '</button><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button>' +
-      (ok ? '<a class="pill teal" target="_blank" rel="noopener" data-cpwa="' + c.id + '" href="https://wa.me/?text=' + encodeURIComponent(couponMsg(c)) + '">' + ICON.wa + esc(t('cp_send')) + '</a>' : '') + '</div></div>';
+      '<div class="row"><button type="button" class="pill gray" data-cp="' + c.id + '">' + ICON_ED + esc(t('ed_btn')) + '</button><button type="button" class="pill gray" data-cptog="' + c.id + '">' + esc(c.off ? t('cp_on') : t('cp_off_b')) + '</button><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button>' +
+      (ok ? '<a class="pill teal" target="_blank" rel="noopener" data-cpwa="' + c.id + '" href="https://wa.me/?text=' + encodeURIComponent(couponMsg(c)) + '">' + ICON.wa + esc(t('cp_send')) + '</a>' : '') + '<button type="button" class="pill gray del-t" data-cpdel="' + c.id + '">' + esc(t('del_btn')) + '</button></div></div>';
   }
   /** [M2.24-2] 쿠폰 화면 — Mais·내 업체에서 들어옴 */
   function vCoupons() {
@@ -1231,6 +1236,7 @@
     if (!/^#\/cupons/.test(location.hash)) return;
     var cp = e.target.closest('[data-cp]'); if (cp) return couponSheet((S.set.coupons || []).find(function (c) { return c.id === cp.dataset.cp; }));
     if (e.target.closest('[data-act=newCoupon]')) return couponSheet(null);
+    var cd = e.target.closest('[data-cpdel]'); if (cd) { var cx = (S.set.coupons || []).find(function (c) { return c.id === cd.dataset.cpdel; }); return ask(t('cp_del_confirm'), t('del_btn'), true).then(function (y) { if (y && cx) setv('coupons', (S.set.coupons || []).filter(function (z) { return z.id !== cx.id; })).then(function () { route(); toast('ok', t('t_cp_del', { c: cx.code })); }); }); }
     var tg = e.target.closest('[data-cptog]'); if (tg) { var list = (S.set.coupons || []).map(function (c) { return c.id === tg.dataset.cptog ? Object.assign({}, c, { off: !c.off }) : c; }); return setv('coupons', list).then(function () { route(window.scrollY); toast('ok', t('t_bz_saved')); }); }
     var cc = e.target.closest('[data-cpcopy]'); if (cc) return copyText(cc.dataset.cpcopy).then(function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
     if (e.target.closest('[data-cpwa]')) gaEv('coupon_share', S.set.prof);
@@ -1256,7 +1262,7 @@
         '<span class="mut sm">' + esc(t('cp_max')) + '</span><div class="chips">' + [1, 5, 10, 0].map(function (n) { return '<button type="button" class="chip-s' + (x.max === n ? ' on' : '') + '" data-cpm="' + n + '">' + esc(n === 1 ? t('cp_once') : n ? String(n) : t('cp_unlimited')) + '</button>'; }).join('') + '</div>' +
         '<label>' + esc(t('cp_min')) + '<input id="cmin" inputmode="numeric" value="' + (x.min ? money(x.min) : '') + '" placeholder="' + esc(t('cp_min_ph')) + '"></label>' +
         (c ? '<label class="check"><input type="checkbox" id="coff"' + (x.off ? ' checked' : '') + '> ' + esc(t('cp_disable')) + '</label>' : '') +
-        sheetFoot(t('save'), c ? '<button type="button" class="pill gray" id="cdel">' + esc(t('remove')) + '</button>' : '');
+        sheetFoot(t('save'), c ? '<button type="button" class="pill gray del-t" id="cdel">' + esc(t('del_btn')) + '</button>' : '');
     }
     function open() {
       sheet(body(), function (el) {
@@ -1270,7 +1276,7 @@
           if ((k = e.target.closest('[data-cpv]'))) { x.value = +k.dataset.cpv; return open(); }
           if ((k = e.target.closest('[data-cpu]'))) { x.until = k.dataset.cpu; return open(); }
           if ((k = e.target.closest('[data-cpm]'))) { x.max = +k.dataset.cpm; return open(); }
-          if (e.target.id === 'cdel') { ask(t('cp_del_confirm'), t('delete'), true).then(function (y) { if (y) setv('coupons', (S.set.coupons || []).filter(function (z) { return z.id !== x.id; })).then(function () { route(); toast('ok', t('t_cp_del', { c: x.code })); }); }); return; }
+          if (e.target.id === 'cdel') { ask(t('cp_del_confirm'), t('del_btn'), true).then(function (y) { if (y) setv('coupons', (S.set.coupons || []).filter(function (z) { return z.id !== x.id; })).then(function () { route(); toast('ok', t('t_cp_del', { c: x.code })); }); }); return; }
           if (e.target.id === 'ok') {
             if (!x.code) return fieldErr($('#cc', el), t('cp_need'));
             if (!(x.value > 0)) { var vb = $('#cv', el) || el.querySelector('[data-cpv]'); return fieldErr(vb && vb.id ? vb : vb && vb.parentNode, t('cp_need')); }
@@ -1345,9 +1351,11 @@
     var by = {};
     function key(c) { return Inp.phoneE164(c.phone || '') || ('n:' + Inp.fold(c.nick)); }
     S.clients.forEach(function (c) { by[key(c)] = Object.assign({ n: 0, paid: 0, last: c.createdAt || 0 }, c); });
+    var gone = S.set.clientsGone || {};
     S.docs.forEach(function (d) {
       if (!d.client || !d.client.nick) return;
-      var k = key(d.client), c = by[k] = by[k] || { nick: d.client.nick, phone: d.client.phone, n: 0, paid: 0, last: 0 };
+      var k = key(d.client); if (!by[k] && gone[k] && gone[k] >= (d.createdAt || 0)) return; // [M2.28-7] 삭제한 손님은 그 뒤 새 문서가 생기기 전엔 안 보임
+      var c = by[k] = by[k] || { nick: d.client.nick, phone: d.client.phone, n: 0, paid: 0, last: 0 };
       c.n++; if (d.paidAll) c.paid += totals(d).total; c.last = Math.max(c.last, d.updatedAt || 0);
     });
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.last - a.last; });
@@ -1364,25 +1372,46 @@
     S.clients = Object.keys(by).map(function (k) { return by[k]; });
     return DB.clear('clients').then(function () { return Promise.all(S.clients.map(function (c) { return DB.put('clients', c); })); }).then(function () { return { added: added, merged: merged }; });
   }
-  function newClientSheet(cur) {
+  function newClientSheet(cur, editKey) {
     var c = cur ? copy(cur) : { nick: '', phone: '', city: '', uf: '' };
-    sheet(sheetHead(t('new_client')) + '<label>' + esc(t('client_nick')) + '<input id="nc" maxlength="40" value="' + esc(c.nick) + '" placeholder="' + esc(t('client_nick_ph')) + '"></label>' +
+    sheet(sheetHead(t(editKey ? 'cl_edit_t' : 'new_client')) + '<label>' + esc(t('client_nick')) + '<input id="nc" maxlength="40" value="' + esc(c.nick) + '" placeholder="' + esc(t('client_nick_ph')) + '"></label>' +
       '<label>' + esc(t('client_phone')) + '<input id="np" value="' + esc(Inp.phoneText(c.phone || '')) + '" placeholder="(11) 98765-4321"></label><div class="hint" id="nph"></div>' +
       '<div class="pick-row" id="ncity"><span>' + esc(t('city')) + '</span><b class="' + (c.city ? '' : 'teal') + '">' + esc(c.city ? c.city + ' — ' + c.uf : t('pick_city')) + ' ›</b></div>' + cdataHtml(c) + sheetFoot(t('save')), function (el) {
       Inp.phoneMask($('#np', el), function (v) { phoneHint($('#nph', el), v); }); cdataBind(el);
       el.addEventListener('click', function (e) {
         c.nick = $('#nc', el).value.trim(); c.phone = Inp.phoneE164($('#np', el).value) || '';
         c.realName = $('#crn', el).value.trim(); c.addr = $('#cad', el).value.trim(); c.docId = ($('#cdoc', el).value || '').replace(/\D/g, '');
-        if (e.target.closest('#ncity')) return citySheet(c.uf || Inp.ufOfPhone(c.phone) || biz().uf || 'SP', c.city, function (ci, uf) { c.city = ci; c.uf = uf; newClientSheet(c); });
+        if (e.target.closest('#ncity')) return citySheet(c.uf || Inp.ufOfPhone(c.phone) || biz().uf || 'SP', c.city, function (ci, uf) { c.city = ci; c.uf = uf; newClientSheet(c, editKey); });
         if (e.target.id === 'ok') {
           if (!c.nick) return $('#nc', el).focus();
           if ($('#np', el).value && !c.phone) { phoneHint($('#nph', el), $('#np', el).value); return $('#np', el).focus(); }
           if (!cdataRead(el)) return;
-          saveClients([c]).then(function () { closeSheet(); toast('ok', t('client_saved')); route(); });
+          (editKey ? clientReplace(editKey, c) : saveClients([c])).then(function () { closeSheet(); toast('ok', t('client_saved')); route(); });
         }
       });
     });
   }
+  /** [M2.28-7] 손님 수정: 그 손님 기록을 바꿈(이름·전화가 바뀌면 옛 이름은 목록에서 빠짐 — 보낸 문서는 그대로) */
+  function clientReplace(oldKey, c) {
+    var rec = S.clients.find(function (x) { return clientKey(x) === oldKey; });
+    ['n', 'paid', 'last'].forEach(function (f) { delete c[f]; });
+    if (rec) Object.assign(rec, c); else { rec = Object.assign({ id: rid(10), createdAt: Date.now() }, c); S.clients.push(rec); }
+    var jobs = [DB.put('clients', rec)];
+    if (clientKey(rec) !== oldKey) { var g = Object.assign({}, S.set.clientsGone); g[oldKey] = Date.now(); jobs.push(setv('clientsGone', g)); }
+    return Promise.all(jobs);
+  }
+  function clientDelete(key) {
+    var rec = S.clients.find(function (x) { return clientKey(x) === key; });
+    S.clients = S.clients.filter(function (x) { return x !== rec; });
+    var g = Object.assign({}, S.set.clientsGone); g[key] = Date.now();
+    return Promise.all([rec && rec.id ? DB.del('clients', rec.id) : null, setv('clientsGone', g)]);
+  }
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cled],[data-cldel]'); if (!b) return;
+    var k = b.closest('[data-ck]').dataset.ck, c = allClients().find(function (x) { return clientKey(x) === k; }); if (!c) return;
+    if (b.hasAttribute('data-cled')) return newClientSheet(Object.assign({}, clientRec(c) || {}, { nick: c.nick, phone: c.phone || '', city: c.city || '', uf: c.uf || '' }), k);
+    ask(t('cl_del_q', { n: c.nick }), t('del_btn'), true).then(function (y) { if (y) clientDelete(k).then(function () { route(); toast('ok', t('t_cl_del', { n: c.nick })); }); });
+  });
   function importSheet() {
     var canPick = 'contacts' in navigator && 'ContactsManager' in window;
     sheet(sheetHead(t('import_title')) + '<p class="mut sm">' + esc(t('import_sub')) + '</p>' +
@@ -1903,7 +1932,7 @@
       });
     }
   }
-  app.addEventListener('click', function (e) { var b = e.target.closest('[data-dact]'); if (b) docAction(getDoc(curHash().split('/')[2]), b.dataset.dact); });
+  app.addEventListener('click', function (e) { var b = e.target.closest('[data-dact]'); if (b) docAction(getDoc(curHash().split('/')[2]), b.dataset.dact); var de = e.target.closest('[data-doced]'); if (de) docAction(getDoc(de.dataset.doced), 'edit'); });
   // lista: segurar o dedo num documento = as mesmas ações
   (function () {
     var tm = null, sx = 0, sy = 0, fired = false;
@@ -3190,7 +3219,7 @@
       li.qty = Math.round((li.qty + +el.dataset.q) * 1000) / 1000;
       return vEdit(E.id);
     }
-    if (el.dataset.del != null && el.hasAttribute('data-del')) return delLine(+el.dataset.del);
+    if (el.dataset.del != null && el.hasAttribute('data-del')) { var di = +el.dataset.del, dl = E.lines[di]; return ask(t('del_item_q', { n: dl ? PdfDoc.lineName(dl, lang) : '' }), t('del_btn'), true).then(function (y) { if (y) delLine(di); }); } // [M2.28-7] 삭제 = 한 번 묻기
     if (el.dataset.dep != null && el.dataset.dep !== undefined && el.hasAttribute('data-dep')) { E.depositPct = +el.dataset.dep; return vEdit(E.id); }
     if (el.dataset.f) { docFilter = el.dataset.f; return vDocs(); }
     if (el.dataset.days) { $$('#dur button').forEach(function (b) { b.classList.toggle('on', b === el); }); return; }

@@ -761,4 +761,26 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .mat-t{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--wait-bg,#F1F5F4);color:var(--muted);font-size:11px;font-weight:600;vertical-align:1px}
 .ns-card.end.all{background:var(--done-bg);box-shadow:inset 0 0 0 2px #16A34A}.ns-card.end.all .ns-k{color:#15803D}
 .vs.fin .vs-n{background:#16A34A;color:#fff}
+/* [M2.28] 앱 원칙 점검 — 7 눈에 보이는 수정·삭제 / 1 주황은 지금 볼 것만 / 2 문서 탭 "!" */
+.line .ln-b{flex:none;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--wait-bg);color:var(--ink);font:600 13px Inter,sans-serif;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.line .ln-b.del,.del-t{color:#B42318}
+.line .ln-a{min-width:0}
+.cl-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.cl-row{align-items:flex-start}
+.doc-w .doc-ed{flex:none;align-self:center;margin-left:4px}
+.nav a{position:relative}.nav-t{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font:700 12px/18px Inter,sans-serif;text-align:center}
+.draft-bar,.hm-card.me.draft-bar{background:var(--card);color:var(--ink);border:1.5px solid var(--teal)}
+.tag.prac,.reply .tag{background:var(--wait-bg);color:var(--muted)}
+.card.fd,.fd-b,.rg-fd{background:var(--teal-soft);color:var(--teal)}.card.fd .mut{color:var(--teal)}.card.fd.on{border-color:var(--teal)}.fd-no{color:var(--teal)}
+.fd-card .fd-ic{background:var(--teal-soft);color:var(--teal)}.fd-card .fd-left{color:var(--teal)}
+/* [M2.28-7] 품목 줄: 1줄 = 이름 + [✎ 수정][삭제], 2줄 = 수량 + 금액 */
+.line .ln-t{flex:1 1 0;order:0}.line .ln-b{order:1;padding:0 9px}
+.line::after{content:'';order:2;flex-basis:100%;height:0}
+.line .step{order:3}.line .ln-a{order:4;flex:1;text-align:right}
 
+/* [M2.28-7] 문서 줄: ✎ 수정은 줄 아래 오른쪽(글이 좁아져 낱말 중간 끊김 방지) · 손님 버튼 가로 */
+.doc-w{flex-wrap:wrap}.doc-w>.doc{flex:1 1 0;min-width:0}
+.doc-w::before{content:'';order:8;flex-basis:100%;height:0}
+.doc-w .doc-ed{order:9;margin:-4px 4px 8px auto;min-height:36px}
+.cl-acts{display:flex!important;flex-direction:row}
+.cl-row{flex-wrap:wrap}.doc.cl-row>.cl-acts{flex-basis:100%;flex-direction:row;gap:6px;padding-left:52px;margin-top:0}
+.doc-w .doc-ed,.cl-row .cl-acts .pill{height:44px}/* [M2.28] 누르는 곳 44px */

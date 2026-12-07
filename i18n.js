@@ -420,23 +420,23 @@ Object.assign(I18N.pt, { today: 'Hoje' }); Object.assign(I18N.en, { today: 'Toda
 Object.assign(I18N.pt, { tab_more: 'Mais' }); Object.assign(I18N.es, { tab_more: 'Más' }); Object.assign(I18N.en, { tab_more: 'More' }); Object.assign(I18N.ko, { tab_more: '더 보기' }); Object.assign(I18N.zh, { tab_more: '更多' });
 /* M2.5 (1128) — voltar, adicionar/remover item, detalhe do documento */
 Object.assign(I18N.pt, { add_item_big: 'Adicionar item', search_item: 'Buscar item (ex.: tomada)', create_new_item: 'Criar item novo', create_q: 'Criar “{q}”', no_items_yet: 'Nenhum item ainda — crie o seu abaixo.',
-  item_removed: 'Item removido', undo: 'Desfazer', item_hint: 'Toque no item para editar · lixeira para remover', del_item: 'Excluir item', continue_draft: 'Continuar orçamento nº {n} (rascunho)',
+  item_removed: 'Item removido', undo: 'Desfazer', item_hint: 'Toque no item ou em Editar para mudar preço e quantidade', del_item: 'Excluir item', continue_draft: 'Continuar orçamento nº {n} (rascunho)',
   d_items: 'Itens', d_history: 'O que aconteceu', d_responses: 'Ver respostas do cliente', d_edit: 'Editar', d_edit_v: 'Editar (vira versão {v}, mesmo link)', d_view_pdf: 'Ver documento (PDF)', d_delete: 'Excluir',
   d_delete_confirm: 'Excluir o documento nº {n}?', d_delete_sent: 'Ele já foi enviado: o link do cliente vai mostrar “Orçamento cancelado”.', doc_deleted: 'Documento nº {n} excluído' });
 Object.assign(I18N.en, { add_item_big: 'Add item', search_item: 'Search item (e.g. outlet)', create_new_item: 'Create new item', create_q: 'Create “{q}”', no_items_yet: 'No items yet — create yours below.',
-  item_removed: 'Item removed', undo: 'Undo', item_hint: 'Tap an item to edit · trash can to remove', del_item: 'Delete item', continue_draft: 'Continue quote no. {n} (draft)',
+  item_removed: 'Item removed', undo: 'Undo', item_hint: 'Tap an item or Edit to change price and quantity', del_item: 'Delete item', continue_draft: 'Continue quote no. {n} (draft)',
   d_items: 'Items', d_history: 'What happened', d_responses: 'See client replies', d_edit: 'Edit', d_edit_v: 'Edit (becomes version {v}, same link)', d_view_pdf: 'View document (PDF)', d_delete: 'Delete',
   d_delete_confirm: 'Delete document no. {n}?', d_delete_sent: 'It was already sent: the client link will show “Quote canceled”.', doc_deleted: 'Document no. {n} deleted' });
 Object.assign(I18N.es, { add_item_big: 'Agregar ítem', search_item: 'Buscar ítem (ej.: enchufe)', create_new_item: 'Crear ítem nuevo', create_q: 'Crear “{q}”', no_items_yet: 'Aún no hay ítems — crea el tuyo abajo.',
-  item_removed: 'Ítem eliminado', undo: 'Deshacer', item_hint: 'Toca un ítem para editar · papelera para quitar', del_item: 'Eliminar ítem', continue_draft: 'Continuar presupuesto n.º {n} (borrador)',
+  item_removed: 'Ítem eliminado', undo: 'Deshacer', item_hint: 'Toca un ítem o Editar para cambiar precio y cantidad', del_item: 'Eliminar ítem', continue_draft: 'Continuar presupuesto n.º {n} (borrador)',
   d_items: 'Ítems', d_history: 'Qué pasó', d_responses: 'Ver respuestas del cliente', d_edit: 'Editar', d_edit_v: 'Editar (será la versión {v}, mismo enlace)', d_view_pdf: 'Ver documento (PDF)', d_delete: 'Eliminar',
   d_delete_confirm: '¿Eliminar el documento n.º {n}?', d_delete_sent: 'Ya fue enviado: el enlace del cliente mostrará “Presupuesto cancelado”.', doc_deleted: 'Documento n.º {n} eliminado' });
 Object.assign(I18N.ko, { add_item_big: '품목 추가', search_item: '품목 찾기 (예: 콘센트)', create_new_item: '새 품목 만들기', create_q: '“{q}” 만들기', no_items_yet: '아직 품목이 없어요 — 아래에서 만드세요.',
-  item_removed: '품목을 지웠어요', undo: '되돌리기', item_hint: '품목을 누르면 고치기 · 휴지통은 지우기', del_item: '품목 지우기', continue_draft: '견적서 nº {n} 이어서 쓰기 (임시 저장)',
-  d_items: '품목', d_history: '진행 기록', d_responses: '고객 답 보기', d_edit: '고치기', d_edit_v: '고치기 (같은 링크로 {v}차본)', d_view_pdf: '문서 보기 (PDF)', d_delete: '지우기',
+  item_removed: '품목을 지웠어요', undo: '되돌리기', item_hint: '품목이나 수정을 누르면 가격·수량을 바꿔요', del_item: '품목 삭제', continue_draft: '견적서 nº {n} 이어서 쓰기 (임시 저장)',
+  d_items: '품목', d_history: '진행 기록', d_responses: '고객 답 보기', d_edit: '수정', d_edit_v: '수정 (같은 링크로 {v}차본)', d_view_pdf: '문서 보기 (PDF)', d_delete: '삭제',
   d_delete_confirm: '문서 nº {n} 을 지울까요?', d_delete_sent: '이미 보낸 문서예요: 고객 링크에 “견적 취소”가 보여요.', doc_deleted: '문서 nº {n} 을 지웠어요' });
 Object.assign(I18N.zh, { add_item_big: '添加项目', search_item: '搜索项目(例:插座)', create_new_item: '新建项目', create_q: '新建“{q}”', no_items_yet: '还没有项目 — 在下方新建。',
-  item_removed: '已删除项目', undo: '撤销', item_hint: '点项目可修改 · 垃圾桶图标可删除', del_item: '删除项目', continue_draft: '继续报价单 编号 {n}(草稿)',
+  item_removed: '已删除项目', undo: '撤销', item_hint: '点项目或「修改」可改价格和数量', del_item: '删除项目', continue_draft: '继续报价单 编号 {n}(草稿)',
   d_items: '项目', d_history: '进展记录', d_responses: '查看客户回复', d_edit: '修改', d_edit_v: '修改(同一链接的第 {v} 版)', d_view_pdf: '查看文件 (PDF)', d_delete: '删除',
   d_delete_confirm: '删除文件 编号 {n}?', d_delete_sent: '已经发送:客户链接会显示“报价已取消”。', doc_deleted: '已删除文件 编号 {n}' });
 /* M2.6 (1128) — enviar: link primeiro, PDF opcional */
@@ -484,7 +484,7 @@ Object.assign(I18N.zh, { which_prof_q: '这份报价是哪项服务的？', repe
   cdata: '合同信息（可选）', cdata_sub: '会预先填进合同，客户只需核对并签名。只有在签合同时才会离开手机。', real_name: '全名', doc_cpf_cnpj: 'CPF 或 CNPJ', address: '地址', bad_doc: 'CPF 或 CNPJ 不正确。' });
 
 /* M2.8 (1130) — voltar, avisos depois de cada ação, sino, recibo rápido, sem contrato */
-Object.assign(I18N.pt, { exit_again: 'Toque de novo para sair', retry: 'Tentar de novo', cancel: 'Cancelar', delete: 'Apagar', restore_btn: 'Restaurar',
+Object.assign(I18N.pt, { exit_again: 'Toque de novo para sair', retry: 'Tentar de novo', cancel: 'Cancelar', delete: 'Excluir', restore_btn: 'Restaurar',
   err_offline: 'Sem internet. Confira a conexão.', err_rate: 'Muitas tentativas. Espere um pouco.', err_server: 'O servidor não respondeu. Tente de novo.', err_refused: 'Não deu certo. Tente de novo.', err_net: 'Falha na conexão. Tente de novo.',
   t_sent: '{k} nº {n} enviado para {c}', t_sent_v: '{k} nº {n} (versão {v}) enviado para {c}', t_doc_saved: '{k} nº {n} salvo', t_draft: 'Rascunho nº {n} salvo — continue pelo Início', t_dup: 'Cópia criada — nº {n}', t_new_from: '{k} nº {n} criado',
   t_discarded: 'Rascunho descartado', t_canceled: 'Orçamento nº {n} cancelado', t_sched: 'Data enviada para {c}', t_charge: 'Cobrança de {v} pronta no WhatsApp', t_wa_ready: 'Mensagem pronta no WhatsApp', t_dep_paid: 'Sinal marcado como recebido',
@@ -504,7 +504,7 @@ Object.assign(I18N.en, { exit_again: 'Tap again to exit', retry: 'Try again', ca
   push_test_sent: 'Test alert sent — look at the top of your phone', push_test_bad: 'The alert did not go out ({s}). Turn it on again.', push_later_t: 'You can turn it on later in More', push_ios_hint: 'To get alerts on iPhone, add OrçaPix to the Home Screen.', push_ios_reason: 'That way you also get alerts when the client replies.',
   quick_rec: 'Quick receipt', t_quick_rec: 'New receipt — no quote',
   no_contract: 'No contract', no_contract_sub: 'Simple job: the client goes straight to the deposit Pix.', skip_contract: 'Skip contract (simple job)', skip_contract_q: 'Continue without a contract? The client goes straight to the deposit Pix and their page shows "No contract".', skip_contract_ok: 'Continue without contract', t_skipped: 'No contract — you can charge the deposit now', h_nocontract: 'Continued without contract' });
-Object.assign(I18N.es, { exit_again: 'Toca de nuevo para salir', retry: 'Intentar de nuevo', cancel: 'Cancelar', delete: 'Borrar', restore_btn: 'Restaurar',
+Object.assign(I18N.es, { exit_again: 'Toca de nuevo para salir', retry: 'Intentar de nuevo', cancel: 'Cancelar', delete: 'Eliminar', restore_btn: 'Restaurar',
   err_offline: 'Sin internet. Revisa la conexión.', err_rate: 'Demasiados intentos. Espera un poco.', err_server: 'El servidor no respondió. Inténtalo de nuevo.', err_refused: 'No funcionó. Inténtalo de nuevo.', err_net: 'Falló la conexión. Inténtalo de nuevo.',
   t_sent: '{k} n.º {n} enviado a {c}', t_sent_v: '{k} n.º {n} (versión {v}) enviado a {c}', t_doc_saved: '{k} n.º {n} guardado', t_draft: 'Borrador n.º {n} guardado — sigue desde Inicio', t_dup: 'Copia creada — n.º {n}', t_new_from: '{k} n.º {n} creado',
   t_discarded: 'Borrador descartado', t_canceled: 'Presupuesto n.º {n} cancelado', t_sched: 'Fecha enviada a {c}', t_charge: 'Cobro de {v} listo en WhatsApp', t_wa_ready: 'Mensaje listo en WhatsApp', t_dep_paid: 'Anticipo marcado como recibido',
@@ -514,7 +514,7 @@ Object.assign(I18N.es, { exit_again: 'Toca de nuevo para salir', retry: 'Intenta
   push_test_sent: 'Aviso de prueba enviado — mira arriba del teléfono', push_test_bad: 'El aviso no salió ({s}). Actívalo de nuevo.', push_later_t: 'Puedes activarlo luego en Más', push_ios_hint: 'Para recibir avisos en iPhone, agrega OrçaPix a la pantalla de inicio.', push_ios_reason: 'Así también recibes avisos cuando el cliente responda.',
   quick_rec: 'Recibo rápido', t_quick_rec: 'Recibo nuevo — sin presupuesto',
   no_contract: 'Sin contrato', no_contract_sub: 'Servicio simple: el cliente va directo al Pix del anticipo.', skip_contract: 'Saltar contrato (servicio simple)', skip_contract_q: '¿Seguir sin contrato? El cliente va directo al Pix del anticipo y su página muestra "Sin contrato".', skip_contract_ok: 'Seguir sin contrato', t_skipped: 'Sin contrato — ya puedes cobrar el anticipo', h_nocontract: 'Siguió sin contrato' });
-Object.assign(I18N.ko, { exit_again: '한 번 더 누르면 나가요', retry: '다시 해 보기', cancel: '취소', delete: '지우기', restore_btn: '되살리기',
+Object.assign(I18N.ko, { exit_again: '한 번 더 누르면 나가요', retry: '다시 해 보기', cancel: '취소', delete: '삭제', restore_btn: '되살리기',
   err_offline: '인터넷이 안 돼요. 연결을 확인해 주세요.', err_rate: '시도가 너무 많아요. 잠시 기다려 주세요.', err_server: '서버가 답하지 않아요. 다시 해 보세요.', err_refused: '잘 안 됐어요. 다시 해 보세요.', err_net: '연결에 실패했어요. 다시 해 보세요.',
   t_sent: '{k} {n}번을 {c} 님께 보냈어요', t_sent_v: '{k} {n}번({v}차)을 {c} 님께 보냈어요', t_doc_saved: '{k} {n}번 저장됨', t_draft: '초안 {n}번 저장됨 — 처음 화면에서 이어 쓰기', t_dup: '복제했어요 — {n}번', t_new_from: '{k} {n}번 만들었어요',
   t_discarded: '초안을 버렸어요', t_canceled: '견적 {n}번 취소됨', t_sched: '{c} 님께 날짜를 보냈어요', t_charge: '{v} 청구 메시지가 WhatsApp 에 준비됐어요', t_wa_ready: 'WhatsApp 에 메시지가 준비됐어요', t_dep_paid: '선금 받음으로 표시했어요',
@@ -1198,19 +1198,19 @@ var I18N_CRI = {
   var N = {
     ko: { ns_urg: '서명하고 손님에게 보내세요', todo_sign: '할 일: 서명하고 보내기', ct_more: '더 보기', ct_newver: '새 판 만들기 (양쪽 다시 서명)', ct_newver_t: '새 판 만들기',
       ct_locked: '서명한 계약서는 고칠 수 없어요. 꼭 바꿔야 하면 새 판을 만들어요 — 두 사람 모두 다시 서명해요.', ct_newver_q: '새 판을 만들까요? 지금 서명은 지워지고 두 사람 모두 다시 서명해야 해요.',
-      sg_done_t: '서명했어요 ✓', sg_done_b: '이제 {c} 님에게 보내서 알려 주세요. 손님은 링크에서 선금을 낼 수 있어요.', sg_later: '나중에', scr_reply: '손님 답', pv_l: '미리 보기', ns_all_t: '모두 끝났어요', ns_all_b: '입금까지 확인했어요. 더 할 일은 없어요.', ns_nothing: '할 일 없음', ns_mk_rec: '영수증 만들기 (선택)', ns_see_rec: '자동으로 만든 영수증 보기' },
+      sg_done_t: '서명했어요 ✓', sg_done_b: '이제 {c} 님에게 보내서 알려 주세요. 손님은 링크에서 선금을 낼 수 있어요.', sg_later: '나중에', scr_reply: '손님 답', pv_l: '미리 보기', ed_btn: '수정', del_btn: '삭제', del_item_q: '"{n}" 품목을 삭제할까요?', todo_tab: '급한 할 일', cl_edit_t: '손님 정보 수정', cl_del_q: '{n} 님을 손님 목록에서 삭제할까요? 보낸 문서는 그대로 남아요.', t_cl_del: '{n} 님을 삭제했어요', ns_all_t: '모두 끝났어요', ns_all_b: '입금까지 확인했어요. 더 할 일은 없어요.', ns_nothing: '할 일 없음', ns_mk_rec: '영수증 만들기 (선택)', ns_see_rec: '자동으로 만든 영수증 보기' },
     pt: { ns_urg: 'Assine e envie ao cliente', todo_sign: 'Fazer: assinar e enviar', ct_more: 'Mais', ct_newver: 'Fazer nova versão (os dois assinam de novo)', ct_newver_t: 'Nova versão',
       ct_locked: 'Contrato assinado não se edita. Se precisar mudar, faça uma versão nova — os dois assinam de novo.', ct_newver_q: 'Fazer uma versão nova? As assinaturas atuais caem e os dois precisam assinar de novo.',
-      sg_done_t: 'Assinado ✓', sg_done_b: 'Agora envie para {c} saber. No link, o cliente já pode pagar o sinal.', sg_later: 'Depois', scr_reply: 'Resposta', pv_l: 'Prévia', ns_all_t: 'Tudo concluído', ns_all_b: 'O pagamento foi confirmado. Não falta nada.', ns_nothing: 'Nada a fazer', ns_mk_rec: 'Fazer recibo (opcional)', ns_see_rec: 'Ver o recibo feito sozinho' },
+      sg_done_t: 'Assinado ✓', sg_done_b: 'Agora envie para {c} saber. No link, o cliente já pode pagar o sinal.', sg_later: 'Depois', scr_reply: 'Resposta', pv_l: 'Prévia', ed_btn: 'Editar', del_btn: 'Excluir', del_item_q: 'Excluir o item "{n}"?', todo_tab: 'Tarefa urgente', cl_edit_t: 'Editar cliente', cl_del_q: 'Excluir {n} da lista de clientes? Os documentos enviados continuam.', t_cl_del: '{n} excluído(a)', ns_all_t: 'Tudo concluído', ns_all_b: 'O pagamento foi confirmado. Não falta nada.', ns_nothing: 'Nada a fazer', ns_mk_rec: 'Fazer recibo (opcional)', ns_see_rec: 'Ver o recibo feito sozinho' },
     en: { ns_urg: 'Sign and send to the client', todo_sign: 'To do: sign and send', ct_more: 'More', ct_newver: 'Make a new version (both sign again)', ct_newver_t: 'New version',
       ct_locked: 'A signed contract can\'t be edited. If it must change, make a new version — both of you sign again.', ct_newver_q: 'Make a new version? The current signatures are removed and both of you must sign again.',
-      sg_done_t: 'Signed ✓', sg_done_b: 'Now send it so {c} knows. On the link, the client can already pay the deposit.', sg_later: 'Later', scr_reply: 'Reply', pv_l: 'Preview', ns_all_t: 'All done', ns_all_b: 'Payment confirmed. Nothing left to do.', ns_nothing: 'Nothing to do', ns_mk_rec: 'Make a receipt (optional)', ns_see_rec: 'See the receipt made for you' },
+      sg_done_t: 'Signed ✓', sg_done_b: 'Now send it so {c} knows. On the link, the client can already pay the deposit.', sg_later: 'Later', scr_reply: 'Reply', pv_l: 'Preview', ed_btn: 'Edit', del_btn: 'Delete', del_item_q: 'Delete the item "{n}"?', todo_tab: 'Urgent task', cl_edit_t: 'Edit client', cl_del_q: 'Delete {n} from your clients? Documents you sent stay.', t_cl_del: '{n} deleted', ns_all_t: 'All done', ns_all_b: 'Payment confirmed. Nothing left to do.', ns_nothing: 'Nothing to do', ns_mk_rec: 'Make a receipt (optional)', ns_see_rec: 'See the receipt made for you' },
     es: { ns_urg: 'Firma y envía al cliente', todo_sign: 'Pendiente: firmar y enviar', ct_more: 'Más', ct_newver: 'Hacer nueva versión (ambos firman de nuevo)', ct_newver_t: 'Nueva versión',
       ct_locked: 'Un contrato firmado no se edita. Si hay que cambiarlo, haz una versión nueva — ambos firman de nuevo.', ct_newver_q: '¿Hacer una versión nueva? Las firmas actuales se borran y ambos deben firmar de nuevo.',
-      sg_done_t: 'Firmado ✓', sg_done_b: 'Ahora envíalo para que {c} lo sepa. En el enlace, el cliente ya puede pagar el anticipo.', sg_later: 'Después', scr_reply: 'Respuesta', pv_l: 'Vista', ns_all_t: 'Todo listo', ns_all_b: 'Pago confirmado. No falta nada.', ns_nothing: 'Nada que hacer', ns_mk_rec: 'Hacer recibo (opcional)', ns_see_rec: 'Ver el recibo hecho solo' },
+      sg_done_t: 'Firmado ✓', sg_done_b: 'Ahora envíalo para que {c} lo sepa. En el enlace, el cliente ya puede pagar el anticipo.', sg_later: 'Después', scr_reply: 'Respuesta', pv_l: 'Vista', ed_btn: 'Editar', del_btn: 'Eliminar', del_item_q: '¿Eliminar el ítem "{n}"?', todo_tab: 'Tarea urgente', cl_edit_t: 'Editar cliente', cl_del_q: '¿Eliminar a {n} de tus clientes? Los documentos enviados se quedan.', t_cl_del: '{n} eliminado(a)', ns_all_t: 'Todo listo', ns_all_b: 'Pago confirmado. No falta nada.', ns_nothing: 'Nada que hacer', ns_mk_rec: 'Hacer recibo (opcional)', ns_see_rec: 'Ver el recibo hecho solo' },
     zh: { ns_urg: '签名并发给客户', todo_sign: '待办：签名并发送', ct_more: '更多', ct_newver: '制作新版本（双方重新签名）', ct_newver_t: '新版本',
       ct_locked: '已签的合同不能修改。如必须修改，请制作新版本 — 双方都要重新签名。', ct_newver_q: '要制作新版本吗？现有签名会被删除，双方都需要重新签名。',
-      sg_done_t: '已签名 ✓', sg_done_b: '现在发给{c}告诉一声。客户在链接里就能付定金。', sg_later: '稍后', scr_reply: '客户回复', pv_l: '预览', ns_all_t: '全部完成', ns_all_b: '已确认收款，没有要做的了。', ns_nothing: '无待办', ns_mk_rec: '开收据（可选）', ns_see_rec: '查看自动生成的收据' }
+      sg_done_t: '已签名 ✓', sg_done_b: '现在发给{c}告诉一声。客户在链接里就能付定金。', sg_later: '稍后', scr_reply: '客户回复', pv_l: '预览', ed_btn: '修改', del_btn: '删除', del_item_q: '删除项目"{n}"？', todo_tab: '紧急待办', cl_edit_t: '修改客户', cl_del_q: '把{n}从客户列表删除？已发送的单据会保留。', t_cl_del: '已删除{n}', ns_all_t: '全部完成', ns_all_b: '已确认收款，没有要做的了。', ns_nothing: '无待办', ns_mk_rec: '开收据（可选）', ns_see_rec: '查看自动生成的收据' }
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
