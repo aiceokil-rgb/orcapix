@@ -51,7 +51,7 @@ push_unsupported: 'Este navegador não tem avisos. No iPhone, adicione à Tela d
 duplicate: 'Duplicar', make_os: 'Gerar ordem de serviço', make_rec: 'Gerar recibo', cancel_quote: 'Cancelar orçamento', delete_local: 'Apagar deste aparelho',
 cancel_confirm: 'Cancelar? O cliente verá “Orçamento cancelado”.', delete_confirm: 'Apagar este documento do aparelho? Não dá para desfazer.',
 backup_ok: 'Backup salvo.', restore_confirm: 'Trocar os documentos deste aparelho por {n} do backup?', restore_ok: 'Backup importado.', restore_bad: 'Arquivo de backup inválido.',
-share_text: 'OrçaPix: orçamento e recibo com Pix pelo WhatsApp, grátis e sem cadastro.'
+share_text: 'OrçaPix: orçamento pelo WhatsApp, e o cliente paga por Pix no link. Grátis e sem cadastro.'
 },
 en: {
 tagline: 'Quotes with Pix', tab_home: 'Home', tab_docs: 'Documents', tab_clients: 'Clients', tab_more: 'More', back: 'Back', menu: 'Options',
@@ -104,7 +104,7 @@ push_unsupported: 'This browser has no alerts. On iPhone, add to Home Screen fir
 duplicate: 'Duplicate', make_os: 'Create work order', make_rec: 'Create receipt', cancel_quote: 'Cancel quote', delete_local: 'Delete from this device',
 cancel_confirm: 'Cancel? The client will see “Quote canceled”.', delete_confirm: 'Delete this document from the device? This cannot be undone.',
 backup_ok: 'Backup saved.', restore_confirm: 'Replace the documents on this device with {n} from the backup?', restore_ok: 'Backup imported.', restore_bad: 'Invalid backup file.',
-share_text: 'OrçaPix: quotes and receipts with Pix via WhatsApp, free and no sign-up.'
+share_text: 'OrçaPix: send quotes on WhatsApp; the client pays by Pix on the link. Free, no sign-up.'
 },
 es: {
 tagline: 'Presupuestos con Pix', tab_home: 'Inicio', tab_docs: 'Documentos', tab_clients: 'Clientes', tab_more: 'Más', back: 'Volver', menu: 'Opciones',
@@ -157,7 +157,7 @@ push_unsupported: 'Este navegador no tiene avisos. En iPhone, primero añade a l
 duplicate: 'Duplicar', make_os: 'Generar orden de servicio', make_rec: 'Generar recibo', cancel_quote: 'Cancelar presupuesto', delete_local: 'Borrar de este dispositivo',
 cancel_confirm: '¿Cancelar? El cliente verá “Presupuesto cancelado”.', delete_confirm: '¿Borrar este documento del dispositivo? No se puede deshacer.',
 backup_ok: 'Respaldo guardado.', restore_confirm: '¿Reemplazar los documentos de este dispositivo por {n} del respaldo?', restore_ok: 'Respaldo importado.', restore_bad: 'Archivo de respaldo inválido.',
-share_text: 'OrçaPix: presupuestos y recibos con Pix por WhatsApp, gratis y sin registro.'
+share_text: 'OrçaPix: presupuestos por WhatsApp; el cliente paga por Pix en el enlace. Gratis y sin registro.'
 },
 ko: {
 tagline: 'Pix 견적서', tab_home: '홈', tab_docs: '문서', tab_clients: '고객', tab_more: '더보기', back: '뒤로', menu: '옵션',
@@ -210,7 +210,7 @@ push_unsupported: '이 브라우저는 알림을 지원하지 않아요. 아이�
 duplicate: '복제', make_os: '작업 지시서 만들기', make_rec: '영수증 만들기', cancel_quote: '견적서 취소', delete_local: '이 기기에서 삭제',
 cancel_confirm: '취소할까요? 고객에게 “견적서 취소됨”으로 표시돼요.', delete_confirm: '이 기기에서 문서를 삭제할까요? 되돌릴 수 없어요.',
 backup_ok: '백업을 저장했어요.', restore_confirm: '이 기기의 문서를 백업의 {n}개로 바꿀까요?', restore_ok: '백업을 가져왔어요.', restore_bad: '백업 파일이 올바르지 않아요.',
-share_text: 'OrçaPix: WhatsApp로 보내는 Pix 견적서와 영수증, 무료에 가입도 필요 없어요.'
+share_text: 'OrçaPix: WhatsApp 으로 견적서를 보내고, 손님은 링크에서 Pix 로 내요. 무료, 가입 없음.'
 },
 zh: {
 tagline: 'Pix 报价单', tab_home: '首页', tab_docs: '文档', tab_clients: '客户', tab_more: '更多', back: '返回', menu: '选项',
@@ -263,7 +263,7 @@ push_unsupported: '此浏览器不支持提醒。iPhone 请先添加到主屏幕
 duplicate: '复制', make_os: '生成工单', make_rec: '生成收据', cancel_quote: '取消报价单', delete_local: '从本设备删除',
 cancel_confirm: '要取消吗？客户会看到“报价单已取消”。', delete_confirm: '从设备删除这份文档？无法恢复。',
 backup_ok: '备份已保存。', restore_confirm: '用备份中的 {n} 份替换本设备的文档？', restore_ok: '备份已导入。', restore_bad: '备份文件无效。',
-share_text: 'OrçaPix：用 WhatsApp 发送带 Pix 的报价单和收据，免费且无需注册。'
+share_text: 'OrçaPix：用 WhatsApp 发报价单，客户在链接里用 Pix 付款。免费，无需注册。'
 }
 };
 /* M2.1 (1128) — campos de escolher em vez de digitar */

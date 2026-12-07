@@ -12,7 +12,7 @@
   function initials(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
   function profName(d, L) { var p = (d.profs || [])[0]; return p ? ((p.names || {})[L] || (p.names || {}).pt || d.profName || '') : (d.profName || ''); }
   function profNames(d, L) { return (d.profs || []).map(function (p) { return (p.names || {})[L] || (p.names || {}).pt || p.id; }).join(' · ') || d.profName || ''; }
-  function area(d) { var a = d.addr; return [a && a.rua ? a.rua + (a.num ? ', ' + a.num : '') + (a.comp ? ' — ' + a.comp : '') : '', (d.hoods || []).join(', '), d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : ''].filter(Boolean).join(' · '); }
+  function area(d) { var a = d.addr; return [a && a.rua ? a.rua + (a.num ? ', ' + a.num : '') + (a.comp ? ' — ' + a.comp : '') : '', (d.hoods || []).join(', '), d.city ? d.city + (d.uf ? ' — ' + d.uf : '') : ''].filter(Boolean).join(' · '); }
   function waNum(d) { var n = String(d.wa || '').replace(/\D/g, ''); return n.length >= 10 && n.length <= 11 ? '55' + n : n; }
   function star(on, sz) { return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" aria-hidden="true" fill="' + (on ? '#F2A900' : 'none') + '" stroke="' + (on ? '#F2A900' : '#C9CCC5') + '" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>'; }
   function stars(n, sz) { var h = ''; for (var i = 1; i <= 5; i++) h += star(i <= Math.round(n), sz || 18); return '<span class="pf-st" aria-label="' + n + '/5">' + h + '</span>'; }

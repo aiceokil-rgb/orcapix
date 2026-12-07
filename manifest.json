@@ -1,7 +1,7 @@
 {
   "name": "OrçaPix — Orçamento com Pix",
   "short_name": "OrçaPix",
-  "description": "Orçamento, ordem de serviço e recibo com QR Code Pix pelo WhatsApp. Grátis, sem cadastro.",
+  "description": "Orçamento, ordem de serviço e recibo pelo WhatsApp; o cliente aprova e paga por Pix no link. Grátis, sem cadastro.",
   "lang": "pt-BR",
   "start_url": "./?source=pwa",
   "scope": "./",

@@ -785,3 +785,4 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .cl-row{flex-wrap:wrap}.doc.cl-row>.cl-acts{flex-basis:100%;flex-direction:row;gap:6px;padding-left:52px;margin-top:0}
 .doc-w .doc-ed,.cl-row .cl-acts .pill{height:44px}/* [M2.28] 누르는 곳 44px */
 .rows .r.r-wipe span.del-t{color:#B42318;font-weight:600}/* [M2.30] 모두 삭제 줄 */
+.dlang>span{flex:1 1 100%}/* [M2.30] 문서 언어 칩이 한 줄에(ZH 홀로 내려가던 것) — 이름표는 위 줄 */

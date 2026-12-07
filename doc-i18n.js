@@ -12,7 +12,7 @@ pt: {
   fair: 'Orçamento justo OrçaPix · sinal até 10% da mão de obra', fairShort: '✓ Orçamento justo', notNF: 'Este documento não é nota fiscal.',
   signClient: 'Assinatura do cliente', received: 'Recebi de {n} a importância de {v}, referente aos itens acima.', paid: 'PAGO',
   kt: { CPF: 'CPF', CNPJ: 'CNPJ', PHONE: 'celular', EMAIL: 'e-mail', EVP: 'aleatória' },
-  promo: { free: 'grátis', title: 'Este orçamento foi feito em 1 minuto pelo celular.', sub: 'Você também trabalha por conta própria? Faça orçamentos, receba por Pix e assine contrato com o cliente — tudo pelo WhatsApp.', btn: 'Toque aqui e use grátis » orcapix.duriup.com.br', cam: 'Aponte a câmera', line: 'Feito com OrçaPix em 1 minuto — toque e use grátis: orcapix.duriup.com.br' },
+  promo: { free: 'grátis', title: 'Este orçamento foi feito em 1 minuto pelo celular.', sub: 'Você também trabalha por conta própria? Mande orçamentos pelo WhatsApp: o cliente aprova, assina o contrato e paga por Pix no link.', btn: 'Toque aqui e use grátis » orcapix.duriup.com.br', cam: 'Aponte a câmera', line: 'Feito com OrçaPix em 1 minuto — toque e use grátis: orcapix.duriup.com.br' },
   os: { date: 'Data do serviço', address: 'Endereço', checklist: 'Serviços', before: 'Antes', after: 'Depois', done: 'Serviço concluído em {d}', signDone: 'Assinatura do cliente (serviço concluído)', status: { working: 'Em andamento', done: 'Concluída' } },
   rec: { what: { sinal: 'Sinal', restante: 'Restante', total: 'Valor total' }, method: { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', transferencia: 'Transferência' }, date: 'Data do pagamento', via: 'Forma de pagamento', ref: 'Referente a', remaining: 'Falta pagar: {v}', settled: 'Quitado — nada a pagar.', receivedNow: 'Valor recebido' },
   msg: {
@@ -77,7 +77,7 @@ en: {
   fair: "Fair quote by OrçaPix · deposit up to 10% of labor", fairShort: "✓ Fair quote", notNF: "This document is not a tax invoice (nota fiscal).",
   signClient: "Client signature", received: "Received from {n} the amount of {v}, for the items above.", paid: "PAID",
   kt: { CPF: "CPF", CNPJ: "CNPJ", PHONE: "mobile", EMAIL: "e-mail", EVP: "random key" },
-  promo: { free: "free", title: "This quote was made in 1 minute on a phone.", sub: "Are you self-employed too? Make quotes, get paid by Pix and sign a contract with your client, all through WhatsApp.", btn: "Tap here and use it free » orcapix.duriup.com.br", cam: "Point your camera", line: "Made with OrçaPix in 1 minute. Tap and use it free: orcapix.duriup.com.br" },
+  promo: { free: "free", title: "This quote was made in 1 minute on a phone.", sub: "Are you self-employed too? Send quotes on WhatsApp: your client approves, signs the contract and pays by Pix on the link.", btn: "Tap here and use it free » orcapix.duriup.com.br", cam: "Point your camera", line: "Made with OrçaPix in 1 minute. Tap and use it free: orcapix.duriup.com.br" },
   os: { date: "Service date", address: "Address", checklist: "Services", before: "Before", after: "After", done: "Service completed on {d}", signDone: "Client signature (service completed)", status: { working: "In progress", done: "Completed" } },
   rec: { what: { sinal: "Deposit", restante: "Remaining balance", total: "Total amount" }, method: { pix: "Pix", dinheiro: "Cash", cartao: "Card", transferencia: "Bank transfer" }, date: "Payment date", via: "Payment method", ref: "For", remaining: "Still to pay: {v}", settled: "Paid in full. Nothing left to pay.", receivedNow: "Amount received" },
   msg: {
@@ -141,7 +141,7 @@ es: {
   fair: "Presupuesto justo OrçaPix · anticipo de hasta 10% de la mano de obra", fairShort: "✓ Presupuesto justo", notNF: "Este documento no es una factura fiscal (nota fiscal).",
   signClient: "Firma del cliente", received: "Recibí de {n} la suma de {v}, correspondiente a los ítems anteriores.", paid: "PAGADO",
   kt: { CPF: "CPF", CNPJ: "CNPJ", PHONE: "celular", EMAIL: "correo", EVP: "aleatoria" },
-  promo: { free: "gratis", title: "Este presupuesto se hizo en 1 minuto desde el celular.", sub: "¿Tú también trabajas por cuenta propia? Haz presupuestos, cobra por Pix y firma contrato con tu cliente, todo por WhatsApp.", btn: "Toca aquí y úsalo gratis » orcapix.duriup.com.br", cam: "Apunta la cámara", line: "Hecho con OrçaPix en 1 minuto. Toca y úsalo gratis: orcapix.duriup.com.br" },
+  promo: { free: "gratis", title: "Este presupuesto se hizo en 1 minuto desde el celular.", sub: "¿Tú también trabajas por cuenta propia? Manda presupuestos por WhatsApp: tu cliente aprueba, firma el contrato y paga por Pix en el enlace.", btn: "Toca aquí y úsalo gratis » orcapix.duriup.com.br", cam: "Apunta la cámara", line: "Hecho con OrçaPix en 1 minuto. Toca y úsalo gratis: orcapix.duriup.com.br" },
   os: { date: "Fecha del servicio", address: "Dirección", checklist: "Servicios", before: "Antes", after: "Después", done: "Servicio concluido el {d}", signDone: "Firma del cliente (servicio concluido)", status: { working: "En curso", done: "Concluida" } },
   rec: { what: { sinal: "Anticipo", restante: "Saldo restante", total: "Valor total" }, method: { pix: "Pix", dinheiro: "Efectivo", cartao: "Tarjeta", transferencia: "Transferencia" }, date: "Fecha del pago", via: "Forma de pago", ref: "Referente a", remaining: "Falta pagar: {v}", settled: "Saldado. Nada que pagar.", receivedNow: "Valor recibido" },
   msg: {
@@ -205,7 +205,7 @@ ko: {
   fair: "OrçaPix 공정 견적 · 선금은 인건비의 10% 이내", fairShort: "✓ 공정 견적", notNF: "이 문서는 세금계산서(nota fiscal)가 아닙니다.",
   signClient: "고객 서명", received: "{n} 님으로부터 위 항목에 대한 대금 {v}을(를) 받았습니다.", paid: "결제 완료",
   kt: { CPF: "CPF", CNPJ: "CNPJ", PHONE: "휴대폰", EMAIL: "이메일", EVP: "랜덤 키" },
-  promo: { free: "무료", title: "이 견적서는 휴대폰으로 1분 만에 만들었습니다.", sub: "혼자 일하시나요? 견적서를 만들고, Pix로 결제받고, 고객과 계약서에 서명하세요. 모두 WhatsApp으로 가능합니다.", btn: "여기를 눌러 무료로 사용하기 » orcapix.duriup.com.br", cam: "카메라를 비추세요", line: "OrçaPix로 1분 만에 만들었습니다. 눌러서 무료로 사용: orcapix.duriup.com.br" },
+  promo: { free: "무료", title: "이 견적서는 휴대폰으로 1분 만에 만들었습니다.", sub: "혼자 일하시나요? WhatsApp 으로 견적서를 보내면 고객이 링크에서 승낙하고, 계약서에 서명하고, Pix 로 결제합니다.", btn: "여기를 눌러 무료로 사용하기 » orcapix.duriup.com.br", cam: "카메라를 비추세요", line: "OrçaPix로 1분 만에 만들었습니다. 눌러서 무료로 사용: orcapix.duriup.com.br" },
   os: { date: "작업일", address: "주소", checklist: "작업 내용", before: "작업 전", after: "작업 후", done: "{d}에 작업 완료", signDone: "고객 서명 (작업 완료)", status: { working: "진행 중", done: "완료" } },
   rec: { what: { sinal: "선금", restante: "잔금", total: "총 금액" }, method: { pix: "Pix", dinheiro: "현금", cartao: "카드", transferencia: "계좌이체" }, date: "결제일", via: "결제 방법", ref: "내역", remaining: "남은 금액: {v}", settled: "완납되었습니다. 남은 금액이 없습니다.", receivedNow: "받은 금액" },
   msg: {
@@ -268,7 +268,7 @@ zh: {
   fair: "OrçaPix 公平报价 · 定金不超过人工费的 10%", fairShort: "✓ 公平报价", notNF: "本文件不是发票（nota fiscal）。",
   signClient: "客户签名", received: "已收到 {n} 就上述项目支付的款项 {v}。", paid: "已付款",
   kt: { CPF: "CPF", CNPJ: "CNPJ", PHONE: "手机", EMAIL: "邮箱", EVP: "随机密钥" },
-  promo: { free: "免费", title: "这份报价单用手机 1 分钟就做好了。", sub: "您也是自己做生意吗？做报价单、用 Pix 收款、与客户签合同，全部通过 WhatsApp 完成。", btn: "点击这里免费使用 » orcapix.duriup.com.br", cam: "请扫码", line: "用 OrçaPix 1 分钟制作，点击免费使用：orcapix.duriup.com.br" },
+  promo: { free: "免费", title: "这份报价单用手机 1 分钟就做好了。", sub: "您也是自己做生意吗？用 WhatsApp 发报价单，客户在链接里确认、签合同并用 Pix 付款。", btn: "点击这里免费使用 » orcapix.duriup.com.br", cam: "请扫码", line: "用 OrçaPix 1 分钟制作，点击免费使用：orcapix.duriup.com.br" },
   os: { date: "服务日期", address: "地址", checklist: "服务项目", before: "施工前", after: "施工后", done: "服务已于 {d} 完成", signDone: "客户签名（服务完成）", status: { working: "进行中", done: "已完成" } },
   rec: { what: { sinal: "定金", restante: "尾款", total: "总金额" }, method: { pix: "Pix", dinheiro: "现金", cartao: "银行卡", transferencia: "转账" }, date: "付款日期", via: "付款方式", ref: "事由", remaining: "尚欠：{v}", settled: "已全部付清，无需再付款。", receivedNow: "收款金额" },
   msg: {
