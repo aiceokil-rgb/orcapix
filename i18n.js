@@ -1214,3 +1214,15 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+
+// [M2.30] 이 기기의 모든 자료 지우기
+(function () {
+  var N = {
+    pt: { m_wipe: 'Apagar todos os dados deste aparelho', m_wipe_sub: 'começar do zero', wipe_q1: 'Isto apaga deste aparelho os {n} documentos, clientes, cupons, sua assinatura e as configurações. Recomendamos exportar um backup antes. Os links que você já mandou continuam abertos para os clientes, mas você não vai mais conseguir acompanhá-los aqui.', wipe_bk: 'Exportar backup primeiro', wipe_go: 'Continuar', wipe_q2: 'Apagar tudo mesmo? Não dá para desfazer.', wipe_btn: 'Apagar tudo', t_wiped: 'Dados apagados. O OrçaPix está como novo.' },
+    en: { m_wipe: 'Delete all data on this device', m_wipe_sub: 'start from scratch', wipe_q1: 'This deletes the {n} documents, clients, coupons, your signature and settings from this device. We recommend exporting a backup first. Links you already sent stay open for clients, but you won\'t be able to follow them here.', wipe_bk: 'Export backup first', wipe_go: 'Continue', wipe_q2: 'Really delete everything? This can\'t be undone.', wipe_btn: 'Delete everything', t_wiped: 'Data deleted. OrçaPix is like new.' },
+    es: { m_wipe: 'Borrar todos los datos de este aparato', m_wipe_sub: 'empezar de cero', wipe_q1: 'Esto borra de este aparato los {n} documentos, clientes, cupones, tu firma y la configuración. Te recomendamos exportar una copia antes. Los enlaces que ya enviaste siguen abiertos para los clientes, pero ya no podrás seguirlos aquí.', wipe_bk: 'Exportar copia primero', wipe_go: 'Continuar', wipe_q2: '¿Borrar todo de verdad? No se puede deshacer.', wipe_btn: 'Borrar todo', t_wiped: 'Datos borrados. OrçaPix está como nuevo.' },
+    ko: { m_wipe: '이 휴대폰의 모든 자료 삭제', m_wipe_sub: '처음부터 다시', wipe_q1: '이 휴대폰에서 문서 {n}개·손님·쿠폰·내 서명·설정을 모두 지워요. 먼저 백업을 받아 두기를 권해요. 이미 보낸 링크는 손님에게 그대로 열리지만, 여기서는 더 볼 수 없어요.', wipe_bk: '먼저 백업 받기', wipe_go: '계속', wipe_q2: '정말 모두 삭제할까요? 되돌릴 수 없어요.', wipe_btn: '모두 삭제', t_wiped: '자료를 지웠어요. 처음 상태예요.' },
+    zh: { m_wipe: '删除本机全部数据', m_wipe_sub: '从头开始', wipe_q1: '这会从本机删除 {n} 份文档、客户、优惠券、你的签名和设置。建议先导出备份。已发出的链接客户仍可打开，但你在这里无法再跟进。', wipe_bk: '先导出备份', wipe_go: '继续', wipe_q2: '确定全部删除吗？无法撤销。', wipe_btn: '全部删除', t_wiped: '数据已删除。OrçaPix 恢复如新。' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

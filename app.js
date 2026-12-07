@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.11';
+  var VERSION = '1.2.12';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -1167,7 +1167,8 @@
       '<section class="card rows">' +
       '<div class="r r-push">' + pushRow() + '</div>' +
       '<div class="r" data-more="backup"><span>' + esc(t('m_backup')) + '</span><b class="mut">' + esc(t('m_backup_sub')) + ' ›</b></div>' +
-      '<div class="r" data-more="restore"><span>' + esc(t('m_restore')) + '</span><b class="mut">' + esc(t('m_restore_sub')) + ' ›</b></div></section>' +
+      '<div class="r" data-more="restore"><span>' + esc(t('m_restore')) + '</span><b class="mut">' + esc(t('m_restore_sub')) + ' ›</b></div>' +
+      '<div class="r r-wipe" data-more="wipe"><span class="del-t">' + esc(t('m_wipe')) + '</span><b class="mut">' + esc(t('m_wipe_sub')) + ' ›</b></div></section>' + // [M2.30-1] 모든 자료 지우기(두 번 묻기, 백업 권유)
       '<p class="mut sm center">' + esc(t('m_device_note')) + '</p><input type="file" id="restoreFile" accept="application/json,.json" hidden></main>' +
       (pendingSend ? '<footer class="foot"><button type="button" class="btn grow big-b" data-act="continueSend"' + (bizReady() ? '' : ' disabled') + '>' + ICON.wa + esc(t('continue_send')) + '</button></footer>' : '');
     app.innerHTML = h;
@@ -3409,6 +3410,29 @@
     d.paidAll = true; d.paidAt = Date.now(); addHist(d, 'paid');
     saveDoc(d).then(function () { toast('ok', t('paid_ok')); route(); });
   }
+  /** [M2.30-1] 이 기기의 모든 자료 지우기: ① 백업 권유 창(먼저 백업 / 계속 / 취소) ② 한 번 더 묻기 → IndexedDB 3개 가게·orcapix.* localStorage·푸시 구독 지우고 처음 화면.
+   *  서버의 손님 링크는 그대로(지운 뒤엔 이 기기에서 관리 못 함 — 창 글에 적음). 손님 쪽 '받은 견적'(orcapix.recebidos)은 손님 페이지의 자기 지우기로. */
+  function wipeAll() {
+    sheet(sheetHead(t('m_wipe')) + '<p class="ask-m">' + esc(t('wipe_q1', { n: S.docs.length })) + '</p><button type="button" class="btn ghost big-b" id="wbk">' + esc(t('wipe_bk')) + '</button>' +
+      '<div class="row"><button type="button" class="pill gray grow" id="wno">' + esc(t('cancel')) + '</button><button type="button" class="btn grow danger" id="wgo">' + esc(t('wipe_go')) + '</button></div>', function (el) {
+      el.parentNode.classList.add('ask-w');
+      el.addEventListener('click', function (e) {
+        if (e.target.id === 'wbk') return moreAct('backup');
+        if (e.target.id === 'wno') return closeSheet();
+        if (e.target.id !== 'wgo') return;
+        closeSheet();
+        setTimeout(function () { ask(t('wipe_q2'), t('wipe_btn'), true).then(function (y) { if (y) wipeNow(); }); }, 350);
+      });
+    });
+  }
+  function wipeNow() {
+    var un = ('serviceWorker' in navigator) ? navigator.serviceWorker.getRegistration().then(function (r) { return r && r.pushManager && r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}) : Promise.resolve();
+    return un.then(function () { return Promise.all(['docs', 'clients', 'kv'].map(function (s) { return DB.clear(s); })); }).then(function () {
+      try { Object.keys(localStorage).forEach(function (k) { if (/^orcapix\./.test(k) && k !== 'orcapix.recebidos' && k !== 'orcapix.api') localStorage.removeItem(k); }); } catch (e) {}
+      try { sessionStorage.clear(); } catch (e) {}
+      localStorage.setItem('orcapix.wiped', '1'); location.replace(location.pathname);
+    }).catch(function (e) { fail(e, wipeNow); });
+  }
   function moreAct(k) {
     if (k === 'biz') return go('#/negocio');
     if (k === 'prof') return profSheet(function (v) { setv('prof', v).then(function () { route(); toast('ok', t('saved')); }); });
@@ -3420,6 +3444,7 @@
       a.download = 'orcapix-backup-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
       return toast('ok', t('t_backup', { n: S.docs.length }));
     }
+    if (k === 'wipe') return wipeAll();
     if (k === 'restore') { var f = $('#restoreFile'); f.onchange = function () { restore(f.files[0]); }; return f.click(); }
     if (k === 'apps') return sheet(sheetHead(t('m_apps')) + '<div class="list">' + S.ads.map(function (a) {
       return '<a class="li" target="_blank" rel="noopener" href="' + esc((a.url || '#').replace('utm_source=house', 'utm_source=orcapix')) + '"><span class="ad-row">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '') + '<span><b>' + esc(a.name) + '</b><small>' + esc((a.line && (a.line[lang] || a.line.pt)) || '') + '</small></span></span><span>›</span></a>';
@@ -3518,6 +3543,7 @@
     var f = null; try { f = localStorage.getItem('orcapix.updFrom'); localStorage.removeItem('orcapix.updFrom'); } catch (e) { /* nada */ }
     if (f && f !== VERSION) whenBooted(function () { setTimeout(function () { toast('ok', t('upd_done', { v: VERSION }), { ms: 3000 }); }, 800); });
   })();
+  (function () { var w = null; try { w = localStorage.getItem('orcapix.wiped'); localStorage.removeItem('orcapix.wiped'); } catch (e) { /* nada */ } if (w) whenBooted(function () { setTimeout(function () { toast('ok', t('t_wiped')); }, 600); }); })(); // [M2.30-1]
   setTimeout(function () { updCheck(true); }, 4000);
   setInterval(function () { if (document.visibilityState === 'visible') updCheck(true); }, 600000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') updCheck(); });
