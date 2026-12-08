@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.13';
+  var VERSION = '1.2.14';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -180,13 +180,7 @@
     return out.slice(0, 6);
   }
   function langBtn() { return '<button class="chip-b" data-act="lang" type="button">' + lang.toUpperCase() + '</button>'; }
-  function installTip() {
-    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-    if (!ios || standalone || S.set.iosTipDone) return '';
-    // [M2.8-5] + uma linha: no iPhone os avisos só chegam com o app na Tela de Início
-    return '<section class="card tip"><div class="tip-art"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><rect x="4" y="11" width="16" height="10" rx="2"/></svg><span>→</span><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><p>' + esc(t('ios_tip')) + '<br><b>' + esc(t('push_ios_reason')) + '</b></p><button class="x" data-act="iosdone" type="button">×</button></section>';
-  }
+  // [kit 1.4.1·1208] 옛 아이폰 설치 팁 카드(installTip)는 지움 — 설치 띠·안내는 kit(installMount)가 맡음(신호를 두 곳에서 잡지 않게)
 
   // primeiro uso: escolher profissão
   function vOnboard() {
@@ -1740,11 +1734,15 @@
   // [M2.4] Mais = kit comum 1.1.0 (AppDev/_comum/웹부품 README "Mais 탭 틀"): mesmas 9 partes e ordem em todos os apps da Duriup.
   // O OrçaPix só passa o que é dele: nome, endereço, convite, versão e o atalho "Meu negócio" (+ idioma e apps).
   var kitReady = false;
+  // [kit 1.4.1·1208] 설치 띠 자리: 화면을 다시 그려도 kit 가 쥔 div 하나를 그대로 옮겨 붙임(지금·처음 화면 맨 위)
+  var DK_IN = null, DK_SLOT = '<div id="dkSlot"></div>';
+  function dkPlace() { var sl = $('#dkSlot'); if (sl && DK_IN) sl.parentNode.replaceChild(DK_IN, sl); }
   function kitInit() {
     if (kitReady || !window.DuriupKit) return kitReady;
+    if (!DK_IN) { DK_IN = document.createElement('div'); DK_IN.id = 'dkInstall'; }
     // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
     // continuam com o voltar do app (pilha, rolagem, rascunho); o kit só fecha as janelas dele.
-    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', iosGuide: false, stats: true }); kitReady = true; } catch (e) {}
+    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa' }); kitReady = true; } catch (e) {}
     return kitReady;
   }
   function vMore() {
@@ -1758,17 +1756,20 @@
       shareText: function (l) { return ((I18N[l] && I18N[l].share_text) || I18N.pt.share_text) + '\nhttps://orcapix.duriup.com.br/'; },
       shareTitle: 'OrçaPix',
       notifyUrl: Api.BASE + '/v1/notify', notifyKey: 'op_notify',
+      // [kit 1.4·1208] 줄 목록 틀(모든 앱 같음): 언어·사용법·다른 앱·설치 줄은 kit 가 그림 → settings 에는 OrçaPix 고유 줄만
+      lang: { onClick: langSheet },
       settings: [
         { icon: ' ', label: L5('m_business'), sub: biz().name ? { pt: biz().name, es: biz().name, en: biz().name, ko: biz().name, zh: biz().name } : L5('m_business_sub'), onClick: function () { go('#/negocio'); } },
-        { icon: ' ', label: L5('m_lang'), sub: { pt: 'Português', es: 'Español', en: 'English', ko: '한국어', zh: '中文' }, onClick: langSheet },
-        { icon: ' ', label: L5('m_apps'), sub: L5('m_apps_sub'), onClick: function () { DuriupKit.openApps(); } },
-        { icon: ' ', label: L5('m_guide'), sub: L5('m_guide_sub'), onClick: guideReset },
-        { icon: ' ', label: L5('coupons'), sub: L5('m_coupons_sub'), onClick: function () { go('#/cupons'); } } // [M2.24] 맨 끝(앞 줄 순서 그대로)
+        { icon: ' ', label: L5('coupons'), sub: L5('m_coupons_sub'), onClick: function () { go('#/cupons'); } } // [M2.24]
       ],
+      data: { backup: function () { moreAct('backup'); }, restore: function () { moreAct('restore'); }, wipe: function () { moreAct('wipe'); } },
+      guide: guideReset, aboutUrl: 'https://duriup.com.br/apps/orcapix/?src=orca-sobre', // [M2.32] 소개 페이지(kit 의 "Sobre o app" 줄, 새 탭)
       version: VERSION, privacyUrl: 'privacidade/', toast: function (m) { toast(m); }
     });
     // [M2.14-1] o kit escreve o ícone como texto; aqui só trocamos o lugar do ícone das 3 linhas do OrçaPix por SVG (kit original igual)
-    ['_biz', '_lang', '_apps', '_guide', '_cp'].forEach(function (k, i) { var ic = document.querySelector('#dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic) ic.innerHTML = svgIc(PROF_PATH[k], 24); });
+    // [kit 1.4] 줄 목록에서는 [data-l=setN]. kit 가 설치 상태가 바뀔 때 더 보기를 다시 그리므로 그때마다 다시 바꿈
+    var maisIc = function () { ['_biz', '_cp'].forEach(function (k, i) { var ic = document.querySelector('#dkMais [data-l="set' + i + '"] .dk-m-ic, #dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic && !ic.querySelector('svg')) ic.innerHTML = svgIc(PROF_PATH[k], 24); }); };
+    maisIc(); var mo = $('#dkMais'); if (mo && window.MutationObserver) new MutationObserver(maisIc).observe(mo, { childList: true, subtree: true });
   }
 
   // ======================= M2.5 (1128) =======================
@@ -2558,7 +2559,7 @@
       '<header class="top"><div class="brand hm-brand"><span class="logo">O</span><div><span>' + esc(t('hm_hello', { b: b.name || 'OrçaPix' })) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
       '<div class="top-r"><a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
       '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</a></div></header>' +
-      '<main class="scroll hm">' + pushCard() +
+      '<main class="scroll hm">' + DK_SLOT + pushCard() +
       (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
       (dr ? '<article class="hm-card me draft-bar" data-dr="' + dr.id + '"><div class="row-b hm-h"><b>' + esc(t('hm_draft_t')) + '</b><span class="mut sm">nº ' + esc(dr.num) + '</span></div><p>' + esc(t('hm_draft_b', { c: dr.client.nick || t('hm_draft_nocli'), n: dr.lines.length })) + '</p><a class="btn big-b" href="#/editar/' + dr.id + '">' + esc(t('hm_draft_btn')) + '</a></article>' : '') +
       mine.map(function (m) { return '<article class="hm-card me' + (m.d.unread ? ' news' : '') + '" data-hd="' + m.d.id + '">' + head(m.d) + nowCard(m.d, m.x, { news: true }) + tellCard(m.d) + '</article>'; }).join('') +
@@ -2574,7 +2575,8 @@
       '<details class="card hm-sum"><summary>' + esc(t('hm_summary', { v: brl(toRecv) })) + '</summary>' +
       '<div class="stats"><div><span>' + esc(t('st_sent')) + '</span><b>' + sent.length + '</b></div><div><span>' + esc(t('st_approved')) + '</span><b>' + appr.length + (sent.length ? ' <i>' + Math.round(appr.length * 100 / sent.length) + '%</i>' : '') + '</b></div><div><span>' + esc(t('st_received')) + '</span><b>' + brl(recv) + '</b></div></div>' +
       '<span class="mut sm">' + esc(t('n_docs', { n: toRecvN })) + '</span></details>' +
-      installTip() + '</main>' + adSlot() + nav('home');
+      '</main>' + adSlot() + nav('home');
+    dkPlace();
     var drc = $('.hm-card[data-dr]'); if (drc) drc.addEventListener('click', function (e) { if (!e.target.closest('a,button')) go('#/editar/' + drc.dataset.dr); }); // cartão inteiro = continuar
     $$('.hm-card[data-hd] .ns-card').forEach(function (c) { c.addEventListener('click', function (e) { if (!e.target.closest('button,a')) go('#/d/' + c.closest('[data-hd]').dataset.hd); }); });
   }
@@ -2881,10 +2883,11 @@
   function vWelcome() {
     var card = function (k, ic, tt, sub) { return '<button type="button" class="wl-card" data-start="' + k + '"><span class="wl-ic">' + svgIc(ic, 26) + '</span><span class="wl-tx"><b>' + esc(tt) + '</b><span>' + esc(sub) + '</span></span><span class="wl-go" aria-hidden="true">›</span></button>'; };
     app.innerHTML = '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
-      '<main class="scroll"><h1 class="h1">' + esc(t('wl_title')) + '</h1><p class="mut">' + esc(t('wl_sub')) + '</p><div class="wl-cards">' +
+      '<main class="scroll">' + DK_SLOT + '<h1 class="h1">' + esc(t('wl_title')) + '</h1><p class="mut">' + esc(t('wl_sub')) + '</p><div class="wl-cards">' +
       card('quote', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', t('wl_q_t'), t('wl_q_b')) +
       card('reg', '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>', t('wl_r_t'), t('wl_r_b')) +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p></main>';
+    dkPlace();
   }
   // ---- 등록 4단계 ----
   var REG_STEPS = ['rg_s1', 'rg_s2', 'rg_s3', 'rg_s4'];
@@ -3251,7 +3254,6 @@
       case 'signDraw': drawSig = true; return route();
       case 'remindSign': return remindSign(getDoc(location.hash.split('/')[2]));
       case 'sigDraw': return sigSheet();
-      case 'iosdone': setv('iosTipDone', true); return route();
       case 'client': return clientSheet();
       case 'prof': return profSheet(function (v) { E.prof = v; setv('prof', v); vEdit(E.id); });
       case 'price': return priceSheet(+el.closest('.line').dataset.i);
@@ -3445,7 +3447,7 @@
       return toast('ok', t('t_backup', { n: S.docs.length }));
     }
     if (k === 'wipe') return wipeAll();
-    if (k === 'restore') { var f = $('#restoreFile'); f.onchange = function () { restore(f.files[0]); }; return f.click(); }
+    if (k === 'restore') { var f = $('#restoreFile'); if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'restoreFile'; f.accept = 'application/json,.json'; f.hidden = true; document.body.appendChild(f); } f.onchange = function () { restore(f.files[0]); }; return f.click(); }
     if (k === 'apps') return sheet(sheetHead(t('m_apps')) + '<div class="list">' + S.ads.map(function (a) {
       return '<a class="li" target="_blank" rel="noopener" href="' + esc((a.url || '#').replace('utm_source=house', 'utm_source=orcapix')) + '"><span class="ad-row">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '') + '<span><b>' + esc(a.name) + '</b><small>' + esc((a.line && (a.line[lang] || a.line.pt)) || '') + '</small></span></span><span>›</span></a>';
     }).join('') + '</div>');

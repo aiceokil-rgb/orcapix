@@ -840,3 +840,9 @@ zh: {
   var K = { pt: 'COBRANÇA PIX', en: 'PIX CHARGE', es: 'COBRO PIX', ko: 'Pix 청구', zh: 'Pix 收款' };
   Object.keys(K).forEach(function (l) { if (DOC_T[l]) DOC_T[l].kind.cob = K[l]; });
 })();
+
+// [M2.32] 소개 페이지 링크 글(손님 화면·공개 페이지 바닥글) — duriup.com.br/apps/orcapix/
+(function () {
+  var A = { pt: 'Sobre o OrçaPix', en: 'About OrçaPix', es: 'Sobre OrçaPix', ko: 'OrçaPix 소개', zh: '关于 OrçaPix' };
+  Object.keys(A).forEach(function (l) { if (DOC_T[l] && DOC_T[l].page) DOC_T[l].page.aboutApp = A[l]; });
+})();

@@ -786,3 +786,11 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .doc-w .doc-ed,.cl-row .cl-acts .pill{height:44px}/* [M2.28] 누르는 곳 44px */
 .rows .r.r-wipe span.del-t{color:#B42318;font-weight:600}/* [M2.30] 모두 삭제 줄 */
 .dlang>span{flex:1 1 100%}/* [M2.30] 문서 언어 칩이 한 줄에(ZH 홀로 내려가던 것) — 이름표는 위 줄 */
+
+/* [kit 1.4.1·1208] 설치 띠: 비면 자리 없음, 화면 칸 사이 간격(gap)만 씀 */
+#dkInstall:empty{display:none}
+#dkInstall .dk-ibar{margin:0}
+/* [kit 1.4·1208] 누름 자리 44px(앱 원칙) — kit 1.4 띠 버튼·더 보기 바닥 링크가 40px 이라 여기서만 덮음(원본 kit 는 본부 몫으로 보고) */
+#dkInstall .dk-p,#dkInstall .dk-ix{min-height:44px}
+#dkInstall .dk-ix{min-width:44px}
+#dkMais .dk-l-foot a{min-height:44px;display:inline-flex;align-items:center}

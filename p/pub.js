@@ -57,7 +57,7 @@
   }
   function foot(L) {
     var p = P(L);
-    return '<div class="pf-foot"><a class="btn ghost" href="/buscar/">' + esc(p.pfFind) + '</a><a class="link" href="/?src=orca-perfil">' + esc(p.pfReg) + '</a><span class="mut sm">' + esc(p.pfMade) + '</span></div>';
+    return '<div class="pf-foot"><a class="btn ghost" href="/buscar/">' + esc(p.pfFind) + '</a><a class="link" href="/?src=orca-perfil">' + esc(p.pfReg) + '</a><span class="mut sm">' + esc(p.pfMade) + ' · <a href="https://duriup.com.br/apps/orcapix/?src=orca-sobre-p" target="_blank" rel="noopener">' + esc(p.aboutApp || 'Sobre o OrçaPix') + '</a></span></div>'; // [M2.32] 소개 페이지
   }
   /** título, descrição, dados estruturados (LocalBusiness + AggregateRating só com avaliação real) */
   function meta(d, slug) {
