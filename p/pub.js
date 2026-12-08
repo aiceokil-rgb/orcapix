@@ -103,5 +103,5 @@
   box.addEventListener('click', function (e) { if (e.target.closest('#pfWa')) ga('profile_wa_click', { prof: ((data.profs || [])[0] || {}).id || '', city: data.city || '' }); });
   if (data) paint();
   if (!slug) { data = { notFound: true }; paint(); return; }
-  root.Api.pub(slug, ((root.PUB_Q || location.search).match(/[?&]src=(orca-[a-z]+)/) || [])[1]).then(function (r) { data = r; paint(); }, function (e) { if (e && e.status === 404) { data = { notFound: true }; paint(); } else if (!data) { box.innerHTML = langSel() + '<main class="pf-main"><section class="card pf-empty"><p class="mut">' + esc((root.DOC_T[L] || root.DOC_T.pt).page.net) + '</p></section></main>'; } });
+  root.Api.pub(slug, (function () { try { var v = root.DuriupKit && root.DuriupKit.src && root.DuriupKit.src(); return /^orca-[a-z]+$/.test(v || '') ? v : undefined; } catch (e) { return undefined; } })() /* [kit 1.4.3] */).then(function (r) { data = r; paint(); }, function (e) { if (e && e.status === 404) { data = { notFound: true }; paint(); } else if (!data) { box.innerHTML = langSel() + '<main class="pf-main"><section class="card pf-empty"><p class="mut">' + esc((root.DOC_T[L] || root.DOC_T.pt).page.net) + '</p></section></main>'; } });
 })(typeof window !== 'undefined' ? window : globalThis);

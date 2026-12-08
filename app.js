@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.14';
+  var VERSION = '1.2.15';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -2861,7 +2861,6 @@
   // ======================= M2.21 (1205) 들어온 길에 맞는 첫 화면 =======================
   // 등록하려고 들어옴(손님 페이지·공개 페이지·업체 찾기의 "내 업체 등록", 동료 초대, #/pagina) → 등록부터(#/registro/1~4 → 끝).
   // 그냥 처음 엶 → "지금" 자리에 두 카드(견적 보내기 / 내 업체 등록하기). 이미 등록했으면 등록 링크로 와도 내 업체(#/negocio).
-  var ENTRY_Q = location.search; // [M2.21] 들어온 주소의 ?src·?go — kit 가 지우기 전에
   var REG_SRC = ['orca-cliente', 'orca-convite', 'orca-perfil', 'orca-buscar'];
   var regFrom = null; // register_start{from}: link | home | prompt | biz
   function regStart(from) {
@@ -2870,10 +2869,16 @@
   }
   /** 처음 열 때 한 번: 주소의 ?src·?go·#/pagina 를 보고 갈 곳을 정함(주소의 ?… 는 지워 새로고침해도 다시 안 함) */
   function entryRoute() {
-    var q; try { q = new URLSearchParams(ENTRY_Q); } catch (e) { return; } // kit 가 stats() 에서 ?src 를 주소창에서 지우므로 시작 때 받아 둔 것을 씀
-    var src = q.get('src') || '', goReg = q.get('go') === 'reg' || REG_SRC.indexOf(src) >= 0 || (location.hash || '').indexOf('#/pagina') === 0;
-    if (src) { gaEv('entry', S.set.prof, { src: src }); if (!S.set.entrySrc) setv('entrySrc', src); }
-    if (location.search) history.replaceState(null, '', location.pathname + (location.hash || '')); // (src 꼬리표 GA 는 kit 가 utm 으로 보냄)
+    // [kit 1.4.3·1208] ?src 는 kit DuriupKit.src()(이 탭에서 처음 들어온 값, kit 가 주소에서 지운 뒤에도 같음). ?go 는 kit 가 안 지우므로 주소에서 읽음
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { q = new URLSearchParams(''); }
+    var src = ''; try { src = (window.DuriupKit && DuriupKit.src && DuriupKit.src()) || ''; } catch (e) { /* nada */ }
+    var h = location.hash || '', first = !h || h === '#' || h === '#/';
+    var seen = ''; try { seen = sessionStorage.getItem('orcapix.entry') || ''; } catch (e) { /* nada */ }
+    var srcNew = src && seen !== src; // 같은 탭 새로 고침: GA entry 는 다시 안 보냄
+    // src 꼬리표로 길을 정하는 건 첫 화면일 때만(새로 고침해도 같은 첫 화면, 쓰던 화면에서 새로 고치면 그 화면 그대로)
+    var goReg = q.get('go') === 'reg' || (REG_SRC.indexOf(src) >= 0 && (first || srcNew)) || h.indexOf('#/pagina') === 0;
+    if (srcNew) { gaEv('entry', S.set.prof, { src: src }); if (!S.set.entrySrc) setv('entrySrc', src); try { sessionStorage.setItem('orcapix.entry', src); } catch (e) { /* nada */ } }
+    if (location.search) history.replaceState(null, '', location.pathname + (location.hash || '')); // ?go·?ref 같은 앱 꼬리표도 지워 새로고침해도 다시 안 함
     if (!goReg) return;
     regFrom = 'link';
     var to = bizPub() ? '#/negocio' : S.set.prof ? '#/pagina' : '#/registro/1';
