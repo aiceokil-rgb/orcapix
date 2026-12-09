@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.16';
+  var VERSION = '1.2.17';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -101,6 +101,45 @@
   }
   /** [M2.12-7] contagem (GA, só o id da profissão — nada pessoal) */
   function gaEv(name, prof, extra) { try { if (window.gtag) window.gtag('event', name, Object.assign({ prof: prof || '' }, extra || {})); } catch (e) { /* sem GA */ } } // [M2.15] + {step} (sem dados pessoais)
+  /** [M2.34-4] 막힘 신호(내용·이름·금액 없이 화면 이름만): stuck_idle(같은 화면 60초 아무것도 안 함) · stuck_taps(누를 수 없는 곳을 2초 안에 3번) ·
+   *  stuck_backforth(30초 안에 두 화면을 오가기 2번) · send_abandon(품목·금액을 넣은 새 문서를 보내지 않고 나감). 화면마다 종류당 한 번. */
+  var Stuck = (function () {
+    var scr = '', since = Date.now(), sent = {}, taps = [], hist = [], idleT = null;
+    function name(h) { h = (h || location.hash || '#/').replace(/^#\/?/, '').split('?')[0]; var a = h.split('/'); if (!a[0]) return 'home'; if (a[0] === 'registro') return 'registro/' + (a[1] || '1'); if (a[0] === 'editar') return E && E.quick ? 'editar_quick' : 'editar'; return a[0]; }
+    function ev(k) { var key = k + '|' + scr; if (sent[key]) return; sent[key] = 1; gaEv(k, S.set.prof, { screen: scr }); }
+    function idle() { clearTimeout(idleT); idleT = setTimeout(function () { if (!document.hidden) ev('stuck_idle'); }, 60000); }
+    function onRoute() {
+      var n = name(), now = Date.now();
+      if (scr === 'editar' && n !== 'editar' && E && E.isNew && !E.sentAt && E.lines && E.lines.length && totals(E).total > 0) ev('send_abandon');
+      if (n === scr) return;
+      hist.push({ n: n, t: now }); hist = hist.filter(function (x) { return now - x.t < 30000; });
+      var h = hist.map(function (x) { return x.n; }); // A B A B A
+      if (h.length >= 5 && h[h.length - 1] === h[h.length - 3] && h[h.length - 3] === h[h.length - 5] && h[h.length - 2] === h[h.length - 4]) { scr = n; ev('stuck_backforth'); }
+      scr = n; since = now; taps = []; idle();
+    }
+    document.addEventListener('pointerdown', function (e) {
+      idle();
+      if (e.target.closest('button, a, input, select, textarea, label, [data-act], [role=button], .sheet-w, .dk-ov')) { taps = []; return; }
+      var now = Date.now(); taps.push(now); taps = taps.filter(function (x) { return now - x < 2000; });
+      if (taps.length >= 3) { taps = []; ev('stuck_taps'); }
+    }, true);
+    document.addEventListener('keydown', idle, true);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) idle(); });
+    // [M2.34-5] 시험 모드: 주소에 ?trace=1 이면 켜짐(?trace=0 끔). 화면 이름·누른 것의 종류(data-act·클래스)만 이 기기에 남김 — 이름·금액·글은 안 남김. 왼쪽 아래 "● REC" 누르면 내려받기.
+    var TR = 'orcapix.trace', TL = 'orcapix.traceLog';
+    try { var tq = new URLSearchParams(location.search).get('trace'); if (tq === '1') { localStorage.setItem(TR, '1'); localStorage.setItem(TL, '[]'); } if (tq === '0') localStorage.removeItem(TR); } catch (e) { /* */ }
+    function trOn() { try { return localStorage.getItem(TR) === '1'; } catch (e) { return false; } }
+    function tr(x) { if (!trOn()) return; try { var l = JSON.parse(localStorage.getItem(TL) || '[]'); x.t = Date.now(); l.push(x); if (l.length > 3000) l.splice(0, l.length - 3000); localStorage.setItem(TL, JSON.stringify(l)); } catch (e) { /* */ } }
+    var r0 = onRoute; onRoute = function () { r0(); tr({ s: scr }); };
+    document.addEventListener('pointerdown', function (e) { if (!trOn()) return; var el = e.target.closest('[data-act],[data-l],[data-wn],[data-start],button,a') || e.target; tr({ s: scr, tap: el.getAttribute && (el.getAttribute('data-act') || el.getAttribute('data-l') || el.getAttribute('data-wn') || el.getAttribute('data-start')) || (el.tagName + '.' + String(el.className || '').split(' ')[0]), x: Math.round(e.clientX / innerWidth * 100), y: Math.round(e.clientY / innerHeight * 100) }); }, true);
+    if (trOn()) setTimeout(function () {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'trace-b'; b.textContent = '● REC';
+      b.onclick = function () { var bl = new Blob([localStorage.getItem(TL) || '[]'], { type: 'application/json' }), a2 = document.createElement('a'); a2.href = URL.createObjectURL(bl); a2.download = 'orcapix-trace-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '') + '.json'; document.body.appendChild(a2); a2.click(); a2.remove(); };
+      document.body.appendChild(b);
+    }, 1500);
+    return { route: function () { onRoute(); }, name: function () { return scr; } };
+  })();
+  setTimeout(function () { try { Stuck.route(); } catch (e) { /* */ } }, 3000); // 처음 연 화면
   function setv(k, v) { S.set[k] = v; return DB.put('kv', v, k); }
   function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; return DB.put('docs', d); }
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
@@ -229,7 +268,7 @@
       return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
     }).join('') + '</span></div>';
     app.innerHTML =
-      '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(d.quick ? t('qk_title') : t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
+      '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(d.quick ? t(d.qkMode === 'cob' ? 'wn_cob_t' : d.qkMode === 'rec' ? 'k_rec' : 'qk_title') : t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
       (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.quick ? 'quick' : d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
       (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>') +
@@ -257,15 +296,16 @@
       '</section></details>' +
       (d.quick ? '' : kindCard(d)) +
       (d.quick ? '<section class="card qk-end"><div class="row-b"><span class="mut">' + esc(t('qk_amount')) + '</span><b class="big-n">' + brl(tt.total) + '</b></div>' +
-        '<span class="mut sm">' + esc(t('qk_how_got')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((d.qkHow || 'pix') === k ? ' on' : '') + '" data-qkhow="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>' +
-        '<button type="button" class="big-choice qk-go main" data-act="qkCob"><b>' + ICON.wa + esc(t('qk_cob')) + '</b><small>' + esc(t('qk_cob_sub')) + '</small></button>' +
-        '<button type="button" class="big-choice qk-go" data-act="qkRec"><b>' + ICON_REC + esc(t('qk_rec')) + '</b><small>' + esc(t('qk_rec_sub')) + '</small></button></section>' : '') +
+        // [M2.34-1] '무엇을 할까요?' 에서 고른 길이면 그 버튼 하나만(qkMode cob|rec) — 받을 돈인데 "어떻게 받았나요"·영수증 버튼이 같이 보여 헷갈렸음
+        (d.qkMode === 'cob' ? '' : '<span class="mut sm">' + esc(t(d.qkMode === 'rec' ? 'qk_how_got2' : 'qk_how_got')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((d.qkHow || 'pix') === k ? ' on' : '') + '" data-qkhow="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>') +
+        (d.qkMode === 'rec' ? '' : '<button type="button" class="big-choice qk-go main" data-act="qkCob"><b>' + ICON.wa + esc(t('qk_cob')) + '</b><small>' + esc(t('qk_cob_sub')) + '</small></button>') +
+        (d.qkMode === 'cob' ? '' : '<button type="button" class="big-choice qk-go main' + (d.qkMode === 'rec' ? '' : ' qk-rec2') + '" data-act="qkRec"><b>' + ICON_REC + esc(t('qk_rec')) + '</b><small>' + esc(t('qk_rec_sub')) + '</small></button>') + '</section>' : '') +
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       (d.quick ? '' : '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
       '<span class="pv-w"><span class="pv-l" aria-hidden="true">' + esc(t('pv_l')) + '</span>' + '<button type="button" class="pill gray tb tb-ic" data-act="toPdf" aria-label="' + esc(t('preview_txt')) + '" title="' + esc(t('preview_txt')) + '"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + svgIc('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22) + '</button></span>' + // [M2.27-5] 위에 작은 글 "미리 보기" · [M2.26-2] 미리 보기는 눈 아이콘(보내기 버튼 글 자리)
       '<span class="snd-w">' + (d.client.nick ? '<span class="to-l">' + esc(t('ed_to', { c: d.client.nick })) + (sentV ? ' · ' + esc(t('ed_to_v', { v: sentV + 1 })) : '') + '</span>' : '') + // [M2.26-2] 이름은 버튼 밖 작은 글로
-      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : t('ed_send')) + '</span></button></span></footer>');
+      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : t('ed_send')) + '</span></button></span></footer>');
     var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
     footPad();
     setTimeout(function () { edHint(d, tt); }, 350);
@@ -296,8 +336,8 @@
     tip.textContent = d.quick ? t('nh_qk') : t('nh_send');
     if (d.quick) { bt.parentNode.insertBefore(tip, bt); if (first) bt.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
     else { document.body.appendChild(tip); var f = $('footer.foot'); tip.style.bottom = ((f ? f.offsetHeight : 80) + 10) + 'px'; }
-    void bt.offsetWidth; bt.classList.add('nh-glow');
-    var off = function () { clearTimeout(nhT); tip.remove(); bt.classList.remove('nh-glow'); document.removeEventListener('pointerdown', off, true); window.removeEventListener('hashchange', off); };
+    void bt.offsetWidth; bt.classList.add('nh-glow'); if (d.quick && !d.qkMode && $('[data-act=qkRec]')) $('[data-act=qkRec]').classList.add('nh-glow'); // [M2.34] 두 길을 같이 빛냄
+    var off = function () { clearTimeout(nhT); tip.remove(); document.querySelectorAll('.nh-glow').forEach(function (x) { x.classList.remove('nh-glow'); }); document.removeEventListener('pointerdown', off, true); window.removeEventListener('hashchange', off); };
     setTimeout(function () { document.addEventListener('pointerdown', off, true); }, 600); window.addEventListener('hashchange', off); nhT = setTimeout(off, 3200);
     if (first) gaEv('next_hint', d.prof, { step: d.quick ? 'qk' : 'send' });
   }
@@ -349,6 +389,7 @@
     app.innerHTML =
       '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' + helpBtn('doc') + '<button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
       (d.sentAt ? '<a class="strip" href="#/r/' + d.id + '"><i style="background:' + STATUS_COLOR[st] + '"></i>' + esc(t('s_' + st)) + (dirty ? ' · ' + esc(t('changed_not_sent')) : '') + '<span>' + esc(t('see_history')) + ' ›</span></a>' : '') +
+      (function () { if (!d.sentAt || d.canceled) return ''; var x = ns(d); return x.now ? '<div class="doc-now">' + nowCard(d, x, {}) + '</div>' : ''; })() + // [M2.34] 보낸 뒤 머무는 이 화면에 할 일이 작은 줄뿐이라 '다시 보내기'가 가장 큰 버튼이었음
       '<div class="dlang"><span>' + esc(t('doc_lang')) + '</span>' + DLANGS.map(function (x) { return '<button type="button" class="' + (x === L ? 'on' : '') + '" data-dlang="' + x + '">' + x.toUpperCase() + '</button>'; }).join('') + '</div>' +
       '<main class="scroll pad-b"><article class="paper" lang="' + esc(K.loc) + '">' +
       '<div class="p-ttl"><h2>' + esc(K.kind[d.kind] || K.kind.orc) + '</h2><span>' + esc([K.no + ' ' + d.num, dfmt(d.createdAt), d.kind === 'orc' && d.validDays ? F(K.validUntil, { d: dfmt(d.createdAt + d.validDays * 86400000) }) : ''].filter(Boolean).join(' · ')) + '</span></div>' + // [M2.29-4] 문서 이름 맨 위 가운데 크게
@@ -371,7 +412,7 @@
       (d.kind === 'os' ? '<div class="p-photos">' + (o.photos || []).map(function (ph) { return '<span><img src="' + ph.src + '" alt=""><small>' + esc(ph.w === 'after' ? K.os.after : K.os.before) + '</small></span>'; }).join('') + '</div>' +
         '<div class="p-sign">' + (o.sig ? '<img src="' + o.sig + '" alt="">' : '') + '<span>' + esc(K.os.signDone) + (o.doneAt ? ' · ' + dfmt(o.doneAt) : '') + '</span></div>' : '') +
       (PREMIUM_ENABLED ? '<div class="p-made">Feito com OrçaPix</div>' : '') +
-      (PdfDoc.PROMO ? '<a class="p-promo" href="https://orcapix.duriup.com.br/?src=pdf" target="_blank" rel="noopener"><span class="p-logo sm">O</span><span><b>' + esc(K.promo.title) + '</b><small>' + esc(K.promo.btn) + '</small></span><img alt="" src="' + PdfDoc.qrPng(PdfDoc.PROMO_URL, 160) + '"></a>' : '') +
+      (PdfDoc.PROMO ? '<a class="p-promo" href="https://orcapix.duriup.com.br/?src=pdf" target="_blank" rel="noopener"><span class="p-logo sm">O</span><span><b>' + esc(d.kind !== 'orc' && K.promo.title2 ? K.promo.title2 : K.promo.title) + '</b><small>' + esc(K.promo.btn) + '</small></span><img alt="" src="' + PdfDoc.qrPng(PdfDoc.PROMO_URL, 160) + '"></a>' : '') +
       '</article><p class="mut sm center">' + esc(t('tap_item_fix')) + '</p></main>' +
       '<footer class="foot"><button type="button" class="pill gray tb" data-act="sharePdf">' + ICON.share + esc(t('pdf_txt')) + '</button>' +
       '<button type="button" class="pill gray tb" data-act="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>' + esc(t('edit')) + '</button>' +
@@ -417,6 +458,7 @@
     var hist = (d.history || []).slice().sort(function (a, b) { return a.at - b.at; });
     var lineById = {}; (r.doc ? r.doc.lines : d.lines).forEach(function (l) { lineById[l.id] = l; });
     var h = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(t('scr_reply')) + '</h1><span>' + esc(d.client.nick) + ' · ' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="ib see-doc" href="#/doc/' + d.id + '" aria-label="' + esc(t('see_doc')) + '" title="' + esc(t('see_doc')) + '">' + svgIc('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 22) + '</a>' + helpBtn('resp') + '</header><main class="scroll pad-b">';
+    if (d.sentAt && !d.canceled && !r.canceled) { var xr = ns(d); if (xr.now && xr.now.act !== 'resp') h += '<div class="doc-now">' + nowCard(d, xr, {}) + '</div>'; } // [M2.34] 답 화면에도 지금 할 일 카드(전에는 PDF·청구·새로 고침 세 버튼이 같은 무게라 무엇을 할지 몰랐음)
     h += '<section class="card hist chat">' + hist.map(function (e) { return histRow(e, seenR); }).join('') + (d.server ? '' : '<p class="mut sm">' + esc(t('not_uploaded')) + '</p>') + '</section>';
     if (r.canceled || d.canceled) h += '<section class="card"><b>' + esc(t('s_canceled')) + '</b></section>';
     else if (last && last.ver === r.v && last.type !== 'aceito') {
@@ -434,7 +476,11 @@
       if (last.want && last.want < tt.total) quick.push('<button type="button" class="pill teal" data-quick="want">' + esc(t('q_accept', { v: brl(last.want) })) + '</button>');
       quick.push('<button type="button" class="pill gray" data-quick="keep">' + esc(t('q_keep')) + '</button>');
       quick.push('<button type="button" class="pill gray" data-act="edit">' + esc(t('q_edit')) + '</button>');
-      h += '<section class="card"><span class="mut sm">' + esc(t('quick_answer')) + '</span><div class="chips">' + quick.join('') + '</div></section>';
+      // [M2.34] 손님 답에 내가 답할 차례 — 고를 것들이 회색 작은 칩이고 '새로 고침'이 가장 큰 버튼이었음 → 큰 버튼으로(파랑 제안이 없으면 '견적 고치기'가 주 버튼)
+      var hasTeal = quick.some(function (q) { return q.indexOf('pill teal') >= 0; });
+      quick = quick.map(function (q) { return q.replace('class="pill teal"', 'class="btn full"').replace('class="pill gray" data-act="edit"', 'class="btn' + (hasTeal ? ' ghost' : '') + ' full" data-act="edit"').replace('class="pill gray"', 'class="btn ghost full"'); });
+      var ed = quick.pop(); if (!hasTeal) quick.unshift(ed); else quick.push(ed); S.needAns = true;
+      h += '<section class="card qa-card"><b>' + esc(t('quick_answer')) + '</b><div class="qa-col">' + quick.join('') + '</div></section>';
     }
     if (!r.canceled && ['accepted', 'scheduling', 'sign', 'deposit', 'working'].indexOf(st) >= 0) h = h.replace('<main class="scroll pad-b">', '<main class="scroll pad-b">' + stepsBar(d));
     if (d.kind === 'cob' && !r.canceled) h += cobBlock(d);
@@ -447,7 +493,7 @@
     }
     h += '</main><footer class="foot">' + (d.client.phone ? '<a class="ib big" href="' + waLink(d.client.phone, '') + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICON.wa + '</a>' : '') +
       (d.server && d.dirty ? '<button type="button" class="btn grow" data-act="send">' + esc(t('send_version_v', { v: (d.server.v || 1) + 1, t: brl(tt.total) })) + '</button>'
-        : '<button type="button" class="btn grow ghost" data-act="refresh">' + esc(t('refresh')) + '</button>') + '</footer>';
+        : '<button type="button" class="' + (S.needAns ? 'pill gray grow' : 'btn grow ghost') + '" data-act="refresh">' + esc(t('refresh')) + '</button>') + '</footer>'; S.needAns = false;
     app.innerHTML = h;
   }
   /** [M2.16-3] linha do histórico: o que o CLIENTE fez (recebido) à esquerda em outra cor; o que eu fiz à direita */
@@ -598,7 +644,7 @@
           var cd = cdataRead(el); if (!cd) return;
           E.client = { nick: n, phone: Inp.phoneE164(ph) };
           if (cd.realName || cd.docId || cd.addr) upsertClient(Object.assign({ nick: n, phone: E.client.phone }, cd));
-          closeSheet(); vEdit(E.id);
+          closeSheet(); vEdit(E.id); if (E.sendAfterCli && E.client.nick) { delete E.sendAfterCli; setTimeout(function () { var sb = $('[data-act=sendNow]'); if (sb) sb.click(); }, 120); }
         }
       });
     });
@@ -715,7 +761,8 @@
     var i = function (d) { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
     return { CPF: i('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'), CNPJ: i('<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3"/>'), PHONE: i('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'), EMAIL: i('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), EVP: i('<path d="M7 14a4 4 0 1 1 3.5-6H21v3h-2v3h-3v-3h-5.5A4 4 0 0 1 7 14z"/>') };
   })();
-  function pixSheet(cur, wa, done) {
+  function pixSheet(cur, wa, done, opt) {
+    opt = opt || {};
     var type = cur ? cur.type : 'CPF';
     function field() {
       var v = cur && cur.type === type ? Pix.display(cur) : '';
@@ -725,8 +772,8 @@
         (type === 'PHONE' && wa ? '<button type="button" class="btn ghost" id="usewa">' + esc(t('use_my_wa')) + '</button>' : '') +
         (type === 'EVP' ? '<button type="button" class="btn ghost" id="paste">' + esc(t('paste')) + '</button>' : '');
     }
-    sheet(sheetHead(t('pix_key')) + '<div class="chips kt">' + KT.map(function (k) { return '<button type="button" class="chip-s kt-' + k + (k === type ? ' on' : '') + '" data-ktype="' + k + '">' + KT_ICON[k] + esc(t('kt_' + k)) + '</button>'; }).join('') + '</div>' +
-      '<div id="kf">' + field() + '</div><p class="warn-box">' + esc(t('check_pix')) + '</p>' + sheetFoot(t('save')), function (el) {
+    sheet(sheetHead(t('pix_key')) + (opt.why ? '<p class="nb-why">' + esc(opt.why) + '</p>' : '') + '<div class="chips kt">' + KT.map(function (k) { return '<button type="button" class="chip-s kt-' + k + (k === type ? ' on' : '') + '" data-ktype="' + k + '">' + KT_ICON[k] + esc(t('kt_' + k)) + '</button>'; }).join('') + '</div>' +
+      '<div id="kf">' + field() + '</div><p class="warn-box">' + esc(t('check_pix')) + '</p>' + sheetFoot(opt.ok || t('save')), function (el) {
       function bind() {
         var inp = $('#kv', el);
         if (type === 'CPF') Inp.maskWith(inp, Inp.cpfText);
@@ -799,7 +846,7 @@
         if (e.target.closest('#bc')) { keep2(); return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { b.city = c; b.uf = uf; hoodCity(c, uf); bizSheet(after, true); }); }
         if (e.target.id === 'ok') {
           keep2();
-          if (!b.name) return $('#bn', el).focus();
+          if (!b.name) return fieldErr($('#bn', el), t('need_name')); // [M2.34] 전에는 칸에 커서만 가고 글이 없어 '저장'이 안 되는 줄 몰랐음
           if (!b.pix) return fieldErr(el.querySelector('#bk'), t('need_pix'));
           if (!b.city) return fieldErr(el.querySelector('#bc'), t('pick_city'));
           var hd0 = pubDraft(); if (hoodFlush('bzHood', hd0)) { setv('pubDraft', hd0); hoodSync(); }
@@ -807,6 +854,15 @@
         }
       });
     });
+  }
+  /** [M2.34-1] 보내기·PDF 전에 모자란 내 정보만 묻는다: 상호·도시가 있으면 Pix 키 창 하나(이유 한 줄 + "저장하고 보내기"), 아니면 처음 정보 창. 끝나면 하던 일 계속. */
+  function needBiz(after) {
+    var b = biz();
+    gaEv('need_biz', S.set.prof, { what: b.name && b.city ? 'pix' : 'biz' });
+    if (b.name && b.city) return pixSheet(b.pix, b.wa, function (k) {
+      setv('biz', Object.assign({}, biz(), { pix: k })).then(function () { closeSheet(); afterBiz(); toast('ok', t('pix_saved')); after(); });
+    }, { why: t('need_pix_why'), ok: t('save_send') });
+    bizSheet(after);
   }
   /** [M2.1-1·2] só a chave Pix, direto do documento */
   function addPixFlow(d) {
@@ -871,7 +927,7 @@
   }
   function msgT(d, key, v) { return PdfDoc.fill(DT(docLang(d), d).msg[key], v); }
   function send(d, ready) {
-    if (!bizReady()) { pendingSend = d.id; toast('warn', t('biz_needed')); return go('#/negocio'); }
+    if (!bizReady()) return needBiz(function () { send(getDoc(d.id) || d); }); // [M2.34-1] 긴 '내 업체' 화면으로 보내지 않음
     if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
     if (!ready) return docLangSheet(d, function (dd) { send(dd, true); }); // [M2.3-1] idioma + [M2.6] PDF opcional
     var withPdf = !!S.set.sendPdf;
@@ -911,7 +967,7 @@
     return { blob: pdf.output('blob'), name: PdfDoc.fileName(p, kind === 'contract' ? 'contrato' : null) };
   }
   function sharePdf(d, kind) {
-    if (!bizReady()) { pendingSend = null; toast('warn', t('biz_needed')); return go('#/negocio'); }
+    if (!bizReady()) return needBiz(function () { sharePdf(getDoc(d.id) || d, kind); });
     if (!window.jspdf || !PdfDoc.__fontOk) { return PdfDoc.ready(docLang(d)).then(function () { PdfDoc.__fontOk = true; sharePdf(d, kind); }, function () { PdfDoc.__fontOk = true; sharePdf(d, kind); }); }
     PdfDoc.__fontOk = false;
     var f = pdfBlob(d, kind), file = new File([f.blob], f.name, { type: 'application/pdf' });
@@ -1336,7 +1392,7 @@
       el.addEventListener('click', function (e) {
         if (e.target.id === 'pick') navigator.contacts.select(['tel'], { multiple: false }).then(function (r) { if (r && r[0]) pickContactPhone(r[0], function (ph) { $('#pa', el).value = Inp.phoneText(ph); phoneHint($('#pah', el), $('#pa', el).value); }); }).catch(function () {});
         if (e.target.id === 'nonum') { closeSheet(); then(d); }
-        if (e.target.id === 'ok') { var p = Inp.phoneE164($('#pa', el).value); if (!p) { phoneHint($('#pah', el), $('#pa', el).value || '1'); return $('#pa', el).focus(); } d.client.phone = p; saveDoc(d).then(function () { closeSheet(); then(d); }); }
+        if (e.target.id === 'ok') { var pv0 = $('#pa', el).value.replace(/\D/g, ''); if (!pv0) { closeSheet(); return then(d); } /* [M2.34] 칸이 '(선택)' 인데 비우고 큰 버튼을 누르면 아무 일도 없었음 → 번호 없이 WhatsApp 에서 고르기 */ var p = Inp.phoneE164($('#pa', el).value); if (!p) { fieldErr($('#pa', el), t('client_wa_bad')); return $('#pa', el).focus(); } d.client.phone = p; saveDoc(d).then(function () { closeSheet(); then(d); }); }
       });
     });
   }
@@ -1830,6 +1886,7 @@
     else navStack = ['#/'];
   }
   window.addEventListener('hashchange', function (e) {
+    try { Stuck.route(); } catch (er) { /* */ }
     var oldH = '#' + (e.oldURL.split('#')[1] || '/'), h = curHash();
     if (!navProg && sheetOpen()) { closeAnySheet(); history.pushState(null, '', oldH); return; } // (endereço trocado à mão com folha aberta)
     scrollMem[oldH] = window.scrollY;
@@ -2031,13 +2088,13 @@
     });
   }
   /** [M2.17] "Cobrar sem orçamento": primeiro cliente · o que fez · valor; no fim escolhe "Cobrar por Pix" (cob) ou "Só mandar o recibo" (rec) */
-  function startQuick() { var n = newDoc('cob'); n.quick = true; n.profChosen = true; initKind(n); E = n; go('#/editar/' + n.id); }
+  function startQuick(mode) { var n = newDoc('cob'); n.quick = true; n.profChosen = true; if (mode) n.qkMode = mode; initKind(n); E = n; go('#/editar/' + n.id); }
   function quickFinish(kind) {
     if (!E || !E.quick) return;
     if (!E.client.nick) return fieldErr($('.card.client'), t('qk_need'));
     if (!E.lines.length || !totals(E).total) return fieldErr($('.add-big'), t('qk_need'));
     var amt = totals(E).total, how = E.qkHow || 'pix';
-    E.kind = kind; delete E.quick; delete E.qkHow;
+    E.kind = kind; delete E.quick; delete E.qkHow; delete E.qkMode;
     if (kind === 'rec') { initKind(E); E.rec.amount = amt; E.rec.method = how; }
     var fin = finishEdit(); if (!fin) return;
     toast('ok', t(kind === 'rec' ? 't_qk_rec' : 't_qk_cob'));
@@ -2063,10 +2120,12 @@
       return;
     }
     sheet(sheetHead(t('k_rec')) + '<p class="mut sm">' + esc(t('rec_why')) + '</p>' +
+      '<button type="button" class="big-choice rc-cob" id="rcob"><b>' + esc(t('rc_cob_t')) + '</b><small>' + esc(t('rc_cob_b')) + '</small></button>' + // [M2.34-1] 영수증 = 이미 받은 돈. 받을 돈이면 Pix 로
       '<button type="button" class="big-choice" id="rfrom"><b>' + esc(t('rec_from')) + '</b><small>' + esc(t('rec_from_sub')) + '</small></button>' +
       '<button type="button" class="big-choice" id="rloose"><b>' + esc(t('rec_loose')) + '</b><small>' + esc(t('rec_loose_sub')) + '</small></button>', function (el) {
       el.addEventListener('click', function (e) {
         if (e.target.closest('#rloose')) { closeSheet(); return startBlank('rec'); }
+        if (e.target.closest('#rcob')) { closeSheet(); gaEv('what_next', S.set.prof, { k: 'cob', where: 'rec_tab' }); return startQuick('cob'); }
         if (e.target.closest('#rfrom')) return recPickSheet();
       });
     });
@@ -2193,7 +2252,7 @@
   }
   function ownerSign(d, saved) {
     var sig = saved ? S.set.ownerSig : padData($('#pad'));
-    if (!sig) return toast('warn', t('sign_first'));
+    if (!sig) return $('#pad') ? fieldErr($('#pad'), t('sign_first')) : toast('warn', t('sign_first')); // [M2.34] 빈 서명 칸 → 그 칸 아래 빨간 글(토스트는 금방 사라져 무엇이 빠졌는지 몰랐음)
     if (!saved && $('#savesig') && $('#savesig').checked) setv('ownerSig', sig);
     var btn = $('[data-act=ownerSign],[data-act=signSaved]'); if (btn) btn.disabled = true;
     Api.ownerSign(d.server.t, d.server.k, sig).then(function (res) {
@@ -2500,7 +2559,7 @@
     if (act === 'resp') return go('#/r/' + d.id);
     if (act === 'deal') return ctSendSheet(d);
     if (act === 'skip') return skipContract(d);
-    if (act === 'sign') return S.set.ownerSig ? ownerSign(d, true) : go('#/r/' + d.id);
+    if (act === 'sign') { if (S.set.ownerSig) return ownerSign(d, true); if (location.hash === '#/r/' + d.id && $('#pad')) { var pd = $('#pad'); if (padData(pd)) return ownerSign(d); pd.scrollIntoView({ block: 'center', behavior: 'smooth' }); pd.classList.remove('flash'); void pd.offsetWidth; pd.classList.add('flash'); return; } return go('#/r/' + d.id); } // [M2.34] 답 화면에서 누르면 같은 주소라 아무 일도 없었음 → 서명 칸으로
     if (act === 'remindSign') return remindSign(d);
     if (act === 'nudge') { if (!d.server) return send(d); window.open(waLink(d.client.phone, message(d, Api.link(d.server.t))), '_blank'); return toast('ok', t('t_wa_ready')); }
     if (act === 'chargeDeposit') return charge(d, 'deposit');
@@ -2527,7 +2586,7 @@
   /** [M2.25-3] 이미 쓰던 업체: 부르는 이름이 비어 있으면 한 번 안내 */
   function callTip() {
     var b = biz(); if (!b.name || b.call || S.set.callTip) return '';
-    return '<section class="card call-tip tb-row"><div class="tb-t"><b>' + esc(t('call_tip_t')) + '</b><span>' + esc(t('call_tip_b', { b: b.name })) + '</span></div><div class="row"><button type="button" class="btn" data-calltip="go">' + esc(t('call_tip_go')) + '</button><button type="button" class="link" data-calltip="x">' + esc(t('tip_ok')) + '</button></div></section>';
+    return '<section class="card call-tip tb-row"><div class="tb-t"><b>' + esc(t('call_tip_t')) + '</b><span>' + esc(t('call_tip_b', { b: b.name })) + '</span></div><div class="row"><button type="button" class="btn ghost" data-calltip="go">' + esc(t('call_tip_go')) + '</button><button type="button" class="link" data-calltip="x">' + esc(t('tip_ok')) + '</button></div></section>';
   }
   app.addEventListener('click', function (e) { var c = e.target.closest('[data-calltip]'); if (!c) return; setv('callTip', true); if (c.dataset.calltip === 'go') { S.callGo = 1; go('#/negocio'); } else route(window.scrollY); });
   function vHome() {
@@ -2885,11 +2944,27 @@
     history.replaceState(null, '', location.pathname + to);
   }
   /** 처음 연 사람(직업도 안 고름): 두 카드 */
+  /** [M2.34-1] 무엇을 할까요? — 견적(손님이 승낙한 뒤 일) / 바로 Pix 로 받기(QR 링크) / 영수증만(이미 받은 돈). 처음 쓰는 사람이 '돈 받기'를 하려다 견적 길로 들어가지 않게. */
+  function whatNext(where) {
+    var c = function (k, ic, tt, sub) { return '<button type="button" class="wl-card wn-' + k + '" data-wn="' + k + '" data-wnw="' + where + '"><span class="wl-ic">' + svgIc(ic, 26) + '</span><span class="wl-tx"><b>' + esc(t(tt)) + '</b><span>' + esc(t(sub)) + '</span></span><span class="wl-go" aria-hidden="true">›</span></button>'; };
+    return '<div class="wl-cards wn">' +
+      c('orc', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 'wn_orc_t', 'wn_orc_b') +
+      c('cob', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', 'wn_cob_t', 'wn_cob_b') +
+      c('rec', '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="m9 10 2 2 4-4"/>', 'wn_rec_t', 'wn_rec_b') + '</div>';
+  }
+  function whatGo(k, where) {
+    gaEv('what_next', S.set.prof, { k: k, where: where });
+    if (!S.set.prof) { profNext = k; return go('#/prof'); } // 직업부터(품목 목록) → 고른 뒤 이 길로
+    if (k === 'cob' || k === 'rec') return startQuick(k);
+    go('#/novo');
+  }
+  var profNext = null;
   function vWelcome() {
     var card = function (k, ic, tt, sub) { return '<button type="button" class="wl-card" data-start="' + k + '"><span class="wl-ic">' + svgIc(ic, 26) + '</span><span class="wl-tx"><b>' + esc(tt) + '</b><span>' + esc(sub) + '</span></span><span class="wl-go" aria-hidden="true">›</span></button>'; };
     app.innerHTML = '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
       '<main class="scroll">' + DK_SLOT + '<h1 class="h1">' + esc(t('wl_title')) + '</h1><p class="mut">' + esc(t('wl_sub')) + '</p><div class="wl-cards">' +
       card('quote', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', t('wl_q_t'), t('wl_q_b')) +
+      card('pix', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', t('wn_cob_t'), t('wn_cob_b')) + // [M2.34-1]
       card('reg', '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>', t('wl_r_t'), t('wl_r_b')) +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p></main>';
     dkPlace();
@@ -3094,8 +3169,8 @@
         '<section class="card rg-prev"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="p-logo lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div style="min-width:0"><b>' + esc(b.name || '') + '</b><span class="mut sm" style="display:block">' + esc([p0 ? nm(p0) : '', d.city].filter(Boolean).join(' · ')) + '</span></div></div>' +
         founderNo(bp) + (bp && bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
         (url ? '<div class="pub-url"><b>' + esc(url.replace('https://', '')) + '</b></div><a class="btn ghost" href="' + esc(url) + '/" target="_blank" rel="noopener">' + esc(t('bz_view')) + '</a>' : '') + '</section>' +
-        '<p class="mut">' + esc(t('rg_done_b')) + '</p>' +
-        '<a class="btn big-b" href="#/novo" data-rgq="1">' + esc(t('rg_first_quote')) + '</a><a class="link center rg-later" href="#/">' + esc(t('rg_later')) + '</a></main>';
+        '<h2 class="wn-h">' + esc(t('wn_title')) + '</h2>' + whatNext('reg') + // [M2.34-1] 큰 버튼 하나(견적)만 있어서 '돈 받기'도 견적 길로 갔음
+        '<a class="link center rg-later" href="#/">' + esc(t('rg_later')) + '</a></main>';
       return;
     }
     if (n === 1) {
@@ -3132,19 +3207,20 @@
     var b = biz(), d = pubDraft();
     if (n === 1) { if (!profsOf().length) return fieldErr($('.rg-profs'), t('rg_need_prof')); setv('pubDraft', Object.assign(d, { profs: profsOf().slice(0, 3) })); return go('#/registro/2'); }
     if (n === 2) { var nmv = ($('#rgName').value || '').trim(); if (nmv.length < 2) return fieldErr($('#rgName'), t('rg_need_name')); return setBiz({ name: nmv, call: ($('#rgCall').value || '').trim() }).then(function () { go('#/registro/3'); }); }
-    if (n === 3) { if (!d.city) return fieldErr($('#rgCity'), t('bz_need_city')); hoodFlush('rgHood', d); setv('pubDraft', d); return go('#/registro/4'); }
+    if (n === 3) { if (!d.city) { fieldErr($('#rgCity'), t('bz_need_city')); return $('#rgCity').click(); /* [M2.34] 큰 버튼이 도시 고르기보다 눈에 띔 → 누르면 도시 창을 바로 엶 */ } hoodFlush('rgHood', d); setv('pubDraft', d); return go('#/registro/4'); }
     var e = Inp.phoneE164($('#rgWa').value); if (!e) return fieldErr($('#rgWa'), t('bz_need_wa2'));
     btn.disabled = true;
     setBiz({ wa: e, city: b.city || d.city, uf: b.uf || d.uf }).then(function () {
       return Api.bizCreate(pubData(pubDraft()), S.set.refBy);
     }).then(function (r) {
       gaEv('register_finish', S.set.prof, { from: regFrom || 'link' });
-      return setv('bizPub', { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderNo: r.founderNo, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 }).then(function () { setv('bizAsked', 'reg'); toast('ok', t('t_bz_reg')); go('#/registro/5'); });
+      return setv('bizPub', { id: r.id, key: r.key, slug: r.slug, published: true, founder: r.founder, founderYear: r.founderYear, founderNo: r.founderNo, founderDiscount: r.founderDiscount, slugChanged: false, invites: 0 }).then(function () { setv('bizAsked', 'reg'); go('#/registro/5'); /* [M2.34] 끝 화면이 '등록했어요' 를 크게 말함 — 알림이 세 갈래 카드를 가렸음 */ });
     }, function (er) { btn.disabled = false; fail(er, function () { regNext(4, btn); }); });
   }
   app.addEventListener('click', function (e) {
     var s = e.target.closest('[data-start]');
-    if (s) { if (s.dataset.start === 'reg') { regFrom = 'home'; return go('#/registro/1'); } return go('#/prof'); }
+    if (s) { if (s.dataset.start === 'reg') { regFrom = 'home'; return go('#/registro/1'); } if (s.dataset.start === 'pix') return whatGo('cob', 'welcome'); return go('#/prof'); }
+    var wn = e.target.closest('[data-wn]'); if (wn) return whatGo(wn.dataset.wn, wn.dataset.wnw); // [M2.34-1]
     if (!/^#\/registro/.test(location.hash)) return;
     var pr = e.target.closest('[data-rgprof]');
     if (pr) {
@@ -3216,7 +3292,7 @@
     if (el.dataset.wadoc) { e.preventDefault(); return send(getDoc(el.dataset.wadoc)); }
     var d, a = el.dataset.act;
     if (el.dataset.prof) {
-      var start = function (id) { setv('prof', id); setv('profs', [id]); gaEv('prof_select', id); if (E && E.isNew) E.prof = id; go('#/novo'); };
+      var start = function (id) { setv('prof', id); setv('profs', [id]); gaEv('prof_select', id); if (E && E.isNew) E.prof = id; var pn = profNext; profNext = null; if (pn === 'cob' || pn === 'rec') return startQuick(pn); go('#/novo'); };
       if (el.dataset.prof === 'outro') return otherProfSheet(start); // [M2.3-4] "Outro" pede o nome da profissão
       return start(el.dataset.prof);
     }
@@ -3272,6 +3348,7 @@
       case 'newClient': return newClientSheet();
       case 'importClients': return importSheet();
       case 'sendNow':
+        if (!E.client.nick) { E.sendAfterCli = true; return clientSheet(); } // [M2.34] 손님을 안 골랐으면 버튼이 꺼져 있어 누를 것이 없었음 → 손님 창 → 고르면 바로 보내기
         var fin2 = finishEdit(); if (!fin2) return;
         return saveDoc(fin2).then(function () { go('#/doc/' + fin2.id); setTimeout(function () { send(getDoc(fin2.id)); }, 60); });
       case 'notes': return notesSheet();

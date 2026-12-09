@@ -846,3 +846,14 @@ zh: {
   var A = { pt: 'Sobre o OrçaPix', en: 'About OrçaPix', es: 'Sobre OrçaPix', ko: 'OrçaPix 소개', zh: '关于 OrçaPix' };
   Object.keys(A).forEach(function (l) { if (DOC_T[l] && DOC_T[l].page) DOC_T[l].page.aboutApp = A[l]; });
 })();
+// [M2.34] 견적이 아닌 문서(Pix 청구·영수증·작업 지시서)의 홍보 줄은 '이 문서는…'
+(function () {
+  var N = {
+    pt: ['Este documento foi feito em 1 minuto pelo celular.', 'Este documento foi feito no OrçaPix'],
+    en: ['This document was made in 1 minute on a phone.', 'This document was made with OrçaPix'],
+    es: ['Este documento se hizo en 1 minuto desde el celular.', 'Este documento se hizo con OrçaPix'],
+    ko: ['이 문서는 휴대폰으로 1분 만에 만들었어요.', '이 문서는 OrçaPix 로 만들었어요'],
+    zh: ['这份文件用手机 1 分钟就做好了。', '这份文件是用 OrçaPix 做的']
+  };
+  Object.keys(N).forEach(function (l) { if (!DOC_T[l]) return; DOC_T[l].promo.title2 = N[l][0]; DOC_T[l].page.adT2 = N[l][1]; });
+})();

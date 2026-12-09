@@ -1226,3 +1226,19 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+// [M2.34] 처음 쓰는 사람: 무엇을 할까요?(견적 / 바로 Pix / 영수증만) · 보낼 때 Pix 키만 묻기
+(function () {
+  var N = {
+    pt: { client_wa_bad: 'Número incompleto: DDD + número. Ou deixe em branco e escolha no WhatsApp.', qk_how_got2: 'Como recebeu', wn_title: 'O que você quer fazer agora?', wn_orc_t: 'Mandar um orçamento', wn_orc_b: 'O cliente vê o preço e aceita. Depois você faz o serviço.', wn_cob_t: 'Receber por Pix agora', wn_cob_b: 'Mande um link com o QR Pix. Serviço pequeno ou já feito.', wn_rec_t: 'Só mandar um recibo', wn_rec_b: 'Já recebeu o dinheiro? Mande o comprovante.',
+      need_pix_why: 'Falta só a sua chave Pix — é para onde o cliente vai pagar.', save_send: 'Salvar e enviar', rc_cob_t: 'Ainda não recebeu? Cobrar por Pix', rc_cob_b: 'Recibo é para dinheiro que já entrou. Para cobrar, mande o link com QR Pix.' },
+    en: { client_wa_bad: 'Incomplete number: area code + number. Or leave it blank and pick in WhatsApp.', qk_how_got2: 'How you got paid', wn_title: 'What do you want to do now?', wn_orc_t: 'Send a quote', wn_orc_b: 'The client sees the price and accepts. Then you do the job.', wn_cob_t: 'Get paid by Pix now', wn_cob_b: 'Send a link with the Pix QR. Small job or already done.', wn_rec_t: 'Just send a receipt', wn_rec_b: 'Already got the money? Send the proof.',
+      need_pix_why: 'Only your Pix key is missing — it is where the client will pay.', save_send: 'Save and send', rc_cob_t: 'Not paid yet? Charge by Pix', rc_cob_b: 'A receipt is for money already received. To charge, send the link with the Pix QR.' },
+    es: { client_wa_bad: 'Número incompleto: código de área + número. O déjalo vacío y elige en WhatsApp.', qk_how_got2: 'Cómo cobraste', wn_title: '¿Qué quieres hacer ahora?', wn_orc_t: 'Enviar un presupuesto', wn_orc_b: 'El cliente ve el precio y acepta. Después haces el trabajo.', wn_cob_t: 'Cobrar por Pix ahora', wn_cob_b: 'Envía un enlace con el QR Pix. Trabajo pequeño o ya hecho.', wn_rec_t: 'Solo enviar un recibo', wn_rec_b: '¿Ya recibiste el dinero? Envía el comprobante.',
+      need_pix_why: 'Solo falta tu clave Pix — es donde el cliente va a pagar.', save_send: 'Guardar y enviar', rc_cob_t: '¿Aún no te pagaron? Cobrar por Pix', rc_cob_b: 'El recibo es para dinero que ya entró. Para cobrar, envía el enlace con QR Pix.' },
+    ko: { client_wa_bad: '번호가 모자라요: 지역번호 + 번호. 비워 두면 WhatsApp 에서 고를 수 있어요.', qk_how_got2: '어떻게 받았나요', wn_title: '지금 무엇을 할까요?', wn_orc_t: '견적 보내기', wn_orc_b: '손님이 가격을 보고 승낙해요. 그다음 일을 해요.', wn_cob_t: '지금 Pix 로 돈 받기', wn_cob_b: 'Pix QR 이 든 링크를 보내요. 작은 일이나 이미 끝낸 일.', wn_rec_t: '영수증만 보내기', wn_rec_b: '돈을 이미 받았나요? 받았다는 증명을 보내요.',
+      need_pix_why: 'Pix 키만 넣으면 돼요 — 손님이 돈을 보낼 곳이에요.', save_send: '저장하고 보내기', rc_cob_t: '아직 안 받았나요? Pix 로 청구하기', rc_cob_b: '영수증은 이미 받은 돈에 써요. 받을 돈이면 Pix QR 링크를 보내요.' },
+    zh: { client_wa_bad: '号码不完整：区号 + 号码。也可以留空，在 WhatsApp 里选。', qk_how_got2: '收款方式', wn_title: '现在要做什么？', wn_orc_t: '发报价', wn_orc_b: '客户看价格并接受，然后你再干活。', wn_cob_t: '现在用 Pix 收款', wn_cob_b: '发一个带 Pix 二维码的链接。小活或已完成的活。', wn_rec_t: '只发收据', wn_rec_b: '已经收到钱了？发一张收款证明。',
+      need_pix_why: '只差你的 Pix 密钥 — 客户会付款到这里。', save_send: '保存并发送', rc_cob_t: '还没收到钱？用 Pix 收款', rc_cob_b: '收据用于已收到的钱。要收款，请发带 Pix 二维码的链接。' }
+  };
+  Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
+})();

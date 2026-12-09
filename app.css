@@ -791,3 +791,16 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 #dkInstall:empty{display:none}
 #dkInstall .dk-ibar{margin:0}
 /* [kit 1.4.3·1208] 누름 자리 44px 은 kit 원본이 함(앱 덮어쓰기 지움) */
+/* [M2.34] 무엇을 할까요? 세 갈래 · Pix 키만 묻는 창의 이유 줄 */
+.wn-h{font-size:19px;font-weight:700;margin:22px 0 10px;text-wrap:balance}
+.wl-cards.wn .wn-cob .wl-ic{background:#E7F6EF;color:#0F766E}
+.nb-why{background:var(--news-bg,#FFF3E6);border:1px solid var(--news-bd,#F0A35E);border-radius:12px;padding:10px 12px;font-weight:600;margin:0 0 12px}
+.big-choice.rc-cob{border-color:#0F766E}
+.trace-b{position:fixed;left:8px;bottom:84px;z-index:9000;background:#B91C1C;color:#fff;border:0;border-radius:14px;font:700 12px/1 system-ui;padding:6px 10px;opacity:.85}
+/* [M2.34] 지금 화면: "견적 없이 돈 받기"도 "새 견적"만큼 눈에 띄게(처음 쓰는 사람이 돈 받기를 못 찾았음) */
+.hm-acts .qk-big{background:#14532D;border-color:#14532D;color:#fff;box-shadow:0 4px 12px rgba(20,83,45,.25)}
+.hm-acts .qk-big b{color:#fff}.hm-acts .qk-big small{color:#DCFCE7}
+.hm-acts .qk-big svg{stroke:#fff}
+.doc-now{margin:8px 0 4px}
+.qk-go.main.qk-rec2{border-color:#15803D;background:#F0FDF4}
+.qa-col{display:flex;flex-direction:column;gap:8px;margin-top:8px}

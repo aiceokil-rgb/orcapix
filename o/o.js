@@ -152,7 +152,7 @@
     if (adGone) return;
     var old = document.getElementById('oad'); if (old) old.remove(); // 언어를 바꾸면 글도 다시(처음 그린 언어로 남았음)
     var a = document.createElement('div'); a.id = 'oad'; a.className = 'o-ad';
-    a.innerHTML = '<a class="ad" href="../?src=orca-cliente-ad" target="_blank" rel="noopener"><img src="../icons/icon-192.png" alt=""><span class="ad-t"><b>' + esc(P('adT')) + '</b><span>' + esc(P('adS')) + '</span></span><span class="o-ad-go">' + esc(P('adGo')) + ' ›</span></a><button type="button" class="o-ad-x" aria-label="' + esc(P('updX')) + '">×</button>';
+    a.innerHTML = '<a class="ad" href="../?src=orca-cliente-ad" target="_blank" rel="noopener"><img src="../icons/icon-192.png" alt=""><span class="ad-t"><b>' + esc(P(st && st.doc && st.doc.kind && st.doc.kind !== 'orc' ? 'adT2' : 'adT')) + '</b><span>' + esc(P('adS')) + '</span></span><span class="o-ad-go">' + esc(P('adGo')) + ' ›</span></a><button type="button" class="o-ad-x" aria-label="' + esc(P('updX')) + '">×</button>';
     a.querySelector('.o-ad-x').onclick = function () { adGone = true; a.remove(); document.body.classList.remove('has-oad'); };
     a.querySelector('a').onclick = function () { try { if (window.gtag) gtag('event', 'client_ad_click', { prof: (st && st.doc && st.doc.profId) || '' }); } catch (e) { /* sem GA */ } };
     document.body.appendChild(a); document.body.classList.add('has-oad');
@@ -196,7 +196,7 @@
     if (iosNoPush()) return ls('orcapix.cpushNo.' + T) ? '' : '<section class="card cpush"><p class="mut sm">' + esc(P('cpushIos')) + '</p><button type="button" class="link" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></section>';
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined' || ls('orcapix.cpushNo.' + T)) return '';
     if (Notification.permission === 'denied') return '<section class="card cpush"><p class="mut sm">' + esc(P('cpushNo')) + '</p></section>';
-    return '<section class="card cpush"><b>' + esc(P('cpushQ', { b: b })) + '</b><p class="mut sm">' + esc(P('cpushSub')) + '</p><div class="row"><button type="button" class="btn grow" data-a="cpush">' + esc(P('cpushBtn')) + '</button><button type="button" class="pill gray" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></div></section>';
+    return '<section class="card cpush"><b>' + esc(P('cpushQ', { b: b })) + '</b><p class="mut sm">' + esc(P('cpushSub')) + '</p><div class="row"><button type="button" class="btn ghost grow" data-a="cpush">' + esc(P('cpushBtn')) + '</button><button type="button" class="pill gray" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></div></section>';
   }
   function b64u(x) { var p = '='.repeat((4 - x.length % 4) % 4), r = atob((x + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
   function pushOn(btn) {
@@ -355,7 +355,7 @@
     var pj = f.pj != null ? f.pj : !!(pf && pf.doc && pf.doc.length === 14);
     var nm0 = f.nm != null ? f.nm : (pf && pf.name) || '', doc0 = f.cpf != null ? f.cpf : (pf && pf.doc ? Inp.docText(pf.doc) : ''), ad0 = f.addr != null ? f.addr : (pf && pf.addr) || '';
     var ea = early(), rd = f.read != null ? f.read : ea; // [M2.13-A2] contrato junto: o texto já vem aberto, embaixo do orçamento
-    var h = (ea ? '<section class="card cp-now"><span class="cp-k">' + esc(sg.client ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span><h2>' + esc(P('ctReadSign')) + '</h2><p class="mut sm">' + esc(P('ctReadSignSub')) + '</p>' + kvs(t) + '</section>' : '<section class="card">' + kvs(t, true) + '</section>') +
+    var h = (ea ? '<section class="card cp-now"><span class="cp-k">' + esc(sg.client ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span><h2>' + esc(sg.client ? P('signedLock', { b: who(b) }) : P('ctReadSign')) + '</h2>' + (sg.client ? '' : '<p class="mut sm">' + esc(P('ctReadSignSub')) + '</p>') + kvs(t) + '</section>' : '<section class="card">' + kvs(t, true) + '</section>') +
       '<section class="card' + (ea ? '' : ' cp-now') + '">' + (ea ? '' : '<span class="cp-k">' + esc(sg.client ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span>') + '<div class="row-b"><h2>' + esc(P('contract')) + '</h2><button type="button" class="link" data-a="read">' + esc(rd ? P('close') : P('readContract')) + '</button></div>';
     if (rd) h += ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: st.v, lang: L }));
     if (form && form.ask) return h + '</section>' + askBlock();

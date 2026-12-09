@@ -192,6 +192,7 @@
       pdf.textWithLink(opts.bizPage.replace('https://', ''), 15 + pdf.getTextWidth(bl), y, { url: opts.bizPage });
       pdf.setTextColor.apply(pdf, INK); y += 6;
     }
+    X.kind = doc.kind; // [M2.34] 견적이 아닌 문서는 '이 문서는…'
     if (opts.promo !== false && PROMO) promoBand(X, y);
     return pdf;
   }
@@ -321,7 +322,7 @@
     X.font(false); pdf.setFontSize(6.5); var fw = Math.max(11, pdf.getTextWidth(X.c(p.free)) + 5);
     pdf.setFillColor(255, 255, 255); pdf.roundedRect(gx, yy - 3.4, fw, 4.6, 2.3, 2.3, 'F');
     pdf.setTextColor.apply(pdf, TEAL); pdf.text(X.c(p.free), gx + fw / 2, yy - 0.2, { align: 'center' });
-    pdf.setTextColor.apply(pdf, INK); X.font(true); pdf.setFontSize(9.5); pdf.text(X.c(p.title), x, yy + 6);
+    pdf.setTextColor.apply(pdf, INK); X.font(true); pdf.setFontSize(9.5); pdf.text(X.c(X.kind && X.kind !== 'orc' && p.title2 ? p.title2 : p.title), x, yy + 6);
     X.font(false); pdf.setFontSize(7.8); pdf.setTextColor(63, 71, 67);
     pdf.text(pdf.splitTextToSize(X.c(p.sub), W - 30 - 46 - 12).slice(0, 2), x, yy + 10.5);
     X.font(true); pdf.setFontSize(8); var label = X.c(p.btn), bw = pdf.getTextWidth(label) + 8;
