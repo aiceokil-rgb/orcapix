@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.17';
+  var VERSION = '1.2.18';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -334,7 +334,10 @@
     clearTimeout(nhT); document.querySelectorAll('.nh-tip').forEach(function (x) { x.remove(); }); document.querySelectorAll('.nh-glow').forEach(function (x) { x.classList.remove('nh-glow'); });
     var tip = document.createElement('div'); tip.className = 'nh-tip' + (d.quick ? '' : ' fixed'); tip.setAttribute('role', 'status');
     tip.textContent = d.quick ? t('nh_qk') : t('nh_send');
-    if (d.quick) { bt.parentNode.insertBefore(tip, bt); if (first) bt.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    if (d.quick) { // [실기기 1210] 말풍선이 글 흐름 안에 있어 사라질 때(누르는 순간) 버튼이 위로 뛰어 아래 버튼('영수증만')이 눌렸음 → 떠 있는 말풍선
+      var par = bt.parentNode; if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+      tip.classList.add('qk'); par.appendChild(tip); tip.style.top = Math.max(0, bt.offsetTop - tip.offsetHeight - 10) + 'px'; }
+    if (d.quick) { if (first) bt.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
     else { document.body.appendChild(tip); var f = $('footer.foot'); tip.style.bottom = ((f ? f.offsetHeight : 80) + 10) + 'px'; }
     void bt.offsetWidth; bt.classList.add('nh-glow'); if (d.quick && !d.qkMode && $('[data-act=qkRec]')) $('[data-act=qkRec]').classList.add('nh-glow'); // [M2.34] 두 길을 같이 빛냄
     var off = function () { clearTimeout(nhT); tip.remove(); document.querySelectorAll('.nh-glow').forEach(function (x) { x.classList.remove('nh-glow'); }); document.removeEventListener('pointerdown', off, true); window.removeEventListener('hashchange', off); };
@@ -601,6 +604,15 @@
     document.body.appendChild(w);
     requestAnimationFrame(function () { w.classList.add('on'); });
     if (onOpen) onOpen(w.firstChild);
+    w.addEventListener('keydown', function (e) { // [실기기 1210] 키보드 '다음/이동' — 다음 칸, 마지막 칸이면 확인(키보드가 확인 버튼을 가림)
+      if (e.key !== 'Enter' || e.defaultPrevented || !w.isConnected) return;
+      var x = e.target; if (!x || x.tagName !== 'INPUT' || /^(checkbox|radio|file)$/.test(x.type) || x.closest('.search')) return;
+      e.preventDefault();
+      var all = [].slice.call(w.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([hidden])')).filter(function (y) { return y.offsetParent !== null && !y.disabled && !y.closest('.search') && !y.closest('details:not([open])'); });
+      var nx = all[all.indexOf(x) + 1];
+      if (nx) { nx.focus(); if (nx.scrollIntoView) nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      x.blur(); var ok = w.querySelector('#ok'); if (ok) ok.click();
+    });
     var f = w.querySelector('input:not([type=file]),textarea'); if (f && !f.dataset.nofocus) setTimeout(function () { f.focus(); }, 120);
     return w.firstChild;
   }
@@ -643,8 +655,9 @@
           var ph = $('#cp').value; if (ph && Inp.phoneProblem(ph)) { phoneHint($('#ph', el), ph); return $('#cp').focus(); }
           var cd = cdataRead(el); if (!cd) return;
           E.client = { nick: n, phone: Inp.phoneE164(ph) };
+          if (E.afterCli || E.sendAfterCli) E.askedPhone = true; // [실기기 1210] 이 창에서 번호 칸을 방금 봤음 — 보내기 때 같은 번호를 또 묻지 않음
           if (cd.realName || cd.docId || cd.addr) upsertClient(Object.assign({ nick: n, phone: E.client.phone }, cd));
-          closeSheet(); vEdit(E.id); if (E.sendAfterCli && E.client.nick) { delete E.sendAfterCli; setTimeout(function () { var sb = $('[data-act=sendNow]'); if (sb) sb.click(); }, 120); }
+          closeSheet(); vEdit(E.id); if (E.afterCli) { var qk = E.afterCli; delete E.afterCli; setTimeout(function () { quickFinish(qk); }, 120); } if (E.sendAfterCli && E.client.nick) { delete E.sendAfterCli; setTimeout(function () { var sb = $('[data-act=sendNow]'); if (sb) sb.click(); }, 120); }
         }
       });
     });
@@ -657,7 +670,8 @@
   function priceSheet(i) {
     var l = E.lines[i]; if (!l) return;
     var step = ['un', 'vis', 'pessoa', 'cento'].indexOf(l.unit) >= 0 ? 1 : 0.5;
-    sheet(sheetHead(l.name) +
+    var it0 = findItem(E.prof, l.id); // [실기기 1210] 한국어 화면에 포어 이름(Visita técnica)이 제목으로 나왔음
+    sheet(sheetHead((it0 && nm(it0)) || l.name) +
       '<label>' + esc(t('unit_price')) + ' (R$)<input id="pv" value="' + (l.price ? money(l.price) : '') + '" placeholder="0,00" class="money"></label>' +
       '<span class="mut sm">' + esc(t('quantity')) + ' (' + esc(unitName(l.unit)) + ')</span>' +
       '<div class="qrow"><button type="button" class="qb" data-qs="-1">−</button><input id="qv" inputmode="decimal" value="' + String(l.qty).replace('.', ',') + '"><button type="button" class="qb" data-qs="1">+</button></div>' +
@@ -846,9 +860,12 @@
         if (e.target.closest('#bc')) { keep2(); return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { b.city = c; b.uf = uf; hoodCity(c, uf); bizSheet(after, true); }); }
         if (e.target.id === 'ok') {
           keep2();
-          if (!b.name) return fieldErr($('#bn', el), t('need_name')); // [M2.34] 전에는 칸에 커서만 가고 글이 없어 '저장'이 안 되는 줄 몰랐음
-          if (!b.pix) return fieldErr(el.querySelector('#bk'), t('need_pix'));
-          if (!b.city) return fieldErr(el.querySelector('#bc'), t('pick_city'));
+          // [실기기 1210] 빠진 칸을 한 번에 모두 빨간 글로(전에는 하나 고치면 다음 것이 나와 '저장'을 세 번 눌렀음), 맨 위 빠진 칸으로 스크롤
+          var miss = [];
+          if (!b.city) miss.push([el.querySelector('#bc'), t('need_city')]);
+          if (!b.pix) miss.push([el.querySelector('#bk'), t('need_pix')]);
+          if (!b.name) miss.push([$('#bn', el), t('need_name')]); // [M2.34] 전에는 칸에 커서만 가고 글이 없어 '저장'이 안 되는 줄 몰랐음
+          if (miss.length) { miss.forEach(function (m) { fieldErr(m[0], m[1]); }); return; }
           var hd0 = pubDraft(); if (hoodFlush('bzHood', hd0)) { setv('pubDraft', hd0); hoodSync(); }
           setv('biz', b).then(function () { B = null; closeSheet(); afterBiz(); if (after) after(); else route(); });
         }
@@ -941,7 +958,7 @@
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
       else if (w) w.location.href = url; else location.href = url;
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
-      if (first) { countCouponUse(d); if (!isPractice(d)) gaEv('doc_sent', d.prof); bizInvite('sent'); } // [M2.18] convite depois do 1º envio
+      if (first) { countCouponUse(d); if (!isPractice(d)) gaEv('doc_sent', d.prof); bizInvite(d.kind === 'orc' ? 'sent' : 'sentDoc'); } // [실기기 1210] Pix 청구·영수증인데 '첫 견적을 보냈어요' 라고 했음 [M2.18] convite depois do 1º envio
       return saveDoc(d).then(function () {
         if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushCard) setv('pushCard', 'show'); // [M2.8-5] cartão "Quer ser avisado…?"
         route();
@@ -1943,7 +1960,7 @@
         (b2.length ? '<span class="grp">' + esc(t('items_of', { p: nm(p) || '' })) + '</span>' + b2.map(row).join('') : '') +
         (!a.length && !b2.length && !f ? '<p class="empty">' + esc(t('no_items_yet')) + '</p>' : '');
     }
-    sheet(sheetHead(materialsOnly ? t('materials_before') : t('add_item_big')) + '<label class="search">' + ICON.search + '<input id="iq" placeholder="' + esc(t('search_item')) + '" autocomplete="off"></label><div class="list tall" id="il">' + body('') + '</div>' +
+    sheet(sheetHead(materialsOnly ? t('materials_before') : t('add_item_big')) + '<label class="search">' + ICON.search + '<input id="iq" placeholder="' + esc(t('search_item')) + '" autocomplete="off" data-nofocus="1"></label><div class="list tall" id="il">' + body('') + '</div>' +
       '<div class="sh-f"><button type="button" class="btn ghost big-b" data-create="0">+ ' + esc(t('create_new_item')) + '</button></div>', function (el) {
       var q = $('#iq', el);
       q.addEventListener('input', function () { $('#il', el).innerHTML = body(q.value); });
@@ -2091,8 +2108,8 @@
   function startQuick(mode) { var n = newDoc('cob'); n.quick = true; n.profChosen = true; if (mode) n.qkMode = mode; initKind(n); E = n; go('#/editar/' + n.id); }
   function quickFinish(kind) {
     if (!E || !E.quick) return;
-    if (!E.client.nick) return fieldErr($('.card.client'), t('qk_need'));
-    if (!E.lines.length || !totals(E).total) return fieldErr($('.add-big'), t('qk_need'));
+    if (!E.lines.length || !totals(E).total) return fieldErr($('.add-big'), t('qk_need_amt'));
+    if (!E.client.nick) { E.afterCli = kind; return clientSheet(); } // [실기기 1210] 빨간 글 대신 손님 창 → 확인하면 이어서 보냄
     var amt = totals(E).total, how = E.qkHow || 'pix';
     E.kind = kind; delete E.quick; delete E.qkHow; delete E.qkMode;
     if (kind === 'rec') { initKind(E); E.rec.amount = amt; E.rec.method = how; }
@@ -2780,7 +2797,7 @@
     var cri = S.set.prof === 'criador', bn = b.name || t('bz_me');
     var li = function (ic, txt) { return '<li><span class="bzi">' + ic + '</span><span>' + txt + '</span></li>'; };
     setTimeout(function () {
-      sheet('<div class="bz-inv"><span class="bz-k">' + esc(t(kind === 'paid' ? 'bz_inv_k_paid' : 'bz_inv_k_sent')) + '</span><h2>' + esc(!b.name ? t('bz_inv_t0') : cri ? (I18N_CRI[lang] || I18N_CRI.pt).bz_inv_t.replace('{b}', b.name) : t('bz_inv_t', { b: b.name })) + '</h2><ul class="bz-ul">' + // [M2.22] 상호가 없으면 이름 없는 글(", 손님이…" 로 시작하지 않게)
+      sheet('<div class="bz-inv"><span class="bz-k">' + esc(t(kind === 'paid' ? 'bz_inv_k_paid' : kind === 'sentDoc' ? 'bz_inv_k_doc' : 'bz_inv_k_sent')) + '</span><h2>' + esc(!b.name ? t('bz_inv_t0') : cri ? (I18N_CRI[lang] || I18N_CRI.pt).bz_inv_t.replace('{b}', b.name) : t('bz_inv_t', { b: b.name })) + '</h2><ul class="bz-ul">' + // [M2.22] 상호가 없으면 이름 없는 글(", 손님이…" 로 시작하지 않게)
         li(svgIc('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', 20), esc(cri ? t('bz_inv_1_cri', { b: bn }) : t('bz_inv_1', { p: pn, b: bn }))) +
         li(svgIc('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 20), esc(t('bz_inv_2'))) +
         li(svgIc('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', 20), esc(t('bz_inv_3'))) + '</ul><p class="mut sm">' + esc(t('bz_inv_note')) + '</p>' +
@@ -3335,7 +3352,7 @@
       case 'signDraw': drawSig = true; return route();
       case 'remindSign': return remindSign(getDoc(location.hash.split('/')[2]));
       case 'sigDraw': return sigSheet();
-      case 'client': return clientSheet();
+      case 'client': delete E.afterCli; delete E.sendAfterCli; return clientSheet(); // 손님 칸을 직접 누르면 '이어서 보내기' 없음
       case 'prof': return profSheet(function (v) { E.prof = v; setv('prof', v); vEdit(E.id); });
       case 'price': return priceSheet(+el.closest('.line').dataset.i);
       case 'qty': return priceSheet(+el.closest('.line').dataset.i);

@@ -804,3 +804,9 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .doc-now{margin:8px 0 4px}
 .qk-go.main.qk-rec2{border-color:#15803D;background:#F0FDF4}
 .qa-col{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+
+/* [실기기 1210] 빠른 청구 말풍선은 떠 있게 — 사라져도 버튼이 움직이지 않음 */
+.nh-tip.qk{position:absolute;left:0;right:0;margin:0;z-index:5}
+/* [실기기 1210] .card 가 세로 flex 라 .tb-t 의 11em(가로 폭)이 높이가 되어 카드에 빈 칸이 생겼음(부르는 이름 안내·손님 알림 켜짐) */
+.card.tb-row{flex-direction:row}
+.card.tb-row>.row{margin-left:auto}
