@@ -20,7 +20,7 @@ your_business: 'Seu negócio', pix_after_setup: 'O QR Code Pix aparece quando vo
 share_pdf: 'Compartilhar ou salvar PDF', edit: 'Editar', send_again: 'Enviar de novo', send_version: 'Enviar versão {v}', send_wa: 'Enviar no WhatsApp',
 search_docs: 'Buscar cliente ou nº', search: 'Buscar', f_all: 'Todos', f_sent: 'Enviados', f_approved: 'Aprovados', f_receivable: 'A receber', f_paid: 'Pagos',
 g_today: 'Hoje', g_week: 'Esta semana', g_older: 'Antes', no_match: 'Nada encontrado.', no_docs: 'Nenhum documento ainda.',
-s_draft: 'Rascunho', s_sent: 'Enviado', s_viewed: 'Visualizado', s_replied: 'Respondeu', s_accepted: 'Aprovado', s_scheduling: 'Combinando data', s_sign: 'Assinatura', s_deposit: 'A receber', s_working: 'Em andamento', s_paid: 'Pago', s_canceled: 'Cancelado',
+s_draft: 'Rascunho', s_sent: 'Passado ao WhatsApp', s_viewed: 'Visualizado', s_replied: 'Respondeu', s_accepted: 'Aprovado', s_scheduling: 'Combinando data', s_sign: 'Assinatura', s_deposit: 'A receber', s_working: 'Em andamento', s_paid: 'Pago', s_canceled: 'Cancelado',
 see_doc: 'Documento', not_uploaded: 'Enviado sem link (sem internet). Envie de novo para o cliente poder responder.',
 r_aceito: 'Aceito', r_caro: 'Achei caro', r_negociar: 'Quero negociar', r_mudar: 'Quero mudar algo', r_pensando: 'Ainda pensando', r_comparando: 'Estou comparando',
 wants_value: 'Valor que propõe', marked_remove: 'Marcou para tirar', quick_answer: 'Responder rápido',
@@ -73,7 +73,7 @@ your_business: 'Your business', pix_after_setup: 'The Pix QR Code appears once y
 share_pdf: 'Share or save PDF', edit: 'Edit', send_again: 'Send again', send_version: 'Send version {v}', send_wa: 'Send on WhatsApp',
 search_docs: 'Search client or no.', search: 'Search', f_all: 'All', f_sent: 'Sent', f_approved: 'Approved', f_receivable: 'To receive', f_paid: 'Paid',
 g_today: 'Today', g_week: 'This week', g_older: 'Earlier', no_match: 'Nothing found.', no_docs: 'No documents yet.',
-s_draft: 'Draft', s_sent: 'Sent', s_viewed: 'Viewed', s_replied: 'Replied', s_accepted: 'Approved', s_scheduling: 'Setting date', s_sign: 'Signature', s_deposit: 'To receive', s_working: 'In progress', s_paid: 'Paid', s_canceled: 'Canceled',
+s_draft: 'Draft', s_sent: 'Handed to WhatsApp', s_viewed: 'Viewed', s_replied: 'Replied', s_accepted: 'Approved', s_scheduling: 'Setting date', s_sign: 'Signature', s_deposit: 'To receive', s_working: 'In progress', s_paid: 'Paid', s_canceled: 'Canceled',
 see_doc: 'Document', not_uploaded: 'Sent without a link (offline). Send again so the client can reply.',
 r_aceito: 'Accepted', r_caro: 'Too expensive', r_negociar: 'Want to negotiate', r_mudar: 'Want to change something', r_pensando: 'Still thinking', r_comparando: 'Comparing options',
 wants_value: 'Proposed amount', marked_remove: 'Marked to remove', quick_answer: 'Quick reply',
@@ -126,7 +126,7 @@ your_business: 'Tu negocio', pix_after_setup: 'El código QR Pix aparece cuando 
 share_pdf: 'Compartir o guardar PDF', edit: 'Editar', send_again: 'Enviar de nuevo', send_version: 'Enviar versión {v}', send_wa: 'Enviar por WhatsApp',
 search_docs: 'Buscar cliente o nº', search: 'Buscar', f_all: 'Todos', f_sent: 'Enviados', f_approved: 'Aprobados', f_receivable: 'Por cobrar', f_paid: 'Pagados',
 g_today: 'Hoy', g_week: 'Esta semana', g_older: 'Antes', no_match: 'No se encontró nada.', no_docs: 'Aún no hay documentos.',
-s_draft: 'Borrador', s_sent: 'Enviado', s_viewed: 'Visto', s_replied: 'Respondió', s_accepted: 'Aprobado', s_scheduling: 'Acordando fecha', s_sign: 'Firma', s_deposit: 'Por cobrar', s_working: 'En curso', s_paid: 'Pagado', s_canceled: 'Cancelado',
+s_draft: 'Borrador', s_sent: 'Pasado a WhatsApp', s_viewed: 'Visto', s_replied: 'Respondió', s_accepted: 'Aprobado', s_scheduling: 'Acordando fecha', s_sign: 'Firma', s_deposit: 'Por cobrar', s_working: 'En curso', s_paid: 'Pagado', s_canceled: 'Cancelado',
 see_doc: 'Documento', not_uploaded: 'Enviado sin enlace (sin internet). Envía de nuevo para que el cliente pueda responder.',
 r_aceito: 'Acepto', r_caro: 'Me parece caro', r_negociar: 'Quiero negociar', r_mudar: 'Quiero cambiar algo', r_pensando: 'Aún lo pienso', r_comparando: 'Estoy comparando',
 wants_value: 'Valor que propone', marked_remove: 'Marcó para quitar', quick_answer: 'Responder rápido',
@@ -179,7 +179,7 @@ your_business: '내 사업', pix_after_setup: 'Pix 키를 저장하면 Pix QR �
 share_pdf: 'PDF 공유 또는 저장', edit: '수정', send_again: '다시 보내기', send_version: '{v}번 버전 보내기', send_wa: 'WhatsApp로 보내기',
 search_docs: '고객 또는 번호 검색', search: '검색', f_all: '전체', f_sent: '보냄', f_approved: '승인됨', f_receivable: '받을 돈', f_paid: '결제 완료',
 g_today: '오늘', g_week: '이번 주', g_older: '이전', no_match: '결과가 없어요.', no_docs: '아직 문서가 없어요.',
-s_draft: '임시 저장', s_sent: '보냄', s_viewed: '열람함', s_replied: '답변 옴', s_accepted: '승인됨', s_scheduling: '날짜 조율 중', s_sign: '서명', s_deposit: '받을 돈', s_working: '진행 중', s_paid: '결제 완료', s_canceled: '취소됨',
+s_draft: '임시 저장', s_sent: 'WhatsApp 으로 넘김', s_viewed: '열람함', s_replied: '답변 옴', s_accepted: '승인됨', s_scheduling: '날짜 조율 중', s_sign: '서명', s_deposit: '받을 돈', s_working: '진행 중', s_paid: '결제 완료', s_canceled: '취소됨',
 see_doc: '문서', not_uploaded: '링크 없이 보냄 (인터넷 없음). 고객이 답할 수 있게 다시 보내세요.',
 r_aceito: '수락', r_caro: '비싸요', r_negociar: '협상하고 싶어요', r_mudar: '변경하고 싶어요', r_pensando: '더 생각해 볼게요', r_comparando: '비교 중이에요',
 wants_value: '제안 금액', marked_remove: '빼려고 표시함', quick_answer: '빠른 답장',
@@ -232,7 +232,7 @@ your_business: '你的生意', pix_after_setup: '保存 Pix 密钥后会显示 P
 share_pdf: '分享或保存 PDF', edit: '编辑', send_again: '再次发送', send_version: '发送第 {v} 版', send_wa: '用 WhatsApp 发送',
 search_docs: '搜索客户或编号', search: '搜索', f_all: '全部', f_sent: '已发送', f_approved: '已通过', f_receivable: '待收款', f_paid: '已付款',
 g_today: '今天', g_week: '本周', g_older: '更早', no_match: '没有找到。', no_docs: '还没有文档。',
-s_draft: '草稿', s_sent: '已发送', s_viewed: '已查看', s_replied: '已回复', s_accepted: '已通过', s_scheduling: '约日期中', s_sign: '签名', s_deposit: '待收款', s_working: '进行中', s_paid: '已付款', s_canceled: '已取消',
+s_draft: '草稿', s_sent: '已转到 WhatsApp', s_viewed: '已查看', s_replied: '已回复', s_accepted: '已通过', s_scheduling: '约日期中', s_sign: '签名', s_deposit: '待收款', s_working: '进行中', s_paid: '已付款', s_canceled: '已取消',
 see_doc: '文档', not_uploaded: '已发送但没有链接（没网）。请再发一次，客户才能回复。',
 r_aceito: '接受', r_caro: '太贵了', r_negociar: '想谈价格', r_mudar: '想改一下', r_pensando: '再考虑一下', r_comparando: '正在比较',
 wants_value: '客户出价', marked_remove: '标记要去掉', quick_answer: '快速回复',
@@ -486,7 +486,7 @@ Object.assign(I18N.zh, { which_prof_q: '这份报价是哪项服务的？', repe
 /* M2.8 (1130) — voltar, avisos depois de cada ação, sino, recibo rápido, sem contrato */
 Object.assign(I18N.pt, { exit_again: 'Toque de novo para sair', retry: 'Tentar de novo', cancel: 'Cancelar', delete: 'Excluir', restore_btn: 'Restaurar',
   err_offline: 'Sem internet. Confira a conexão.', err_rate: 'Muitas tentativas. Espere um pouco.', err_server: 'O servidor não respondeu. Tente de novo.', err_refused: 'Não deu certo. Tente de novo.', err_net: 'Falha na conexão. Tente de novo.',
-  t_sent: '{k} nº {n} enviado para {c}', t_sent_v: '{k} nº {n} (versão {v}) enviado para {c}', t_doc_saved: '{k} nº {n} salvo', t_draft: 'Rascunho nº {n} salvo — continue pelo Início', t_dup: 'Cópia criada — nº {n}', t_new_from: '{k} nº {n} criado',
+  t_sent: 'WhatsApp aberto — toque em Enviar lá para {c} receber', t_sent_v: 'WhatsApp aberto (versão {v}) — toque em Enviar lá para {c} receber', t_doc_saved: '{k} nº {n} salvo', t_draft: 'Rascunho nº {n} salvo — continue pelo Início', t_dup: 'Cópia criada — nº {n}', t_new_from: '{k} nº {n} criado',
   t_discarded: 'Rascunho descartado', t_canceled: 'Orçamento nº {n} cancelado', t_sched: 'Data enviada para {c}', t_charge: 'Cobrança de {v} pronta no WhatsApp', t_wa_ready: 'Mensagem pronta no WhatsApp', t_dep_paid: 'Sinal marcado como recebido',
   t_pdf_saved: 'PDF baixado: {f}', t_pdf_shared: 'PDF compartilhado', t_logo: 'Logo salvo', t_logo_off: 'Logo removido', t_cp_saved: 'Cupom {c} salvo', t_cp_del: 'Cupom {c} apagado', t_backup: 'Cópia de segurança baixada ({n} documentos)', t_restored: '{n} documentos restaurados', import_fail: 'Não foi possível ler os contatos.',
   avisos: 'Avisos', mark_all_read: 'Marcar tudo como lido', t_all_read: 'Tudo marcado como lido', av_clear_all: 'Limpar tudo', av_clear_ask: 'Apagar todos os avisos? Os orçamentos e as respostas continuam guardados.', av_removed: 'Aviso removido', av_cleared: 'Avisos apagados', av_del: 'Apagar aviso', push_test_bad2: 'O aviso não saiu.', push_why_sub: 'Este celular não está mais inscrito — toque em Ativar avisos de novo.', push_why_srv: 'Problema no servidor de avisos — tente mais tarde.', push_why_rate: 'Muitos testes seguidos — espere uma hora.', push_why_other: 'Código {s}.', no_avisos: 'Nenhum aviso ainda. Quando o cliente abrir, responder ou assinar, aparece aqui.',
@@ -496,7 +496,7 @@ Object.assign(I18N.pt, { exit_again: 'Toque de novo para sair', retry: 'Tentar d
   no_contract: 'Sem contrato', no_contract_sub: 'Serviço simples: o cliente vai direto ao Pix do sinal.', skip_contract: 'Pular contrato (serviço simples)', skip_contract_q: 'Seguir sem contrato? O cliente vai direto ao Pix do sinal e a página dele mostra "Sem contrato".', skip_contract_ok: 'Seguir sem contrato', t_skipped: 'Sem contrato — já pode cobrar o sinal', h_nocontract: 'Seguiu sem contrato' });
 Object.assign(I18N.en, { exit_again: 'Tap again to exit', retry: 'Try again', cancel: 'Cancel', delete: 'Delete', restore_btn: 'Restore',
   err_offline: 'No internet. Check your connection.', err_rate: 'Too many attempts. Wait a moment.', err_server: 'The server did not answer. Try again.', err_refused: 'That did not work. Try again.', err_net: 'Connection failed. Try again.',
-  t_sent: '{k} no. {n} sent to {c}', t_sent_v: '{k} no. {n} (version {v}) sent to {c}', t_doc_saved: '{k} no. {n} saved', t_draft: 'Draft no. {n} saved — continue from Home', t_dup: 'Copy created — no. {n}', t_new_from: '{k} no. {n} created',
+  t_sent: 'WhatsApp opened — tap Send there so {c} gets it', t_sent_v: 'WhatsApp opened (version {v}) — tap Send there so {c} gets it', t_doc_saved: '{k} no. {n} saved', t_draft: 'Draft no. {n} saved — continue from Home', t_dup: 'Copy created — no. {n}', t_new_from: '{k} no. {n} created',
   t_discarded: 'Draft discarded', t_canceled: 'Quote no. {n} canceled', t_sched: 'Date sent to {c}', t_charge: 'Charge of {v} ready on WhatsApp', t_wa_ready: 'Message ready on WhatsApp', t_dep_paid: 'Deposit marked as received',
   t_pdf_saved: 'PDF downloaded: {f}', t_pdf_shared: 'PDF shared', t_logo: 'Logo saved', t_logo_off: 'Logo removed', t_cp_saved: 'Coupon {c} saved', t_cp_del: 'Coupon {c} deleted', t_backup: 'Backup downloaded ({n} documents)', t_restored: '{n} documents restored', import_fail: 'Could not read the contacts.',
   avisos: 'Alerts', mark_all_read: 'Mark all as read', t_all_read: 'All marked as read', av_clear_all: 'Clear all', av_clear_ask: 'Delete all alerts? Quotes and replies stay saved.', av_removed: 'Alert removed', av_cleared: 'Alerts cleared', av_del: 'Delete alert', push_test_bad2: 'The alert did not go out.', push_why_sub: 'This phone is no longer subscribed — tap Turn on alerts again.', push_why_srv: 'Problem on the alert server — try later.', push_why_rate: 'Too many tests in a row — wait an hour.', push_why_other: 'Code {s}.', no_avisos: 'No alerts yet. When the client opens, replies or signs, it shows up here.',
@@ -506,7 +506,7 @@ Object.assign(I18N.en, { exit_again: 'Tap again to exit', retry: 'Try again', ca
   no_contract: 'No contract', no_contract_sub: 'Simple job: the client goes straight to the deposit Pix.', skip_contract: 'Skip contract (simple job)', skip_contract_q: 'Continue without a contract? The client goes straight to the deposit Pix and their page shows "No contract".', skip_contract_ok: 'Continue without contract', t_skipped: 'No contract — you can charge the deposit now', h_nocontract: 'Continued without contract' });
 Object.assign(I18N.es, { exit_again: 'Toca de nuevo para salir', retry: 'Intentar de nuevo', cancel: 'Cancelar', delete: 'Eliminar', restore_btn: 'Restaurar',
   err_offline: 'Sin internet. Revisa la conexión.', err_rate: 'Demasiados intentos. Espera un poco.', err_server: 'El servidor no respondió. Inténtalo de nuevo.', err_refused: 'No funcionó. Inténtalo de nuevo.', err_net: 'Falló la conexión. Inténtalo de nuevo.',
-  t_sent: '{k} n.º {n} enviado a {c}', t_sent_v: '{k} n.º {n} (versión {v}) enviado a {c}', t_doc_saved: '{k} n.º {n} guardado', t_draft: 'Borrador n.º {n} guardado — sigue desde Inicio', t_dup: 'Copia creada — n.º {n}', t_new_from: '{k} n.º {n} creado',
+  t_sent: 'WhatsApp abierto — toca Enviar allí para que {c} lo reciba', t_sent_v: 'WhatsApp abierto (versión {v}) — toca Enviar allí para que {c} lo reciba', t_doc_saved: '{k} n.º {n} guardado', t_draft: 'Borrador n.º {n} guardado — sigue desde Inicio', t_dup: 'Copia creada — n.º {n}', t_new_from: '{k} n.º {n} creado',
   t_discarded: 'Borrador descartado', t_canceled: 'Presupuesto n.º {n} cancelado', t_sched: 'Fecha enviada a {c}', t_charge: 'Cobro de {v} listo en WhatsApp', t_wa_ready: 'Mensaje listo en WhatsApp', t_dep_paid: 'Anticipo marcado como recibido',
   t_pdf_saved: 'PDF descargado: {f}', t_pdf_shared: 'PDF compartido', t_logo: 'Logo guardado', t_logo_off: 'Logo quitado', t_cp_saved: 'Cupón {c} guardado', t_cp_del: 'Cupón {c} borrado', t_backup: 'Copia de seguridad descargada ({n} documentos)', t_restored: '{n} documentos restaurados', import_fail: 'No se pudieron leer los contactos.',
   avisos: 'Avisos', mark_all_read: 'Marcar todo como leído', t_all_read: 'Todo marcado como leído', av_clear_all: 'Borrar todo', av_clear_ask: '¿Borrar todos los avisos? Los presupuestos y las respuestas siguen guardados.', av_removed: 'Aviso borrado', av_cleared: 'Avisos borrados', av_del: 'Borrar aviso', push_test_bad2: 'El aviso no salió.', push_why_sub: 'Este teléfono ya no está suscrito — toca Activar avisos de nuevo.', push_why_srv: 'Problema en el servidor de avisos — inténtalo más tarde.', push_why_rate: 'Demasiadas pruebas seguidas — espera una hora.', push_why_other: 'Código {s}.', no_avisos: 'Aún no hay avisos. Cuando el cliente abra, responda o firme, aparecerá aquí.',
@@ -516,7 +516,7 @@ Object.assign(I18N.es, { exit_again: 'Toca de nuevo para salir', retry: 'Intenta
   no_contract: 'Sin contrato', no_contract_sub: 'Servicio simple: el cliente va directo al Pix del anticipo.', skip_contract: 'Saltar contrato (servicio simple)', skip_contract_q: '¿Seguir sin contrato? El cliente va directo al Pix del anticipo y su página muestra "Sin contrato".', skip_contract_ok: 'Seguir sin contrato', t_skipped: 'Sin contrato — ya puedes cobrar el anticipo', h_nocontract: 'Siguió sin contrato' });
 Object.assign(I18N.ko, { exit_again: '한 번 더 누르면 나가요', retry: '다시 해 보기', cancel: '취소', delete: '삭제', restore_btn: '되살리기',
   err_offline: '인터넷이 안 돼요. 연결을 확인해 주세요.', err_rate: '시도가 너무 많아요. 잠시 기다려 주세요.', err_server: '서버가 답하지 않아요. 다시 해 보세요.', err_refused: '잘 안 됐어요. 다시 해 보세요.', err_net: '연결에 실패했어요. 다시 해 보세요.',
-  t_sent: '{k} {n}번을 {c} 님께 보냈어요', t_sent_v: '{k} {n}번({v}차)을 {c} 님께 보냈어요', t_doc_saved: '{k} {n}번 저장됨', t_draft: '초안 {n}번 저장됨 — 처음 화면에서 이어 쓰기', t_dup: '복제했어요 — {n}번', t_new_from: '{k} {n}번 만들었어요',
+  t_sent: 'WhatsApp 을 열었어요 — 거기서 보내기를 눌러야 {c} 님에게 가요', t_sent_v: 'WhatsApp 을 열었어요({v}차) — 거기서 보내기를 눌러야 {c} 님에게 가요', t_doc_saved: '{k} {n}번 저장됨', t_draft: '초안 {n}번 저장됨 — 처음 화면에서 이어 쓰기', t_dup: '복제했어요 — {n}번', t_new_from: '{k} {n}번 만들었어요',
   t_discarded: '초안을 버렸어요', t_canceled: '견적 {n}번 취소됨', t_sched: '{c} 님께 날짜를 보냈어요', t_charge: '{v} 청구 메시지가 WhatsApp 에 준비됐어요', t_wa_ready: 'WhatsApp 에 메시지가 준비됐어요', t_dep_paid: '선금 받음으로 표시했어요',
   t_pdf_saved: 'PDF 내려받음: {f}', t_pdf_shared: 'PDF 를 공유했어요', t_logo: '로고 저장됨', t_logo_off: '로고를 뺐어요', t_cp_saved: '쿠폰 {c} 저장됨', t_cp_del: '쿠폰 {c} 지움', t_backup: '백업 파일을 내려받았어요 (문서 {n}개)', t_restored: '문서 {n}개를 되살렸어요', import_fail: '연락처를 읽지 못했어요.',
   avisos: '알림', mark_all_read: '모두 읽음으로', t_all_read: '모두 읽음으로 표시했어요', av_clear_all: '모두 지우기', av_clear_ask: '알림을 모두 지울까요? 견적서와 답은 그대로 남아요.', av_removed: '알림을 지웠어요', av_cleared: '알림을 모두 지웠어요', av_del: '알림 지우기', push_test_bad2: '알림이 나가지 않았어요.', push_why_sub: '이 휴대폰 알림 등록이 끊겼어요 — 알림 켜기를 다시 눌러 주세요.', push_why_srv: '알림 서버 문제예요 — 나중에 다시 해 주세요.', push_why_rate: '시험을 너무 많이 했어요 — 한 시간 뒤에 해 주세요.', push_why_other: '코드 {s}.', no_avisos: '아직 알림이 없어요. 고객이 열거나 답하거나 서명하면 여기에 보여요.',
@@ -526,7 +526,7 @@ Object.assign(I18N.ko, { exit_again: '한 번 더 누르면 나가요', retry: '
   no_contract: '계약 없음', no_contract_sub: '간단한 일: 고객이 바로 선금 Pix 로 가요.', skip_contract: '계약 건너뛰기 (간단한 일)', skip_contract_q: '계약 없이 진행할까요? 고객은 바로 선금 Pix 로 가고, 고객 화면에 "계약 없음" 이 보여요.', skip_contract_ok: '계약 없이 진행', t_skipped: '계약 없음 — 이제 선금을 청구할 수 있어요', h_nocontract: '계약 없이 진행함' });
 Object.assign(I18N.zh, { exit_again: '再按一次退出', retry: '重试', cancel: '取消', delete: '删除', restore_btn: '恢复',
   err_offline: '没有网络。请检查连接。', err_rate: '尝试次数太多。请稍等。', err_server: '服务器没有响应。请重试。', err_refused: '没有成功。请重试。', err_net: '连接失败。请重试。',
-  t_sent: '{k} 第 {n} 号已发送给 {c}', t_sent_v: '{k} 第 {n} 号（第 {v} 版）已发送给 {c}', t_doc_saved: '{k} 第 {n} 号已保存', t_draft: '草稿 第 {n} 号已保存 — 可在首页继续', t_dup: '已复制 — 第 {n} 号', t_new_from: '已创建{k} 第 {n} 号',
+  t_sent: '已打开 WhatsApp — 在那里点“发送”，{c} 才会收到', t_sent_v: '已打开 WhatsApp（第 {v} 版）— 在那里点“发送”，{c} 才会收到', t_doc_saved: '{k} 第 {n} 号已保存', t_draft: '草稿 第 {n} 号已保存 — 可在首页继续', t_dup: '已复制 — 第 {n} 号', t_new_from: '已创建{k} 第 {n} 号',
   t_discarded: '草稿已丢弃', t_canceled: '报价 第 {n} 号已取消', t_sched: '日期已发送给 {c}', t_charge: '{v} 收款消息已在 WhatsApp 准备好', t_wa_ready: '消息已在 WhatsApp 准备好', t_dep_paid: '定金已标记为收到',
   t_pdf_saved: 'PDF 已下载：{f}', t_pdf_shared: 'PDF 已分享', t_logo: '标志已保存', t_logo_off: '标志已移除', t_cp_saved: '优惠码 {c} 已保存', t_cp_del: '优惠码 {c} 已删除', t_backup: '备份已下载（{n} 份文件）', t_restored: '已恢复 {n} 份文件', import_fail: '无法读取联系人。',
   avisos: '提醒', mark_all_read: '全部标为已读', t_all_read: '已全部标为已读', av_clear_all: '全部清除', av_clear_ask: '删除所有提醒？报价单和回复仍会保留。', av_removed: '已删除提醒', av_cleared: '已清除所有提醒', av_del: '删除提醒', push_test_bad2: '提醒没有发出。', push_why_sub: '这台手机的提醒登记已失效 — 请再点一次“开启提醒”。', push_why_srv: '提醒服务器出了问题 — 请稍后再试。', push_why_rate: '连续测试太多次 — 请一小时后再试。', push_why_other: '代码 {s}。', no_avisos: '还没有提醒。客户打开、回复或签名时会显示在这里。',
@@ -761,8 +761,8 @@ var I18N_CRI = {
   var N = {
     ko: { tab_home: '지금', hm_hello: '안녕하세요, {b}', hm_title: '지금 할 일', hm_mine: '내 차례 · {n}', hm_wait: '손님을 기다리는 중 · {n}', hm_new: '새 견적 만들기', hm_empty: '견적을 보내면 다음 할 일이 여기에 나와요.',
       hm_summary: '이번 달 요약 · 받을 돈 {v}', hm_draft_t: '쓰다 만 견적이 있어요', hm_draft_b: '{c} · 항목 {n}개', hm_draft_btn: '이어서 쓰기', hm_draft_nocli: '손님 아직 안 고름',
-      sl_send: '견적 만들어서 보냄', sl_reply: '손님 답', sl_deal: '날짜·계약', sl_qc: '견적·계약서 보냄', sl_sign: '서명', sl_dep: '선금 받기 (Pix)', sl_work: '일하기', sl_rest: '잔금 받기',
-      sl_cob_send: '보냄', sl_cob_pay: "손님 '냈어요'", sl_cob_ok: '입금 확인', sl_os_plan: '일정', sl_os_work: '일하기', sl_os_sign: '손님 확인 서명', sl_rec: '보냄',
+      sl_send: '견적 만들어 WhatsApp 으로 넘김', sl_reply: '손님 답', sl_deal: '날짜·계약', sl_qc: '견적·계약서 보냄', sl_sign: '서명', sl_dep: '선금 받기 (Pix)', sl_work: '일하기', sl_rest: '잔금 받기',
+      sl_cob_send: 'WhatsApp 으로 넘김', sl_cob_pay: "손님 '냈어요'", sl_cob_ok: '입금 확인', sl_os_plan: '일정', sl_os_work: '일하기', sl_os_sign: '손님 확인 서명', sl_rec: 'WhatsApp 으로 넘김',
       ns_me: '지금 내 차례', ns_client: '지금은 손님 차례', ns_end: '끝',
       ns_wait_t: '지금은 {c} 님 차례예요', ns_unseen_b: '{c} 님이 아직 견적을 안 열어 봤어요 — 열어 보면 알림이 와요.', ns_viewed_b: '{c} 님이 견적을 열어 봤어요 — 답하면 알림이 와요.', ns_remind: '다시 알리기',
       ns_send_t: '견적을 보내세요', ns_send_b: '{c} 님에게 WhatsApp 으로 링크를 보내요. 손님은 가입 없이 열어서 답해요.', ns_send_btn: '{c} 님에게 견적 보내기', ns_finish_btn: '견적 마저 쓰기',
@@ -791,8 +791,8 @@ var I18N_CRI = {
       opts: '추가 옵션 ▾', opts_sub: '할인·선금·유효기간·재료비·메모·쿠폰·Pix 키 — 기본값이 이미 들어 있어요', ed_send: '{c} 님에게 보내기', ed_send_v: '{c} 님에게 {v}판 보내기', ed_send_nocli: '손님 고르고 보내기' },
     pt: { tab_home: 'Agora', hm_hello: 'Olá, {b}', hm_title: 'O que fazer agora', hm_mine: 'Minha vez · {n}', hm_wait: 'Esperando o cliente · {n}', hm_new: 'Novo orçamento', hm_empty: 'Quando você enviar um orçamento, o próximo passo aparece aqui.',
       hm_summary: 'Resumo do mês · a receber {v}', hm_draft_t: 'Você tem um orçamento pela metade', hm_draft_b: '{c} · {n} itens', hm_draft_btn: 'Continuar orçamento', hm_draft_nocli: 'cliente ainda não escolhido',
-      sl_send: 'Orçamento feito e enviado', sl_reply: 'Resposta do cliente', sl_deal: 'Data e contrato', sl_qc: 'Orçamento e contrato enviados', sl_sign: 'Assinaturas', sl_dep: 'Receber o sinal (Pix)', sl_work: 'Fazer o serviço', sl_rest: 'Receber o resto',
-      sl_cob_send: 'Enviado', sl_cob_pay: 'Cliente diz "Já paguei"', sl_cob_ok: 'Confirmar o dinheiro', sl_os_plan: 'Agenda', sl_os_work: 'Fazer o serviço', sl_os_sign: 'Assinatura do cliente', sl_rec: 'Enviado',
+      sl_send: 'Orçamento feito e passado ao WhatsApp', sl_reply: 'Resposta do cliente', sl_deal: 'Data e contrato', sl_qc: 'Orçamento e contrato enviados', sl_sign: 'Assinaturas', sl_dep: 'Receber o sinal (Pix)', sl_work: 'Fazer o serviço', sl_rest: 'Receber o resto',
+      sl_cob_send: 'Passado ao WhatsApp', sl_cob_pay: 'Cliente diz "Já paguei"', sl_cob_ok: 'Confirmar o dinheiro', sl_os_plan: 'Agenda', sl_os_work: 'Fazer o serviço', sl_os_sign: 'Assinatura do cliente', sl_rec: 'Passado ao WhatsApp',
       ns_me: 'Agora é sua vez', ns_client: 'Agora é a vez do cliente', ns_end: 'Fim',
       ns_wait_t: 'Agora é a vez de {c}', ns_unseen_b: '{c} ainda não abriu o orçamento — você recebe um aviso quando abrir.', ns_viewed_b: '{c} abriu o orçamento — você recebe um aviso quando responder.', ns_remind: 'Lembrar de novo',
       ns_send_t: 'Envie o orçamento', ns_send_b: 'Vai um link pelo WhatsApp para {c}. O cliente abre e responde sem cadastro.', ns_send_btn: 'Enviar orçamento para {c}', ns_finish_btn: 'Terminar o orçamento',
@@ -821,8 +821,8 @@ var I18N_CRI = {
       opts: 'Mais opções ▾', opts_sub: 'Desconto, sinal, validade, materiais, observações, cupom, chave Pix — já vêm preenchidos', ed_send: 'Enviar para {c}', ed_send_v: 'Enviar versão {v} para {c}', ed_send_nocli: 'Escolher cliente e enviar' },
     en: { tab_home: 'Now', hm_hello: 'Hi, {b}', hm_title: 'What to do now', hm_mine: 'My turn · {n}', hm_wait: 'Waiting for the client · {n}', hm_new: 'New quote', hm_empty: 'Once you send a quote, the next step shows up here.',
       hm_summary: 'This month · to receive {v}', hm_draft_t: 'You have an unfinished quote', hm_draft_b: '{c} · {n} items', hm_draft_btn: 'Continue the quote', hm_draft_nocli: 'no client yet',
-      sl_send: 'Quote made and sent', sl_reply: 'Client reply', sl_deal: 'Date and contract', sl_qc: 'Quote and contract sent', sl_sign: 'Signatures', sl_dep: 'Get the deposit (Pix)', sl_work: 'Do the work', sl_rest: 'Get the rest',
-      sl_cob_send: 'Sent', sl_cob_pay: 'Client says "I paid"', sl_cob_ok: 'Confirm the money', sl_os_plan: 'Schedule', sl_os_work: 'Do the work', sl_os_sign: 'Client signature', sl_rec: 'Sent',
+      sl_send: 'Quote made and handed to WhatsApp', sl_reply: 'Client reply', sl_deal: 'Date and contract', sl_qc: 'Quote and contract sent', sl_sign: 'Signatures', sl_dep: 'Get the deposit (Pix)', sl_work: 'Do the work', sl_rest: 'Get the rest',
+      sl_cob_send: 'Handed to WhatsApp', sl_cob_pay: 'Client says "I paid"', sl_cob_ok: 'Confirm the money', sl_os_plan: 'Schedule', sl_os_work: 'Do the work', sl_os_sign: 'Client signature', sl_rec: 'Handed to WhatsApp',
       ns_me: 'Your turn now', ns_client: "Client's turn now", ns_end: 'Done',
       ns_wait_t: "Now it's {c}'s turn", ns_unseen_b: "{c} hasn't opened the quote yet — you get an alert when they do.", ns_viewed_b: '{c} opened the quote — you get an alert when they reply.', ns_remind: 'Remind again',
       ns_send_t: 'Send the quote', ns_send_b: '{c} gets a link on WhatsApp and replies without signing up.', ns_send_btn: 'Send the quote to {c}', ns_finish_btn: 'Finish the quote',
@@ -851,8 +851,8 @@ var I18N_CRI = {
       opts: 'More options ▾', opts_sub: 'Discount, deposit, validity, materials, notes, coupon, Pix key — already filled in', ed_send: 'Send to {c}', ed_send_v: 'Send version {v} to {c}', ed_send_nocli: 'Pick a client and send' },
     es: { tab_home: 'Ahora', hm_hello: 'Hola, {b}', hm_title: 'Qué hacer ahora', hm_mine: 'Mi turno · {n}', hm_wait: 'Esperando al cliente · {n}', hm_new: 'Nuevo presupuesto', hm_empty: 'Cuando envíes un presupuesto, el próximo paso aparece aquí.',
       hm_summary: 'Resumen del mes · por cobrar {v}', hm_draft_t: 'Tienes un presupuesto a medias', hm_draft_b: '{c} · {n} ítems', hm_draft_btn: 'Seguir el presupuesto', hm_draft_nocli: 'cliente aún sin elegir',
-      sl_send: 'Presupuesto hecho y enviado', sl_reply: 'Respuesta del cliente', sl_deal: 'Fecha y contrato', sl_qc: 'Presupuesto y contrato enviados', sl_sign: 'Firmas', sl_dep: 'Cobrar el anticipo (Pix)', sl_work: 'Hacer el trabajo', sl_rest: 'Cobrar el resto',
-      sl_cob_send: 'Enviado', sl_cob_pay: 'Cliente dice "Ya pagué"', sl_cob_ok: 'Confirmar el dinero', sl_os_plan: 'Agenda', sl_os_work: 'Hacer el trabajo', sl_os_sign: 'Firma del cliente', sl_rec: 'Enviado',
+      sl_send: 'Presupuesto hecho y pasado a WhatsApp', sl_reply: 'Respuesta del cliente', sl_deal: 'Fecha y contrato', sl_qc: 'Presupuesto y contrato enviados', sl_sign: 'Firmas', sl_dep: 'Cobrar el anticipo (Pix)', sl_work: 'Hacer el trabajo', sl_rest: 'Cobrar el resto',
+      sl_cob_send: 'Pasado a WhatsApp', sl_cob_pay: 'Cliente dice "Ya pagué"', sl_cob_ok: 'Confirmar el dinero', sl_os_plan: 'Agenda', sl_os_work: 'Hacer el trabajo', sl_os_sign: 'Firma del cliente', sl_rec: 'Pasado a WhatsApp',
       ns_me: 'Ahora es tu turno', ns_client: 'Ahora es turno del cliente', ns_end: 'Fin',
       ns_wait_t: 'Ahora es el turno de {c}', ns_unseen_b: '{c} aún no abrió el presupuesto — te llega un aviso cuando lo abra.', ns_viewed_b: '{c} abrió el presupuesto — te llega un aviso cuando responda.', ns_remind: 'Recordar de nuevo',
       ns_send_t: 'Envía el presupuesto', ns_send_b: '{c} recibe un enlace por WhatsApp y responde sin registrarse.', ns_send_btn: 'Enviar presupuesto a {c}', ns_finish_btn: 'Terminar el presupuesto',
@@ -881,8 +881,8 @@ var I18N_CRI = {
       opts: 'Más opciones ▾', opts_sub: 'Descuento, anticipo, validez, materiales, notas, cupón, clave Pix — ya vienen llenos', ed_send: 'Enviar a {c}', ed_send_v: 'Enviar versión {v} a {c}', ed_send_nocli: 'Elegir cliente y enviar' },
     zh: { tab_home: '现在', hm_hello: '你好，{b}', hm_title: '现在要做的事', hm_mine: '轮到我 · {n}', hm_wait: '等客户 · {n}', hm_new: '新建报价', hm_empty: '发出报价后，下一步会显示在这里。',
       hm_summary: '本月摘要 · 待收 {v}', hm_draft_t: '有一份没写完的报价', hm_draft_b: '{c} · {n} 个项目', hm_draft_btn: '继续写报价', hm_draft_nocli: '还没选客户',
-      sl_send: '报价已做好并发出', sl_reply: '客户回复', sl_deal: '日期与合同', sl_qc: '报价和合同已发出', sl_sign: '签名', sl_dep: '收定金 (Pix)', sl_work: '干活', sl_rest: '收尾款',
-      sl_cob_send: '已发出', sl_cob_pay: '客户说"已付款"', sl_cob_ok: '确认收款', sl_os_plan: '日程', sl_os_work: '干活', sl_os_sign: '客户确认签名', sl_rec: '已发出',
+      sl_send: '报价已做好并转到 WhatsApp', sl_reply: '客户回复', sl_deal: '日期与合同', sl_qc: '报价和合同已发出', sl_sign: '签名', sl_dep: '收定金 (Pix)', sl_work: '干活', sl_rest: '收尾款',
+      sl_cob_send: '已转到 WhatsApp', sl_cob_pay: '客户说"已付款"', sl_cob_ok: '确认收款', sl_os_plan: '日程', sl_os_work: '干活', sl_os_sign: '客户确认签名', sl_rec: '已转到 WhatsApp',
       ns_me: '现在轮到我', ns_client: '现在轮到客户', ns_end: '完成',
       ns_wait_t: '现在轮到{c}', ns_unseen_b: '{c}还没打开报价 — 打开时你会收到通知。', ns_viewed_b: '{c}已打开报价 — 回复时你会收到通知。', ns_remind: '再提醒一次',
       ns_send_t: '发出报价', ns_send_b: '通过 WhatsApp 给{c}发一个链接。客户无需注册就能打开并回复。', ns_send_btn: '把报价发给{c}', ns_finish_btn: '把报价写完',
@@ -960,7 +960,7 @@ var I18N_CRI = {
 /* M2.18 (1205) — registro do profissional: convite, "Meu negócio" público, página /p/, fundadores, convite de colegas. */
 (function () {
   var N = {
-    ko: { bz_inv_k_sent: '첫 견적을 보냈어요!', bz_inv_k_doc: '첫 문서를 보냈어요!', bz_inv_k_paid: '첫 입금을 확인했어요!', bz_inv_t: '{b}, 손님이 찾을 수 있게 할까요?', bz_inv_1: '근처에서 "{p}" 찾는 손님에게 {b} 페이지를 보여 드려요.', bz_inv_1_cri: '크리에이터를 찾는 브랜드에게 {b} 페이지를 보여 드려요.',
+    ko: { bz_inv_k_sent: '첫 견적을 만들었어요!', bz_inv_k_doc: '첫 문서를 만들었어요!', bz_inv_k_paid: '첫 입금을 확인했어요!', bz_inv_t: '{b}, 손님이 찾을 수 있게 할까요?', bz_inv_1: '근처에서 "{p}" 찾는 손님에게 {b} 페이지를 보여 드려요.', bz_inv_1_cri: '크리에이터를 찾는 브랜드에게 {b} 페이지를 보여 드려요.',
       bz_inv_2: '내 업체 페이지 주소가 생겨요. 인스타·WhatsApp 에 붙여 쓰세요.', bz_inv_3: '일을 끝낸 손님의 진짜 평점이 쌓여요.', bz_inv_note: '무료 · 가입 없음 · 언제든 내릴 수 있어요. 손님 정보는 공개되지 않아요.', bz_inv_go: '내 업체 등록하기 (1분)', bz_inv_later: '다음에 할게요',
       bz_reg_t: '내 업체 등록', bz_reg_sub: '이미 넣어 둔 정보로 채웠어요. 확인만 하세요.', bz_reg_logo: '로고·이름은 내 업체에서 가져옴', bz_reg_profs: '하는 일', bz_reg_area: '일하는 지역 (손님이 이 동네에서 찾을 때 보여요)', bz_reg_city: '도시 고르기',
       bz_reg_hood_add: '+ 동네 추가', bz_reg_hood_ph: '동네 이름', bz_reg_bio: '한 줄 소개 (선택)', bz_reg_bio_ph: '예: 전기 설치·수리 15년. 당일 방문 가능.',
@@ -971,7 +971,7 @@ var I18N_CRI = {
       bz_addr: '내 페이지 주소', bz_copy: '주소 복사하기', bz_copied: '주소를 복사했어요', bz_insta: '인스타 소개란에 넣는 법', bz_insta_1: '인스타그램 → 프로필 편집', bz_insta_2: '"링크" → "외부 링크 추가"', bz_insta_3: '복사한 주소를 붙여 넣고 저장',
       bz_edit: '페이지 고치기', bz_view: '내 페이지 보기', bz_off: '공개 끄기', bz_on: '다시 공개하기', bz_off_q: '내 페이지를 내릴까요? 주소로 들어오면 "지금은 공개하지 않아요"가 보여요.', bz_off_note: '지금은 공개하지 않아요(꺼짐)',
       bz_slug: '주소 바꾸기 (1번만)', bz_slug_ph: '새 주소 이름(영문·숫자)', bz_slug_go: '이 주소로 바꾸기', bz_slug_taken: '이미 쓰는 주소예요', bz_slug_once: '주소는 한 번만 바꿀 수 있어요', t_bz_reg: '등록했어요 — 내 페이지가 생겼어요', t_bz_saved: '저장했어요', bz_invites: '초대해서 등록한 업체: {n}곳' },
-    pt: { bz_inv_k_sent: 'Você mandou o primeiro orçamento!', bz_inv_k_doc: 'Primeiro documento enviado!', bz_inv_k_paid: 'Você confirmou o primeiro pagamento!', bz_inv_t: 'Quer que clientes encontrem {b}?', bz_inv_1: 'Quando alguém perto procurar {p}, mostramos {b}.', bz_inv_1_cri: 'Quando uma marca procurar criadores, mostramos {b}.',
+    pt: { bz_inv_k_sent: 'Você fez o primeiro orçamento!', bz_inv_k_doc: 'Você fez o primeiro documento!', bz_inv_k_paid: 'Você confirmou o primeiro pagamento!', bz_inv_t: 'Quer que clientes encontrem {b}?', bz_inv_1: 'Quando alguém perto procurar {p}, mostramos {b}.', bz_inv_1_cri: 'Quando uma marca procurar criadores, mostramos {b}.',
       bz_inv_2: 'Você ganha o endereço da sua página. Cole no Instagram e no WhatsApp.', bz_inv_3: 'As notas de verdade, de clientes com serviço terminado, vão se juntando.', bz_inv_note: 'Grátis · sem cadastro · dá para tirar quando quiser. Os dados dos clientes não aparecem.', bz_inv_go: 'Cadastrar meu negócio (1 min)', bz_inv_later: 'Depois',
       bz_reg_t: 'Cadastrar meu negócio', bz_reg_sub: 'Já preenchemos com o que você colocou. É só conferir.', bz_reg_logo: 'Logo e nome vêm de Meu negócio', bz_reg_profs: 'O que você faz', bz_reg_area: 'Onde você trabalha (aparece quando alguém procurar nesses bairros)', bz_reg_city: 'Escolher cidade',
       bz_reg_hood_add: '+ Bairro', bz_reg_hood_ph: 'Nome do bairro', bz_reg_bio: 'Uma frase sobre você (opcional)', bz_reg_bio_ph: 'Ex.: Instalação e conserto elétrico há 15 anos. Atendo no mesmo dia.',
@@ -982,7 +982,7 @@ var I18N_CRI = {
       bz_addr: 'Endereço da minha página', bz_copy: 'Copiar endereço', bz_copied: 'Endereço copiado', bz_insta: 'Como colocar na bio do Instagram', bz_insta_1: 'Instagram → Editar perfil', bz_insta_2: '"Links" → "Adicionar link externo"', bz_insta_3: 'Cole o endereço copiado e salve',
       bz_edit: 'Mudar a página', bz_view: 'Ver minha página', bz_off: 'Tirar do ar', bz_on: 'Publicar de novo', bz_off_q: 'Tirar sua página do ar? Quem entrar pelo endereço vê "No momento não está pública".', bz_off_note: 'No momento não está pública (desligada)',
       bz_slug: 'Mudar o endereço (1 vez)', bz_slug_ph: 'Novo nome do endereço (letras e números)', bz_slug_go: 'Usar este endereço', bz_slug_taken: 'Este endereço já existe', bz_slug_once: 'O endereço só pode mudar uma vez', t_bz_reg: 'Cadastrado — sua página está no ar', t_bz_saved: 'Salvo', bz_invites: 'Colegas que entraram pelo seu convite: {n}' },
-    en: { bz_inv_k_sent: 'You sent your first quote!', bz_inv_k_doc: 'First document sent!', bz_inv_k_paid: 'You confirmed your first payment!', bz_inv_t: 'Let clients find {b}?', bz_inv_1: 'When someone nearby looks for {p}, we show {b}.', bz_inv_1_cri: 'When a brand looks for creators, we show {b}.',
+    en: { bz_inv_k_sent: 'You made your first quote!', bz_inv_k_doc: 'You made your first document!', bz_inv_k_paid: 'You confirmed your first payment!', bz_inv_t: 'Let clients find {b}?', bz_inv_1: 'When someone nearby looks for {p}, we show {b}.', bz_inv_1_cri: 'When a brand looks for creators, we show {b}.',
       bz_inv_2: 'You get your own page address. Paste it on Instagram and WhatsApp.', bz_inv_3: 'Real ratings from clients with finished jobs build up.', bz_inv_note: 'Free · no sign-up · take it down any time. Client data is never shown.', bz_inv_go: 'Register my business (1 min)', bz_inv_later: 'Later',
       bz_reg_t: 'Register my business', bz_reg_sub: 'We filled it with what you already entered. Just check.', bz_reg_logo: 'Logo and name come from My business', bz_reg_profs: 'What you do', bz_reg_area: 'Where you work (shown when someone searches these neighborhoods)', bz_reg_city: 'Pick a city',
       bz_reg_hood_add: '+ Neighborhood', bz_reg_hood_ph: 'Neighborhood name', bz_reg_bio: 'One line about you (optional)', bz_reg_bio_ph: 'E.g.: Electrical installs and repairs for 15 years. Same-day visits.',
@@ -993,7 +993,7 @@ var I18N_CRI = {
       bz_addr: 'My page address', bz_copy: 'Copy address', bz_copied: 'Address copied', bz_insta: 'How to put it in your Instagram bio', bz_insta_1: 'Instagram → Edit profile', bz_insta_2: '"Links" → "Add external link"', bz_insta_3: 'Paste the copied address and save',
       bz_edit: 'Edit page', bz_view: 'See my page', bz_off: 'Take it down', bz_on: 'Publish again', bz_off_q: 'Take your page down? Visitors to the address will see "Not public right now".', bz_off_note: 'Not public right now (off)',
       bz_slug: 'Change address (once)', bz_slug_ph: 'New address name (letters and numbers)', bz_slug_go: 'Use this address', bz_slug_taken: 'That address is taken', bz_slug_once: 'The address can only change once', t_bz_reg: 'Registered — your page is live', t_bz_saved: 'Saved', bz_invites: 'Colleagues who joined from your invite: {n}' },
-    es: { bz_inv_k_sent: '¡Enviaste tu primer presupuesto!', bz_inv_k_doc: '¡Primer documento enviado!', bz_inv_k_paid: '¡Confirmaste tu primer pago!', bz_inv_t: '¿Quieres que los clientes encuentren a {b}?', bz_inv_1: 'Cuando alguien cerca busque {p}, mostramos a {b}.', bz_inv_1_cri: 'Cuando una marca busque creadores, mostramos a {b}.',
+    es: { bz_inv_k_sent: '¡Hiciste tu primer presupuesto!', bz_inv_k_doc: '¡Hiciste tu primer documento!', bz_inv_k_paid: '¡Confirmaste tu primer pago!', bz_inv_t: '¿Quieres que los clientes encuentren a {b}?', bz_inv_1: 'Cuando alguien cerca busque {p}, mostramos a {b}.', bz_inv_1_cri: 'Cuando una marca busque creadores, mostramos a {b}.',
       bz_inv_2: 'Tendrás la dirección de tu página. Pégala en Instagram y WhatsApp.', bz_inv_3: 'Se juntan calificaciones reales de clientes con trabajo terminado.', bz_inv_note: 'Gratis · sin registro · puedes quitarla cuando quieras. Los datos de los clientes no se muestran.', bz_inv_go: 'Registrar mi negocio (1 min)', bz_inv_later: 'Después',
       bz_reg_t: 'Registrar mi negocio', bz_reg_sub: 'Lo llenamos con lo que ya pusiste. Solo revisa.', bz_reg_logo: 'Logo y nombre vienen de Mi negocio', bz_reg_profs: 'Lo que haces', bz_reg_area: 'Dónde trabajas (aparece cuando alguien busca en esos barrios)', bz_reg_city: 'Elegir ciudad',
       bz_reg_hood_add: '+ Barrio', bz_reg_hood_ph: 'Nombre del barrio', bz_reg_bio: 'Una frase sobre ti (opcional)', bz_reg_bio_ph: 'Ej.: Instalación y arreglos eléctricos hace 15 años. Atiendo el mismo día.',
@@ -1004,7 +1004,7 @@ var I18N_CRI = {
       bz_addr: 'Dirección de mi página', bz_copy: 'Copiar dirección', bz_copied: 'Dirección copiada', bz_insta: 'Cómo ponerla en la bio de Instagram', bz_insta_1: 'Instagram → Editar perfil', bz_insta_2: '"Enlaces" → "Agregar enlace externo"', bz_insta_3: 'Pega la dirección copiada y guarda',
       bz_edit: 'Cambiar la página', bz_view: 'Ver mi página', bz_off: 'Quitar del aire', bz_on: 'Publicar de nuevo', bz_off_q: '¿Quitar tu página? Quien entre por la dirección verá "Por ahora no es pública".', bz_off_note: 'Por ahora no es pública (apagada)',
       bz_slug: 'Cambiar dirección (1 vez)', bz_slug_ph: 'Nuevo nombre de la dirección (letras y números)', bz_slug_go: 'Usar esta dirección', bz_slug_taken: 'Esa dirección ya existe', bz_slug_once: 'La dirección solo se puede cambiar una vez', t_bz_reg: 'Registrado — tu página está en línea', t_bz_saved: 'Guardado', bz_invites: 'Colegas que entraron por tu invitación: {n}' },
-    zh: { bz_inv_k_sent: '你发出了第一份报价！', bz_inv_k_doc: '第一份文件已发送！', bz_inv_k_paid: '你确认了第一笔收款！', bz_inv_t: '要让客户找到{b}吗？', bz_inv_1: '附近有人找{p}时，我们会展示{b}。', bz_inv_1_cri: '品牌方找创作者时，我们会展示{b}。',
+    zh: { bz_inv_k_sent: '你做好了第一份报价！', bz_inv_k_doc: '你做好了第一份文件！', bz_inv_k_paid: '你确认了第一笔收款！', bz_inv_t: '要让客户找到{b}吗？', bz_inv_1: '附近有人找{p}时，我们会展示{b}。', bz_inv_1_cri: '品牌方找创作者时，我们会展示{b}。',
       bz_inv_2: '你会有自己的页面地址，可以贴到 Instagram 和 WhatsApp。', bz_inv_3: '完成工作的客户留下的真实评分会慢慢累积。', bz_inv_note: '免费 · 无需注册 · 随时可以下线。客户信息不会公开。', bz_inv_go: '登记我的店（1 分钟）', bz_inv_later: '以后再说',
       bz_reg_t: '登记我的店', bz_reg_sub: '已用你填过的信息填好，确认一下就行。', bz_reg_logo: '标志和名称来自"我的店"', bz_reg_profs: '做什么', bz_reg_area: '工作区域（客户在这些街区搜索时会显示）', bz_reg_city: '选择城市',
       bz_reg_hood_add: '+ 添加街区', bz_reg_hood_ph: '街区名称', bz_reg_bio: '一句话介绍（可选）', bz_reg_bio_ph: '例如：电路安装维修 15 年，当天上门。',
@@ -1242,3 +1242,10 @@ var I18N_CRI = {
   };
   Object.keys(N).forEach(function (l) { if (I18N[l]) Object.assign(I18N[l], N[l]); });
 })();
+
+// [M2.35-2] 첫 문서는 언어 창 없이 보냄 — 상세에 작은 글
+Object.assign(I18N.pt, { lang_auto: 'Mensagem em {l}. Dá para mudar o idioma e enviar de novo.', lang_auto_go: 'Mudar idioma' });
+Object.assign(I18N.en, { lang_auto: 'Message in {l}. You can change the language and send again.', lang_auto_go: 'Change language' });
+Object.assign(I18N.es, { lang_auto: 'Mensaje en {l}. Puedes cambiar el idioma y enviar de nuevo.', lang_auto_go: 'Cambiar idioma' });
+Object.assign(I18N.ko, { lang_auto: '손님에게 가는 글은 {l}예요. 언어를 바꿔 다시 보낼 수 있어요.', lang_auto_go: '언어 바꾸기' });
+Object.assign(I18N.zh, { lang_auto: '给客户的内容是{l}。可以换语言后再发一次。', lang_auto_go: '换语言' });

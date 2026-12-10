@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.18';
+  var VERSION = '1.2.19';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -144,7 +144,7 @@
   function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; return DB.put('docs', d); }
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
   function biz() { return S.set.biz || {}; }
-  function bizReady() { var b = biz(); return !!(b.name && b.city && b.pix && b.pix.value); }
+  function bizReady() { var b = biz(); return !!(b.name && b.pix && b.pix.value); } // [M2.35-2] 도시는 보내기에 필요 없음(공개 페이지 등록 때 물음)
   function profOf(id) { return (S.cat && S.cat.professions.concat(S.set.customProfs || []).find(function (p) { return p.id === id; })) || null; }
   function nm(o) { return (o && o.names && (o.names[lang] || o.names.pt)) || ''; }
   // [M2.2-7] Número do documento: o maior entre o contador e (maior número já usado + 1). Antes vinha só do contador,
@@ -393,6 +393,7 @@
       '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' + helpBtn('doc') + '<button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
       (d.sentAt ? '<a class="strip" href="#/r/' + d.id + '"><i style="background:' + STATUS_COLOR[st] + '"></i>' + esc(t('s_' + st)) + (dirty ? ' · ' + esc(t('changed_not_sent')) : '') + '<span>' + esc(t('see_history')) + ' ›</span></a>' : '') +
       (function () { if (!d.sentAt || d.canceled) return ''; var x = ns(d); return x.now ? '<div class="doc-now">' + nowCard(d, x, {}) + '</div>' : ''; })() + // [M2.34] 보낸 뒤 머무는 이 화면에 할 일이 작은 줄뿐이라 '다시 보내기'가 가장 큰 버튼이었음
+      (d.langAuto ? '<p class="mut sm lang-auto pv">' + esc(t('lang_auto', { l: DT(L).name })) + '</p>' : '') + // [M2.35-2] 첫 문서는 언어 창 없이 보냄 — 여기서 바꿈
       '<div class="dlang"><span>' + esc(t('doc_lang')) + '</span>' + DLANGS.map(function (x) { return '<button type="button" class="' + (x === L ? 'on' : '') + '" data-dlang="' + x + '">' + x.toUpperCase() + '</button>'; }).join('') + '</div>' +
       '<main class="scroll pad-b"><article class="paper" lang="' + esc(K.loc) + '">' +
       '<div class="p-ttl"><h2>' + esc(K.kind[d.kind] || K.kind.orc) + '</h2><span>' + esc([K.no + ' ' + d.num, dfmt(d.createdAt), d.kind === 'orc' && d.validDays ? F(K.validUntil, { d: dfmt(d.createdAt + d.validDays * 86400000) }) : ''].filter(Boolean).join(' · ')) + '</span></div>' + // [M2.29-4] 문서 이름 맨 위 가운데 크게
@@ -837,14 +838,14 @@
   var B = null;
   function bizSheet(after, keep) {
     if (!keep || !B) B = copy(biz());
-    var b = B;
+    var b = B, askCity = !after || !!b.city; // [M2.35-2] 보내는 길에서는 도시·동네를 묻지 않음
     sheet(sheetHead(t('your_data')) + '<p class="mut sm">' + esc(t('your_data_sub')) + '</p>' +
       '<div class="logo-row"><span class="p-logo lg" id="lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</span><div><button type="button" class="pill gray" id="lgb">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button>' + (b.logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
       '<label>' + esc(t('biz_name2')) + '<input id="bn" maxlength="60" value="' + esc(b.name || '') + '" placeholder="' + esc(t('biz_name_ph')) + '" data-nofocus="1"></label>' + callField('bcall', b.call) +
       '<label>' + esc(t('biz_wa')) + '<input id="bw" value="' + esc(Inp.phoneText(b.wa || '')) + '" placeholder="(11) 91234-5678"></label><div class="hint" id="wh"></div>' +
       '<div class="pick-row" id="bk"><span>' + esc(t('pix_key')) + '</span><b class="' + (b.pix ? '' : 'teal') + '">' + esc(b.pix ? t('kt_' + b.pix.type) + ' · ' + Pix.display(b.pix) : t('add_pix')) + ' ›</b></div>' +
-      '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
-      hoodBlock('bzHood') + // [M2.24-1] 처음 정보 창에도 동네 칸(전에는 #/pagina·등록 3단계에만 있었음)
+      (askCity ? '<div class="pick-row" id="bc"><span>' + esc(t('city')) + '</span><b class="' + (b.city ? '' : 'teal') + '">' + esc(b.city ? b.city + (b.uf ? ' — ' + b.uf : '') : t('pick_city')) + ' ›</b></div>' +
+      hoodBlock('bzHood') : '') + // [M2.24-1] 처음 정보 창에도 동네 칸(전에는 #/pagina·등록 3단계에만 있었음)
       '<label>' + esc(t('docid')) + '<input id="bd" maxlength="18" value="' + esc(b.docid || '') + '"></label>' +
       sheetFoot(t('save')), function (el) {
       Inp.phoneMask($('#bw', el), function (v) { phoneHint($('#wh', el), v); });
@@ -862,7 +863,6 @@
           keep2();
           // [실기기 1210] 빠진 칸을 한 번에 모두 빨간 글로(전에는 하나 고치면 다음 것이 나와 '저장'을 세 번 눌렀음), 맨 위 빠진 칸으로 스크롤
           var miss = [];
-          if (!b.city) miss.push([el.querySelector('#bc'), t('need_city')]);
           if (!b.pix) miss.push([el.querySelector('#bk'), t('need_pix')]);
           if (!b.name) miss.push([$('#bn', el), t('need_name')]); // [M2.34] 전에는 칸에 커서만 가고 글이 없어 '저장'이 안 되는 줄 몰랐음
           if (miss.length) { miss.forEach(function (m) { fieldErr(m[0], m[1]); }); return; }
@@ -875,8 +875,8 @@
   /** [M2.34-1] 보내기·PDF 전에 모자란 내 정보만 묻는다: 상호·도시가 있으면 Pix 키 창 하나(이유 한 줄 + "저장하고 보내기"), 아니면 처음 정보 창. 끝나면 하던 일 계속. */
   function needBiz(after) {
     var b = biz();
-    gaEv('need_biz', S.set.prof, { what: b.name && b.city ? 'pix' : 'biz' });
-    if (b.name && b.city) return pixSheet(b.pix, b.wa, function (k) {
+    gaEv('need_biz', S.set.prof, { what: b.name ? 'pix' : 'biz' });
+    if (b.name) return pixSheet(b.pix, b.wa, function (k) {
       setv('biz', Object.assign({}, biz(), { pix: k })).then(function () { closeSheet(); afterBiz(); toast('ok', t('pix_saved')); after(); });
     }, { why: t('need_pix_why'), ok: t('save_send') });
     bizSheet(after);
@@ -946,6 +946,7 @@
   function send(d, ready) {
     if (!bizReady()) return needBiz(function () { send(getDoc(d.id) || d); }); // [M2.34-1] 긴 '내 업체' 화면으로 보내지 않음
     if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
+    if (!ready && firstSend(d)) return setDocLang(d, docLang(d)).then(function () { d.langAuto = true; return saveDoc(d); }).then(function () { send(d, true); }); // [M2.35-2] 첫 문서는 언어 창 없이(기본 포어) — 보낸 뒤 미리 보기에서 바꿈
     if (!ready) return docLangSheet(d, function (dd) { send(dd, true); }); // [M2.3-1] idioma + [M2.6] PDF opcional
     var withPdf = !!S.set.sendPdf;
     var w = withPdf ? null : window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
@@ -1150,7 +1151,7 @@
   /** cartão grande depois do 1º envio: "Quer ser avisado quando o cliente responder?" (o pedido do navegador só depois do toque) */
   function pushCard() {
     if (S.set.pushCard !== 'show' || S.set.pushOn || !('PushManager' in window)) return '';
-    return '<section class="card push-card"><b>' + esc(t('push_card_t')) + '</b><p class="mut sm">' + esc(t('push_sub')) + '</p><div class="row"><button type="button" class="pill gray" data-act="pushLater">' + esc(t('not_now')) + '</button><button type="button" class="btn grow" data-act="pushOn">' + esc(t('push_activate')) + '</button></div></section>';
+    return '<section class="card push-card soft"><b>' + esc(t('push_card_t')) + '</b><p class="mut sm">' + esc(t('push_sub')) + '</p><div class="row"><button type="button" class="pill gray" data-act="pushLater">' + esc(t('not_now')) + '</button><button type="button" class="btn ghost grow" data-act="pushOn">' + esc(t('push_activate')) + '</button></div></section>';
   }
 
   // ---------- notificações ----------
@@ -1641,7 +1642,10 @@
       });
     });
   }
+  /** [M2.35-2] 이 휴대폰에서 처음 보내는 문서(계약서를 같이 보낼 수 없는 것) — 언어 창을 건너뜀 */
+  function firstSend(d) { return !d.sentAt && !ctCanFirst(d) && !S.docs.some(function (x) { return x.sentAt; }); }
   function setDocLang(d, L) {
+    delete d.langAuto;
     if (d.lang !== L && d.server) d.dirty = true;
     d.lang = L; d.langOk = true;
     var cl = S.set.clientLang || {}; cl[clientKey(d.client)] = L; setv('clientLang', cl);
@@ -2635,10 +2639,11 @@
       '<header class="top"><div class="brand hm-brand"><span class="logo">O</span><div><span>' + esc(t('hm_hello', { b: b.name || 'OrçaPix' })) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
       '<div class="top-r"><a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
       '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</a></div></header>' +
-      '<main class="scroll hm">' + DK_SLOT + pushCard() +
+      '<main class="scroll hm">' + DK_SLOT +
       (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
       (dr ? '<article class="hm-card me draft-bar" data-dr="' + dr.id + '"><div class="row-b hm-h"><b>' + esc(t('hm_draft_t')) + '</b><span class="mut sm">nº ' + esc(dr.num) + '</span></div><p>' + esc(t('hm_draft_b', { c: dr.client.nick || t('hm_draft_nocli'), n: dr.lines.length })) + '</p><a class="btn big-b" href="#/editar/' + dr.id + '">' + esc(t('hm_draft_btn')) + '</a></article>' : '') +
       mine.map(function (m) { return '<article class="hm-card me' + (m.d.unread ? ' news' : '') + '" data-hd="' + m.d.id + '">' + head(m.d) + nowCard(m.d, m.x, { news: true }) + tellCard(m.d) + '</article>'; }).join('') +
+      pushCard() + // [M2.35-3] 알림 켜기는 내 차례 카드 아래(전에는 맨 위라 내 차례보다 먼저 눈에 띔)
       callTip() + // [M2.25-3] 내 차례 카드 아래(급한 것을 밀지 않게)
       (wait.length ? '<span class="hm-sec">' + esc(t('hm_wait', { n: wait.length })) + '</span>' + wait.map(function (m) {
         var n = m.x.now;
@@ -2679,6 +2684,7 @@
         (x.now.who === 'done' ? '<li class="vs now fin"><span class="vs-n">' + ICON_OK + '</span>' + nowCard(d, x, {}) + '</li>' : '') + // [M2.29-2] 다 끝나면 "지금" 칸이 없어 아무 카드도 안 보였음
         '</ol>' : nowCard(d, x, { tips: true })) +
       '<div class="dt-foot"><a class="pill gray" href="#/doc/' + d.id + '">' + esc(t('dt_view', { k: t('k_' + d.kind) })) + '</a></div>' +
+      (d.langAuto ? '<p class="mut sm lang-auto">' + esc(t('lang_auto', { l: DT(docLang(d)).name })) + ' <a class="link" href="#/doc/' + d.id + '">' + esc(t('lang_auto_go')) + '</a></p>' : '') + // [M2.35-2]
       '<details class="dt-more"' + (S.set.dtMoreOpen ? ' open' : '') + '><summary class="pill gray">' + esc(t('dt_more')) + '</summary>' +
       '<section class="card det-top"><div class="row-b"><span class="badge" style="--c:' + STATUS_COLOR[st] + '">' + esc(t('s_' + st)) + '</span><span class="mut sm">' + ddmm(d.createdAt) + '/' + new Date(d.createdAt).getFullYear() + '</span></div>' +
       (d.kind === 'orc' && d.validDays ? '<span class="mut sm">' + esc(t('validity')) + ': ' + esc(t('n_days', { n: d.validDays })) + '</span>' : '') + '</section>' +
