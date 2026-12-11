@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.19';
+  var VERSION = '1.2.20';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -1844,8 +1844,8 @@
       version: VERSION, privacyUrl: 'privacidade/', toast: function (m) { toast(m); }
     });
     // [M2.14-1] o kit escreve o ícone como texto; aqui só trocamos o lugar do ícone das 3 linhas do OrçaPix por SVG (kit original igual)
-    // [kit 1.4] 줄 목록에서는 [data-l=setN]. kit 가 설치 상태가 바뀔 때 더 보기를 다시 그리므로 그때마다 다시 바꿈
-    var maisIc = function () { ['_biz', '_cp'].forEach(function (k, i) { var ic = document.querySelector('#dkMais [data-l="set' + i + '"] .dk-m-ic, #dkMais .dk-m-row[data-set="' + i + '"] .dk-m-ic'); if (ic && !ic.querySelector('svg')) ic.innerHTML = svgIc(PROF_PATH[k], 24); }); };
+    // [kit 1.4] 줄 목록에서는 [data-dk-l=setN] (1.4.5). kit 가 설치 상태가 바뀔 때 더 보기를 다시 그리므로 그때마다 다시 바꿈
+    var maisIc = function () { ['_biz', '_cp'].forEach(function (k, i) { var ic = document.querySelector('#dkMais [data-dk-l="set' + i + '"] .dk-m-ic'); if (ic && !ic.querySelector('svg')) ic.innerHTML = svgIc(PROF_PATH[k], 24); }); };
     maisIc(); var mo = $('#dkMais'); if (mo && window.MutationObserver) new MutationObserver(maisIc).observe(mo, { childList: true, subtree: true });
   }
 
