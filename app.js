@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.22';
+  var VERSION = '1.2.23';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -1490,7 +1490,7 @@
     if (last) { gaEv('client_wa', S.set.prof, { step: 'doc' }); return send(last); }
     sheet(sheetHead(t('cw_t', { c: c.nick })) + '<p class="mut sm">' + esc(t('cw_sub', { c: c.nick })) + '</p>' +
       '<button type="button" class="big-choice" id="cwOrc"><b>' + esc(t('cw_orc')) + '</b><small>' + esc(t('cw_orc_s')) + '</small></button>' +
-      '<button type="button" class="big-choice" id="cwCob"><b>' + ICON.wa + esc(t('cw_cob')) + '</b><small>' + esc(t('cw_cob_s')) + '</small></button>' +
+      '<button type="button" class="big-choice" id="cwCob"><b>' + esc(t('cw_cob')) + '</b><small>' + esc(t('cw_cob_s')) + '</small></button>' +
       '<button type="button" class="link" id="cwHi">' + esc(t('cw_hi')) + '</button>', function (el) {
       el.addEventListener('click', function (e) {
         var cli = { nick: c.nick, phone: c.phone || '' };
