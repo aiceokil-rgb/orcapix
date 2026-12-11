@@ -42,6 +42,8 @@
   function ini(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
   function D() { return window.DocT ? DocT(L, st && st.doc && st.doc.profId) : (DOC_T[L] || DOC_T.pt); } // [M2.12] criador → Marca/Entrega
   function P(k, v) { var s = D().page[k]; if (s == null) s = DOC_T.pt.page[k]; return PdfDoc.fill(s, v); }
+  /** [M2.36-2] 손님이 앞 판을 본 적이 없으면 차수 안 보임(처음 받는 사람에게 "2차" 는 헷갈림). 옛 서버(seenPrev 없음)는 그대로 */
+  function verV() { return st && st.v > 1 && st.seenPrev !== false ? st.v : 0; }
   function dshort(ms) { return new Date(ms).toLocaleDateString(D().loc, { day: '2-digit', month: '2-digit' }); }
   var IC = { ok: ['#12B886', 'M6.5 12.5l3.6 3.6 7.4-7.6'], err: ['#E03131', 'M12 6.5v7M12 17.2v.3'], warn: ['#F08C00', 'M12 6.5v7M12 17.2v.3'], info: ['#1C7ED6', 'M12 11v6M12 7.3v.3'], news: ['#fff', 'M8 10a4 4 0 0 1 8 0c0 4 2 5 2 5H6s2-1 2-5M10.5 18a1.6 1.6 0 0 0 3 0'] }; // [M2.24-6] news = 주황 큰 알림창
   /** [M2.8-4] toast('ok'|'err'|'warn'|'info', texto, { retry }) — 3 s (erro 6 s), não empilha */
@@ -93,7 +95,7 @@
   function pageTitle(s) {
     var d = st.doc, paid = st.paid && st.paid.all;
     var k = d.kind === 'rec' || (d.kind === 'cob' && paid) ? 'ttlRec' : d.kind === 'cob' ? 'ttlCob' : d.kind === 'os' ? 'ttlOs' : !st.canceled && s === 3 ? 'ttlCt' : 'ttlOrc';
-    return '<div class="o-ttl"><h1>' + esc(P(k)) + '</h1><span>' + esc(D().no) + ' ' + esc(d.num) + (st.v > 1 ? ' · ' + esc(P('version', { v: st.v })) : '') + '</span></div>';
+    return '<div class="o-ttl"><h1>' + esc(P(k)) + '</h1><span>' + esc(D().no) + ' ' + esc(d.num) + (verV() ? ' · ' + esc(P('version', { v: st.v })) : '') + '</span></div>';
   }
   function render() {
     if (!st) return;
@@ -118,10 +120,10 @@
     }
     var orcFirst = !st.canceled; // [M2.15] orçamento / [M2.27-3] cobrança também: QR em cima (antes ficava embaixo dos itens, fora da tela) orçamento: "o que fazer agora" em cima, o orçamento embaixo
     if (orcFirst) h += act;
-    var prev = st.prev ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
+    var prev = st.prev && verV() ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
     var now = d.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {});
     h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b>' + (b.call && b.call !== b.name ? '<span class="q-call">' + esc(P('pfCall', { c: b.call })) + '</span>' : '') + '<span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : d.kind === 'orc' && (d.depositPct || 0) > 10 && K.page.fairAlt ? '<span class="fair-b alt">' + esc(PdfDoc.fill(K.page.fairAlt, { p: d.depositPct })) + '</span>' : '') + '</div>' +
-      '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + '<span class="q-meta"><span class="nw">' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + '</span>' + (st.v > 1 ? ' · <span class="nw">' + esc(P('version', { v: st.v })) + '</span>' : '') + '</span></span><span class="huge">' + brl(t.total) + '</span>' +
+      '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + '<span class="q-meta"><span class="nw">' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + '</span>' + (verV() ? ' · <span class="nw">' + esc(P('version', { v: st.v })) + '</span>' : '') + '</span></span><span class="huge">' + brl(t.total) + '</span>' +
       (d.kind === 'cob' || d.kind === 'rec' ? '' : '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span>') + '</div>' +
       (orcFirst && d.kind === 'orc' && s === 1 && !prev ? '<details class="cp-items"><summary>' + esc(P('cpItems', { n: d.lines.length })) + '</summary>' : '') +
       '<div class="q-lines">' + d.lines.map(function (l) {
@@ -182,7 +184,7 @@
     if (st.doc.kind === 'rec' || n.paid !== 'null') return 'cnPaid';
     if (n.own) return 'cnSign';
     if (n.cv > 1) return 'cnCt';
-    if (n.v > 1) return OPush.verKey(n);
+    if (n.v > 1 && verV()) return OPush.verKey(n);
     if (n.nc) return 'cnNoCt';
     return null;
   }
@@ -228,7 +230,7 @@
   /** [M2.13-A3] contrato que ainda não vale: só para ler antes (sem datas combinadas, sem assinatura) */
   function draftBlock(t) {
     var h = '<section class="card draft"><button type="button" class="btn ghost full" data-a="draft">' + esc(showDraft ? P('hideDraft') : P('viewDraft')) + '</button>';
-    if (showDraft) h += '<span class="draft-b">' + esc(P('draftBadge')) + '</span><p class="mut sm">' + esc(P('draftSub')) + '</p>' + ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: '', version: st.v, lang: L }));
+    if (showDraft) h += '<span class="draft-b">' + esc(P('draftBadge')) + '</span><p class="mut sm">' + esc(P('draftSub')) + '</p>' + ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: '', version: verV() || 1, lang: L }));
     return h + '</section>';
   }
 
@@ -292,7 +294,7 @@
   /** [M2.9-5] contrato inteiro na página quando os dois assinaram (PDF fica num botão pequeno em cima) */
   function contractFull(t) {
     var sg = st.signs || {}, K = D().contract;
-    var parts = Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client && sg.client.name, clientCpf: sg.client && sg.client.cpf, clientAddr: sg.client && sg.client.addr, version: st.v, lang: L });
+    var parts = Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client && sg.client.name, clientCpf: sg.client && sg.client.cpf, clientAddr: sg.client && sg.client.addr, version: verV() || 1, lang: L });
     var sig = function (x, who) { return x ? '<div class="sig-box">' + (x.sig ? '<img src="' + esc(x.sig) + '" alt="">' : '') + '<b>' + esc(who) + ' · ' + esc(x.name || '') + '</b><span>' + esc(PdfDoc.fill((D().contract || {}).signedAt || '{d}', { d: new Date(x.at).toLocaleString(D().loc, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })) + '</span></div>' : ''; }; // [M2.20] 이름은 위 줄에 있으니 날짜만
     return '<section class="card contract-full"><div class="row-b"><h2>' + esc(P('contractFull')) + '</h2><button type="button" class="pill gray" data-a="contract">' + DL + 'PDF</button></div>' + ctHtml(parts) +
       '<div class="sig-row">' + sig(sg.client, K.client_l) + sig(sg.owner && Object.assign({}, sg.owner, { name: sg.owner.name || st.doc.biz.name }), K.contractor_l) + '</div></section>';
@@ -337,7 +339,7 @@
     var s = st.schedule, K = D();
     return (ok ? '<div class="row-b"><h2>' + esc(P('agreed')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div>' : '') +
       '<div class="kv"><span>' + esc(P('start')) + '</span><b>' + esc(Contract.fmtDate(s.start, L)) + '</b></div>' + (st.doc.profId === 'criador' ? '' : '<div class="kv"><span>' + esc(P('duration')) + '</span><b>' + s.days + ' ' + esc(s.days === 1 ? K.date.day : K.date.days) + '</b></div>') + // [M2.13] criador não escolhe duração
-      '<div class="kv"><span>' + esc(P('value')) + (st.v > 1 ? ' (' + esc(P('version', { v: st.v })) + ')' : '') + '</span><b>' + brl(t.total) + '</b></div>' +
+      '<div class="kv"><span>' + esc(P('value')) + (verV() ? ' (' + esc(P('version', { v: st.v })) + ')' : '') + '</span><b>' + brl(t.total) + '</b></div>' +
       (t.deposit ? '<div class="kv"><span>' + esc(P('depositAfterSign')) + '</span><b>' + brl(t.deposit) + '</b></div>' : '') +
       '<div class="kv"><span>' + esc(P('restEnd')) + '</span><b>' + brl(t.balance) + ' · ' + esc((K.contract.pay || {})[s.pay] || 'Pix') + '</b></div>';
   }
@@ -357,7 +359,7 @@
     var ea = early(), rd = f.read != null ? f.read : ea; // [M2.13-A2] contrato junto: o texto já vem aberto, embaixo do orçamento
     var h = (ea ? '<section class="card cp-now"><span class="cp-k">' + esc(sg.client ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span><h2>' + esc(sg.client ? P('signedLock', { b: who(b) }) : P('ctReadSign')) + '</h2>' + (sg.client ? '' : '<p class="mut sm">' + esc(P('ctReadSignSub')) + '</p>') + kvs(t) + '</section>' : '<section class="card">' + kvs(t, true) + '</section>') +
       '<section class="card' + (ea ? '' : ' cp-now') + '">' + (ea ? '' : '<span class="cp-k">' + esc(sg.client ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span>') + '<div class="row-b"><h2>' + esc(P('contract')) + '</h2><button type="button" class="link" data-a="read">' + esc(rd ? P('close') : P('readContract')) + '</button></div>';
-    if (rd) h += ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: st.v, lang: L }));
+    if (rd) h += ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: verV() || 1, lang: L }));
     if (form && form.ask) return h + '</section>' + askBlock();
     var askBtn = '<button type="button" class="link" data-a="askOpen">' + esc(P('askContract')) + '</button>';
     if (sg.client) return h + '<p class="sent-line">✓ ' + esc(P('signedLock', { b: who(b) })) + '</p><p class="mut sm">' + esc(P('signedLockSub', { b: who(b) })) + ' ' + esc(P('signedWaitSub', { b: who(b) })) + '</p></section>'; // [M2.27-1] 서명 = 잠금: "바꿔 달라고 하기" 없음
@@ -592,7 +594,7 @@
         .then(function () { toast('ok', P(want && +want.dataset.cents ? 'sentWant' : 'willAnswer', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
-    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && st.prev.lines, link: st.canceled ? null : location.href.split('#')[0], bizPage: st.bizPage ? Api.SITE + '/p/' + st.bizPage + '/' : null }), PdfDoc.fileName(st.doc)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
+    if (a === 'pdf') return loadJsPdf().then(function () { download(PdfDoc.quote(asDoc(), { feitoCom: false, prevLines: st.prev && verV() ? st.prev.lines : null, link: st.canceled ? null : location.href.split('#')[0], bizPage: st.bizPage ? Api.SITE + '/p/' + st.bizPage + '/' : null }), PdfDoc.fileName(st.doc)); toast('ok', P('pdfDone')); }, function (x) { err(x); });
     if (a === 'contract') return loadJsPdf().then(function () { download(PdfDoc.contract(asDoc(), st), PdfDoc.fileName(st.doc, 'contrato')); toast('ok', P('pdfDone')); }, function (x) { err(x); });
     if (a === 'dateOk') return Api.schedAnswer(T, { ok: true }).then(load).then(function () { toast('ok', P('dateOk')); }, function (x) { err(x); });
     if (a === 'showAlt') { form = { alt: true }; return render(); }

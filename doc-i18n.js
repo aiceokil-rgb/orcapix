@@ -869,3 +869,13 @@ zh: {
   };
   Object.keys(C).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, C[l]); });
 })();
+/* [M2.36-1] 고객 탭에서 문서 없이 인사만 할 때 — 손님 언어 */
+(function () {
+  var H = { pt: 'Olá, {n}! Aqui é {b}.', en: 'Hi {n}! This is {b}.', es: '¡Hola, {n}! Soy {b}.', ko: '{n} 님, 안녕하세요! {b}입니다.', zh: '{n}，你好！我是{b}。' };
+  Object.keys(H).forEach(function (l) { if (DOC_T[l]) DOC_T[l].msg.hello = H[l]; });
+})();
+/* [M2.36-1] 손님 답 화면 WhatsApp 아이콘 — 문서 이름 + 링크 */
+(function () {
+  var A = { pt: 'Olá, {n}! Sobre {k} nº {num}:', en: 'Hi {n}! About {k} no. {num}:', es: '¡Hola, {n}! Sobre {k} n.º {num}:', ko: '{n} 님, {k} 번호 {num} 관련해서요:', zh: '{n}，你好！关于{k}（编号 {num}）：' };
+  Object.keys(A).forEach(function (l) { if (DOC_T[l]) DOC_T[l].msg.about = A[l]; });
+})();

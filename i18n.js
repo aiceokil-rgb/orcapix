@@ -1249,3 +1249,10 @@ Object.assign(I18N.en, { lang_auto: 'Message in {l}. You can change the language
 Object.assign(I18N.es, { lang_auto: 'Mensaje en {l}. Puedes cambiar el idioma y enviar de nuevo.', lang_auto_go: 'Cambiar idioma' });
 Object.assign(I18N.ko, { lang_auto: '손님에게 가는 글은 {l}예요. 언어를 바꿔 다시 보낼 수 있어요.', lang_auto_go: '언어 바꾸기' });
 Object.assign(I18N.zh, { lang_auto: '给客户的内容是{l}。可以换语言后再发一次。', lang_auto_go: '换语言' });
+
+// [M2.36-1] 고객 탭 WhatsApp 아이콘: 최근 문서가 있으면 그 링크로, 없으면 고르기
+Object.assign(I18N.pt, { cw_t: 'O que mandar para {c}?', cw_sub: '{c} ainda não recebeu nenhum documento.', cw_orc: 'Fazer orçamento', cw_orc_s: 'O cliente vê o preço e aceita', cw_cob: 'Receber por Pix', cw_cob_s: 'Serviço feito: mande o link com QR Pix', cw_hi: 'Só mandar um oi no WhatsApp', cw_wa: 'WhatsApp de {c}' });
+Object.assign(I18N.en, { cw_t: 'What to send to {c}?', cw_sub: '{c} has not received any document yet.', cw_orc: 'Make a quote', cw_orc_s: 'The client sees the price and accepts', cw_cob: 'Get paid by Pix', cw_cob_s: 'Job done: send the link with the Pix QR', cw_hi: 'Just say hi on WhatsApp', cw_wa: 'WhatsApp {c}' });
+Object.assign(I18N.es, { cw_t: '¿Qué enviar a {c}?', cw_sub: '{c} aún no recibió ningún documento.', cw_orc: 'Hacer presupuesto', cw_orc_s: 'El cliente ve el precio y acepta', cw_cob: 'Cobrar por Pix', cw_cob_s: 'Trabajo hecho: envía el enlace con QR Pix', cw_hi: 'Solo saludar por WhatsApp', cw_wa: 'WhatsApp de {c}' });
+Object.assign(I18N.ko, { cw_t: '{c} 님에게 무엇을 보낼까요?', cw_sub: '{c} 님에게 보낸 문서가 아직 없어요.', cw_orc: '견적 만들기', cw_orc_s: '손님이 가격을 보고 승낙해요', cw_cob: 'Pix 로 돈 받기', cw_cob_s: '일을 마쳤으면 Pix QR 링크를 보내요', cw_hi: 'WhatsApp 으로 인사만 하기', cw_wa: '{c} 님 WhatsApp' });
+Object.assign(I18N.zh, { cw_t: '要给{c}发什么？', cw_sub: '{c}还没收到过文档。', cw_orc: '做报价', cw_orc_s: '客户看价格并接受', cw_cob: '用 Pix 收款', cw_cob_s: '活干完了：发带 Pix 二维码的链接', cw_hi: '只在 WhatsApp 打个招呼', cw_wa: '{c} 的 WhatsApp' });

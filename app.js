@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.21';
+  var VERSION = '1.2.22';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -495,7 +495,7 @@
       var hs = h.indexOf('<section class="card hist">'), he = h.indexOf('</section>', hs) + 10;
       if (hs >= 0) { var hx = h.slice(hs, he); h = h.slice(0, hs) + h.slice(he) + hx; }
     }
-    h += '</main><footer class="foot">' + (d.client.phone ? '<a class="ib big" href="' + waLink(d.client.phone, '') + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICON.wa + '</a>' : '') +
+    h += '</main><footer class="foot">' + (d.server ? '<button type="button" class="ib big" data-act="waAbout" aria-label="WhatsApp">' + ICON.wa + '</button>' : '') + /* [M2.36-1] 빈 글로 대화만 열던 아이콘 → "○○ 님, 견적서 번호 …:" + 링크 */
       (d.server && d.dirty ? '<button type="button" class="btn grow" data-act="send">' + esc(t('send_version_v', { v: (d.server.v || 1) + 1, t: brl(tt.total) })) + '</button>'
         : '<button type="button" class="' + (S.needAns ? 'pill gray grow' : 'btn grow ghost') + '" data-act="refresh">' + esc(t('refresh')) + '</button>') + '</footer>'; S.needAns = false;
     app.innerHTML = h;
@@ -593,7 +593,7 @@
       (list.length ? list.map(function (c) {
         return '<div class="doc cl-row" data-ck="' + esc(clientKey(c)) + '"><span class="av">' + esc(initials(c.nick)) + '</span><div class="grow"><b>' + esc(c.nick) + '</b><span>' + esc([Inp.phoneText(c.phone || ''), c.city].filter(Boolean).join(' · ') || t('no_phone')) + (c.n ? ' · ' + esc(t('client_line', { n: c.n, v: brl(c.paid) })) : '') + '</span>' +
           '</div>' + // [M2.28-7] 손님 수정·삭제(전에는 없었음)
-          (c.phone ? '<a class="wa-b" href="' + waLink(c.phone, '') + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + ICON.wa + '</a>' : '') + '<a class="pill gray" href="#/novo?c=' + encodeURIComponent(c.nick) + '&p=' + encodeURIComponent(c.phone || '') + '">' + esc(t('new_short')) + '</a>' + '<div class="cl-acts"><button type="button" class="pill gray" data-cled>' + ICON_ED + esc(t('ed_btn')) + '</button><button type="button" class="pill gray del-t" data-cldel>' + esc(t('del_btn')) + '</button></div></div>';
+          '<button type="button" class="wa-b" data-clwa aria-label="' + esc(t('cw_wa', { c: c.nick })) + '">' + ICON.wa + '</button>' + /* [M2.36-1] 전에는 빈 글로 대화만 열어 보낼 게 없었음 → 최근 문서 링크 / 고르기 */ '<a class="pill gray" href="#/novo?c=' + encodeURIComponent(c.nick) + '&p=' + encodeURIComponent(c.phone || '') + '">' + esc(t('new_short')) + '</a>' + '<div class="cl-acts"><button type="button" class="pill gray" data-cled>' + ICON_ED + esc(t('ed_btn')) + '</button><button type="button" class="pill gray del-t" data-cldel>' + esc(t('del_btn')) + '</button></div></div>';
       }).join('') : '<p class="empty">' + esc(t('no_clients')) + '</p>') + '</main>' + adSlot() + nav('clients');
   }
 
@@ -933,7 +933,7 @@
     var L = docLang(d), K = DT(L, d), F = PdfDoc.fill, p = Object.assign(payload(d), { lang: L }), tt = Calc.docTotals(p);
     var s2 = '', first = link && withCt && K.msg.firstCt ? K.msg.firstCt : link && K.msg.first ? (K.msg.first[d.kind] || K.msg.first.orc) : '';
     if (first) s2 = first + '\n' + link + '\n\n'; // [M2.6] o link é o principal: 1ª linha
-    s2 += F(K.msg.send, { n: d.client.nick, k: (K.msg.kinds && K.msg.kinds[d.kind]) || K.kindName[d.kind], num: d.num, v: d.server && d.server.v > 1 ? F(K.msg.ver, { v: d.server.v }) : '', biz: p.biz.name, t: brl(tt.total) });
+    s2 += F(K.msg.send, { n: d.client.nick, k: (K.msg.kinds && K.msg.kinds[d.kind]) || K.kindName[d.kind], num: d.num, v: d.server && d.server.v > 1 && d.viewedV ? F(K.msg.ver, { v: d.server.v }) : '' /* [M2.36-2] 손님이 앞 판을 연 적이 있을 때만 'N차' */, biz: p.biz.name, t: brl(tt.total) });
     if (link) { if (!first) s2 += '\n\n' + K.msg.link + '\n' + link; }
     else {
       s2 += '\n\n' + d.lines.map(function (l) { return '• ' + PdfDoc.lineName(l, L) + ' — ' + String(l.qty).replace('.', ',') + ' × ' + brl(l.price); }).join('\n');
@@ -1476,11 +1476,35 @@
     return Promise.all([rec && rec.id ? DB.del('clients', rec.id) : null, setv('clientsGone', g)]);
   }
   app.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cled],[data-cldel]'); if (!b) return;
+    var b = e.target.closest('[data-cled],[data-cldel],[data-clwa]'); if (!b) return;
     var k = b.closest('[data-ck]').dataset.ck, c = allClients().find(function (x) { return clientKey(x) === k; }); if (!c) return;
+    if (b.hasAttribute('data-clwa')) return clientWa(c);
     if (b.hasAttribute('data-cled')) return newClientSheet(Object.assign({}, clientRec(c) || {}, { nick: c.nick, phone: c.phone || '', city: c.city || '', uf: c.uf || '' }), k);
     ask(t('cl_del_q', { n: c.nick }), t('del_btn'), true).then(function (y) { if (y) clientDelete(k).then(function () { route(); toast('ok', t('t_cl_del', { n: c.nick })); }); });
   });
+  /** [M2.36-1] 고객 탭 WhatsApp: 이 손님에게 보낸 가장 최근 문서(링크 있음)가 있으면 그 문서 보내기 길 그대로,
+   *  없으면 고르기(견적 만들기 / Pix 로 돈 받기 / 인사만). 번호가 없거나 못 읽으면 WhatsApp 안에서 받는 사람을 고름 */
+  function clientWa(c) {
+    var k = clientKey(c), last = S.docs.filter(function (d) { return d.client && d.client.nick && clientKey(d.client) === k && d.server && !d.canceled && !d.gone && !isPractice(d) && d.lines.length; })
+      .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
+    if (last) { gaEv('client_wa', S.set.prof, { step: 'doc' }); return send(last); }
+    sheet(sheetHead(t('cw_t', { c: c.nick })) + '<p class="mut sm">' + esc(t('cw_sub', { c: c.nick })) + '</p>' +
+      '<button type="button" class="big-choice" id="cwOrc"><b>' + esc(t('cw_orc')) + '</b><small>' + esc(t('cw_orc_s')) + '</small></button>' +
+      '<button type="button" class="big-choice" id="cwCob"><b>' + ICON.wa + esc(t('cw_cob')) + '</b><small>' + esc(t('cw_cob_s')) + '</small></button>' +
+      '<button type="button" class="link" id="cwHi">' + esc(t('cw_hi')) + '</button>', function (el) {
+      el.addEventListener('click', function (e) {
+        var cli = { nick: c.nick, phone: c.phone || '' };
+        if (e.target.closest('#cwOrc')) { closeSheet(); gaEv('client_wa', S.set.prof, { step: 'orc' }); return go('#/novo?c=' + encodeURIComponent(cli.nick) + '&p=' + encodeURIComponent(cli.phone)); }
+        if (e.target.closest('#cwCob')) { closeSheet(); gaEv('client_wa', S.set.prof, { step: 'cob' }); return startQuick('cob', cli); }
+        if (e.target.closest('#cwHi')) {
+          var L = (S.set.clientLang || {})[k] || 'pt', b = biz(), who = b.call && b.name && b.call !== b.name ? b.call + ' (' + b.name + ')' : (b.call || b.name || '');
+          var txt = PdfDoc.fill(DT(L, null).msg.hello, { n: c.nick, b: who });
+          closeSheet(); gaEv('client_wa', S.set.prof, { step: 'hi' });
+          var w = window.open(waLink(c.phone, txt), '_blank'); if (!w) location.href = waLink(c.phone, txt);
+        }
+      });
+    });
+  }
   function importSheet() {
     var canPick = 'contacts' in navigator && 'ContactsManager' in window;
     sheet(sheetHead(t('import_title')) + '<p class="mut sm">' + esc(t('import_sub')) + '</p>' +
@@ -2109,7 +2133,7 @@
     });
   }
   /** [M2.17] "Cobrar sem orçamento": primeiro cliente · o que fez · valor; no fim escolhe "Cobrar por Pix" (cob) ou "Só mandar o recibo" (rec) */
-  function startQuick(mode) { var n = newDoc('cob'); n.quick = true; n.profChosen = true; if (mode) n.qkMode = mode; initKind(n); E = n; go('#/editar/' + n.id); }
+  function startQuick(mode, cli) { var n = newDoc('cob'); if (cli && cli.nick) n.client = { nick: cli.nick, phone: cli.phone || '' }; n.quick = true; n.profChosen = true; if (mode) n.qkMode = mode; initKind(n); E = n; go('#/editar/' + n.id); }
   function quickFinish(kind) {
     if (!E || !E.quick) return;
     if (!E.lines.length || !totals(E).total) return fieldErr($('.add-big'), t('qk_need_amt'));
@@ -3400,6 +3424,7 @@
       case 'depositPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'deposit');
       case 'allPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'all');
       case 'cobPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'all');
+      case 'waAbout': d = getDoc(location.hash.split('/')[2]); if (!d || !d.server) return; window.open(waLink(d.client.phone, msgT(d, 'about', { n: d.client.nick, k: (DT(docLang(d), d).msg.kinds || {})[d.kind] || DT(docLang(d), d).kindName[d.kind], num: d.num }) + '\n' + Api.link(d.server.t)), '_blank'); return;
       case 'cobRemind': d = getDoc(location.hash.split('/')[2]); window.open(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t)), '_blank'); return toast('ok', t('t_wa_ready'));
       case 'editContract': d = getDoc(location.hash.split('/')[2]); if (d && d.remote && d.remote.signs && (d.remote.signs.client || d.remote.signs.owner)) return ask(t('ct_newver_q'), t('ct_newver_t')).then(function (y) { if (y) contractEdit(d); }); return contractEdit(d); // [M2.27-1]
     }
