@@ -857,3 +857,15 @@ zh: {
   };
   Object.keys(N).forEach(function (l) { if (!DOC_T[l]) return; DOC_T[l].promo.title2 = N[l][0]; DOC_T[l].page.adT2 = N[l][1]; });
 })();
+
+/* 1211 — Pix 청구(cob)를 다시 보내면 손님 쪽 새 소식이 "새 견적"이 아니라 "새 Pix 청구"로 (실기기 WhatsApp 시험에서 봄). 키 = OPush.what 이 cob 이면 cnVerCob */
+(function () {
+  var C = {
+    ko: { cnVerCob: '새 Pix 청구서({v}차)가 왔어요', cnhVerCob: '{b} 님이 새 Pix 청구서({v}차)를 보냈어요', cndVerCob: '낼 금액을 확인하고 아래에서 Pix 로 내 주세요.' },
+    pt: { cnVerCob: 'Chegou uma nova cobrança Pix (versão {v})', cnhVerCob: '{b} mandou uma nova cobrança Pix (versão {v})', cndVerCob: 'Confira o valor e pague com Pix aqui embaixo.' },
+    en: { cnVerCob: 'A new Pix payment request arrived (version {v})', cnhVerCob: '{b} sent a new Pix payment request (version {v})', cndVerCob: 'Check the amount and pay with Pix below.' },
+    es: { cnVerCob: 'Llegó un nuevo cobro Pix (versión {v})', cnhVerCob: '{b} envió un nuevo cobro Pix (versión {v})', cndVerCob: 'Revisa el monto y paga con Pix abajo.' },
+    zh: { cnVerCob: '新的 Pix 收款单到了（第 {v} 版）', cnhVerCob: '{b}发来了新的 Pix 收款单（第 {v} 版）', cndVerCob: '请确认金额，并在下面用 Pix 付款。' }
+  };
+  Object.keys(C).forEach(function (l) { if (DOC_T[l]) Object.assign(DOC_T[l].page, C[l]); });
+})();

@@ -182,7 +182,7 @@
     if (st.doc.kind === 'rec' || n.paid !== 'null') return 'cnPaid';
     if (n.own) return 'cnSign';
     if (n.cv > 1) return 'cnCt';
-    if (n.v > 1) return 'cnVer';
+    if (n.v > 1) return OPush.verKey(n);
     if (n.nc) return 'cnNoCt';
     return null;
   }
