@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.23';
+  var VERSION = '1.2.24';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -19,6 +19,8 @@
     if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); });
     return s;
   }
+  /** [M2.37-2] 손님에게 가는 글 — 화면 언어가 아니라 고른 언어 L */
+  function tL(L, k, v) { var s = (I18N[L] && I18N[L][k]) || I18N.pt[k] || k; if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); }); return s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var brl = function (c) { return Pix.brl(c); };
   var money = function (c) { return Pix.brl(c).replace('R$ ', ''); };
@@ -1282,16 +1284,35 @@
   function couponValid(c) { return !(c.until && c.until < isoDay(Date.now())) && !(c.max && (c.used || 0) >= c.max) && !c.off; }
   /** [M2.24-2] 쿠폰 공유 글: 이름·할인·코드 + 내 공개 페이지 링크(?src=orca-cupom&c=코드 — 받은 손님이 견적 요청 때 코드가 같이 감) */
   function couponLink(c) { var bp = bizPub(); return bp && bp.published ? Api.pubLink(bp.slug) + '/?src=orca-cupom&c=' + encodeURIComponent(c.code) : ''; }
-  function couponMsg(c) {
+  function couponMsg(c, L) { // [M2.37-2] 손님 언어(기본 포어) — 전에는 업체 화면 언어로 갔음
+    L = L || S.set.cpLang || 'pt';
     var l = couponLink(c), b = biz().name || 'OrçaPix';
-    return t('cp_share2', { n: c.name || t('coupon'), b: b, v: couponText(c), c: c.code }) + (c.min ? '\n' + t('cp_min_s', { v: brl(c.min) }) : '') + (c.until ? '\n' + t('cp_until', { d: c.until.split('-').reverse().slice(0, 2).join('/') }) : '') + (l ? '\n' + t('cp_share_l') + '\n' + l : '');
+    return tL(L, 'cp_share2', { n: c.name || tL(L, 'coupon'), b: b, v: couponText(c), c: c.code }) + (c.min ? '\n' + tL(L, 'cp_min_s', { v: brl(c.min) }) : '') + (c.until ? '\n' + tL(L, 'cp_until', { d: c.until.split('-').reverse().slice(0, 2).join('/') }) : '') + (l ? '\n' + tL(L, 'cp_share_l') + '\n' + l : '');
+  }
+  /** [M2.37-2] 쿠폰 보내기: 처음 한 번은 창 없이 포어 + 작은 글(다른 언어로 다시), 그다음부터 언어 고르기 */
+  function couponWa(c, L) { gaEv('coupon_share', S.set.prof); var u = 'https://wa.me/?text=' + encodeURIComponent(couponMsg(c, L)); var w = window.open(u, '_blank'); if (!w) location.href = u; toast('ok', t('t_wa_ready')); }
+  function couponSend(c) {
+    if (!S.set.cpLangAsked) { setv('cpLangAsked', true); setv('cpLangNote', c.id); couponWa(c, 'pt'); return route(window.scrollY); }
+    cpLangSheet(c);
+  }
+  function cpLangSheet(c) {
+    var cur = S.set.cpLang || 'pt';
+    sheet(sheetHead(t('cp_send')) + '<b class="sh-sub">' + esc(t('cp_lang_t')) + '</b><p class="mut sm">' + esc(t('cp_lang_sub')) + '</p><div class="lang-chips">' + DLANGS.map(function (l) {
+      return '<button type="button" class="lchip' + (l === cur ? ' on' : '') + '" data-dl="' + l + '"><b>' + l.toUpperCase() + '</b><span>' + esc(DT(l).name) + '</span></button>';
+    }).join('') + '</div>' + sheetFoot(t('send_wa')), function (el) {
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-dl]'); if (b) { cur = b.dataset.dl; $$('[data-dl]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+        if (e.target.id === 'ok') { setv('cpLang', cur); setv('cpLangNote', c.id); closeSheet(); couponWa(c, cur); route(window.scrollY); }
+      });
+    });
   }
   function couponRow(c) {
     var ok = couponValid(c);
     return '<div class="cp-row' + (ok ? '' : ' off') + '"><div class="cp-main" data-cp="' + c.id + '"><div class="row-b"><b class="cp-code">' + esc(c.code) + '</b><b class="cp-v">' + esc(couponText(c)) + '</b></div>' + (c.name ? '<span>' + esc(c.name) + '</span>' : '') +
       '<span class="mut sm">' + esc(couponState(c)) + (c.min ? ' · ' + esc(t('cp_min_s', { v: brl(c.min) })) : '') + '</span></div>' +
       '<div class="row"><button type="button" class="pill gray" data-cp="' + c.id + '">' + ICON_ED + esc(t('ed_btn')) + '</button><button type="button" class="pill gray" data-cptog="' + c.id + '">' + esc(c.off ? t('cp_on') : t('cp_off_b')) + '</button><button type="button" class="pill gray" data-cpcopy="' + esc(c.code) + '">' + esc(t('copy_code')) + '</button>' +
-      (ok ? '<a class="pill teal" target="_blank" rel="noopener" data-cpwa="' + c.id + '" href="https://wa.me/?text=' + encodeURIComponent(couponMsg(c)) + '">' + ICON.wa + esc(t('cp_send')) + '</a>' : '') + '<button type="button" class="pill gray del-t" data-cpdel="' + c.id + '">' + esc(t('del_btn')) + '</button></div></div>';
+      (ok ? '<button type="button" class="pill teal" data-cpwa="' + c.id + '">' + ICON.wa + esc(t('cp_send')) + '</button>' : '') + '<button type="button" class="pill gray del-t" data-cpdel="' + c.id + '">' + esc(t('del_btn')) + '</button></div>' +
+      (S.set.cpLangNote === c.id ? '<p class="mut sm lang-auto">' + esc(t('cp_lang_auto', { l: DT(S.set.cpLang || 'pt').name })) + ' <button type="button" class="link" data-cplang="' + c.id + '">' + esc(t('cp_lang_go')) + '</button></p>' : '') + '</div>'; // [M2.37-2]
   }
   /** [M2.24-2] 쿠폰 화면 — Mais·내 업체에서 들어옴 */
   function vCoupons() {
@@ -1308,7 +1329,9 @@
     var cd = e.target.closest('[data-cpdel]'); if (cd) { var cx = (S.set.coupons || []).find(function (c) { return c.id === cd.dataset.cpdel; }); return ask(t('cp_del_confirm'), t('del_btn'), true).then(function (y) { if (y && cx) setv('coupons', (S.set.coupons || []).filter(function (z) { return z.id !== cx.id; })).then(function () { route(); toast('ok', t('t_cp_del', { c: cx.code })); }); }); }
     var tg = e.target.closest('[data-cptog]'); if (tg) { var list = (S.set.coupons || []).map(function (c) { return c.id === tg.dataset.cptog ? Object.assign({}, c, { off: !c.off }) : c; }); return setv('coupons', list).then(function () { route(window.scrollY); toast('ok', t('t_bz_saved')); }); }
     var cc = e.target.closest('[data-cpcopy]'); if (cc) return copyText(cc.dataset.cpcopy).then(function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
-    if (e.target.closest('[data-cpwa]')) gaEv('coupon_share', S.set.prof);
+    var cw = e.target.closest('[data-cpwa]'), cl = e.target.closest('[data-cplang]'), ci = cw ? cw.dataset.cpwa : cl ? cl.dataset.cplang : null, cx2 = ci && (S.set.coupons || []).find(function (c) { return c.id === ci; });
+    if (cw && cx2) return couponSend(cx2);
+    if (cl && cx2) return cpLangSheet(cx2);
   });
   function couponState(c) {
     if (c.off) return t('cp_off');
