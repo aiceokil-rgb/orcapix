@@ -1283,3 +1283,9 @@ Object.assign(I18N.en, { d_delete_sent: 'It already has a link: the client link 
 Object.assign(I18N.es, { d_delete_sent: 'Ya tiene enlace: el enlace del cliente mostrará “Presupuesto cancelado”.' });
 Object.assign(I18N.ko, { d_delete_sent: '이미 링크가 있는 문서예요: 손님 링크에 “견적 취소”가 보여요.' });
 Object.assign(I18N.zh, { d_delete_sent: '已经有链接：客户链接会显示“报价已取消”。' });
+// [iOS 1212] 상호 빈 칸 글(키가 없어 'need_name' 이 그대로 보였음) · 복사가 막힌 앱 안 브라우저용 글 상자
+Object.assign(I18N.pt, { need_name: 'Escreva o nome do negócio', cpy_t: 'Copie daqui', cpy_s: 'Este navegador não deixou copiar. Toque e segure o texto abaixo e escolha "Copiar".', cpy_close: 'Fechar', cpy_ok: 'Copiado! Agora cole onde quiser.' });
+Object.assign(I18N.en, { need_name: 'Type the business name', cpy_t: 'Copy from here', cpy_s: 'This browser did not allow copying. Touch and hold the text below and choose "Copy".', cpy_close: 'Close', cpy_ok: 'Copied! Now paste it where you want.' });
+Object.assign(I18N.es, { need_name: 'Escribe el nombre del negocio', cpy_t: 'Copia desde aquí', cpy_s: 'Este navegador no dejó copiar. Mantén presionado el texto de abajo y elige "Copiar".', cpy_close: 'Cerrar', cpy_ok: '¡Copiado! Ahora pégalo donde quieras.' });
+Object.assign(I18N.ko, { need_name: '상호를 써 주세요', cpy_t: '여기서 복사하세요', cpy_s: '이 브라우저가 복사를 막았어요. 아래 글을 길게 눌러 "복사"를 고르세요.', cpy_close: '닫기', cpy_ok: '복사했어요. 원하는 곳에 붙여 넣으세요.' });
+Object.assign(I18N.zh, { need_name: '请填写商家名称', cpy_t: '从这里复制', cpy_s: '这个浏览器不允许复制。长按下面的文字，选择"拷贝"。', cpy_close: '关闭', cpy_ok: '已复制，粘贴到需要的地方即可。' });

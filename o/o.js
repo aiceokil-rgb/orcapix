@@ -632,7 +632,12 @@
     }
     if (a === 'copy') {
       var v = document.getElementById('cc').value;
-      (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(function () { document.getElementById('cc').select(); document.execCommand('copy'); }).then(function () { toast('ok', P('copied')); });
+      // [iOS 1212] 복사가 막힌 브라우저(앱 안)에서는 '복사했어요' 대신 코드를 골라 두고 안내 — 전에는 실패해도 '복사했어요'
+      (window.InApp ? InApp.copy(v) : Promise.resolve(false)).then(function (ok) {
+        if (ok) return toast('ok', P('copied'));
+        var cc = document.getElementById('cc'); try { cc.focus(); cc.setSelectionRange(0, v.length); } catch (x) { cc.select(); }
+        var eh = document.getElementById('e_cc'); if (!eh) { eh = document.createElement('p'); eh.id = 'e_cc'; eh.className = 'err'; cc.insertAdjacentElement('afterend', eh); } eh.textContent = P('copyHold');
+      });
     }
   });
 

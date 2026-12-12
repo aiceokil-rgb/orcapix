@@ -879,3 +879,8 @@ zh: {
   var A = { pt: 'Olá, {n}! Sobre {k} nº {num}:', en: 'Hi {n}! About {k} no. {num}:', es: '¡Hola, {n}! Sobre {k} n.º {num}:', ko: '{n} 님, {k} 번호 {num} 관련해서요:', zh: '{n}，你好！关于{k}（编号 {num}）：' };
   Object.keys(A).forEach(function (l) { if (DOC_T[l]) DOC_T[l].msg.about = A[l]; });
 })();
+/* [iOS 1212] 앱 안 브라우저에서 Pix 코드 복사가 막혔을 때 — 코드를 골라 두고 길게 눌러 복사 안내 */
+(function () {
+  var C = { pt: 'Este navegador não deixou copiar. O código está selecionado: toque e segure e escolha "Copiar".', en: 'This browser did not allow copying. The code is selected: touch and hold and choose "Copy".', es: 'Este navegador no dejó copiar. El código está seleccionado: mantén presionado y elige "Copiar".', ko: '이 브라우저가 복사를 막았어요. 코드를 골라 두었어요 — 길게 눌러 "복사"를 고르세요.', zh: '这个浏览器不允许复制。代码已选中：长按后选择"拷贝"。' };
+  Object.keys(C).forEach(function (l) { if (DOC_T[l]) DOC_T[l].page.copyHold = C[l]; });
+})();

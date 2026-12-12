@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.24';
+  var VERSION = '1.2.25';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -912,6 +912,40 @@
   }
 
   // ---------- enviar ----------
+  /** [iOS 1212] 앱 안 브라우저(QR 앱·인스타·페북 등 WKWebView)는 window.open 을 무시하거나 null 을 준다 → 같은 탭으로.
+   *  저장(IndexedDB)이 끝나도록 잠깐 뒤에 넘김. 홈 화면 앱(standalone)·사파리·크롬은 옛 방식(새 창). */
+  var IN_APP = (function () {
+    var u = navigator.userAgent || '';
+    try { if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) return false; } catch (e) { /* nada */ }
+    var ios = /iPhone|iPad|iPod/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) return !/Safari\//.test(u) || /GSA\/|FBAN|FBAV|FB_IAB|Instagram|Line\/|OPiOS|KAKAOTALK|musical_ly|TikTok/.test(u);
+    return /Android/i.test(u) && /; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|KAKAOTALK|musical_ly|TikTok/.test(u);
+  })();
+  function preOpen() { return IN_APP ? null : window.open('', '_blank'); }
+  function outOpen(u, w) {
+    if (!u) return;
+    if (w && !w.closed) { try { w.location.href = u; return; } catch (e) { /* abaixo */ } }
+    if (!IN_APP) { var x = null; try { x = window.open(u, '_blank'); } catch (e) { /* nada */ } if (x) return; }
+    setTimeout(function () { location.href = u; }, IN_APP ? 400 : 0);
+  }
+  /** [iOS 1212] 복사: clipboard → 아이폰용 선택 복사 → 둘 다 안 되면 글을 띄워 길게 눌러 복사 */
+  function copyText(v) {
+    var tryOld = function () {
+      var ta = document.createElement('textarea'); ta.value = v; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(ta);
+      ta.contentEditable = 'true'; ta.readOnly = false; ta.focus();
+      try { var r = document.createRange(); r.selectNodeContents(ta); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) { /* nada */ }
+      ta.setSelectionRange(0, v.length); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove();
+      if (!ok) throw new Error('copy');
+    };
+    var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(v) : Promise.reject(new Error('no clipboard'));
+    return p.catch(function () { tryOld(); }).catch(function () { copyBox(v); return new Promise(function () {}); }); // 실패면 글 상자만(‘복사했어요’ 알림 없음)
+  }
+  function copyBox(v) {
+    sheet('<h3>' + esc(t('cpy_t')) + '</h3><p class="mut sm">' + esc(t('cpy_s')) + '</p><textarea id="cpyv" readonly rows="3" style="width:100%;font-size:16px">' + esc(v) + '</textarea><button class="btn ghost" id="ok">' + esc(t('cpy_close')) + '</button>', function (el) {
+      var ta = $('#cpyv', el); setTimeout(function () { try { ta.focus(); ta.setSelectionRange(0, v.length); } catch (e) { /* nada */ } }, 200);
+      el.addEventListener('click', function (e) { if (e.target.id === 'ok') closeSheet(); });
+    });
+  }
   function waLink(phone, text) {
     var p = Pix.phone(phone || ''), n = p ? p.value.slice(1) : '';
     return 'https://wa.me/' + n + (text ? '?text=' + encodeURIComponent(text) : '');
@@ -951,7 +985,7 @@
     if (!ready && firstSend(d)) return setDocLang(d, docLang(d)).then(function () { d.langAuto = true; return saveDoc(d); }).then(function () { send(d, true); }); // [M2.35-2] 첫 문서는 언어 창 없이(기본 포어) — 보낸 뒤 미리 보기에서 바꿈
     if (!ready) return docLangSheet(d, function (dd) { send(dd, true); }); // [M2.3-1] idioma + [M2.6] PDF opcional
     var withPdf = !!S.set.sendPdf;
-    var w = withPdf ? null : window.open('', '_blank'); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
+    var w = withPdf ? null : preOpen(); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
     var btn = $('[data-act=send]'); if (btn) { btn.disabled = true; btn.textContent = t('sending'); }
     var first = !d.sentAt;
     var withCt = d.ctSendNow; d.ctSendNow = null;
@@ -959,7 +993,7 @@
       var text = message(d, link, withCt && link), url = waLink(d.client.phone, text);
       if (withCt && link) sync(true); // [M2.13-A] traz o estado com o contrato (Respostas → assinaturas)
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
-      else if (w) w.location.href = url; else location.href = url;
+      else outOpen(url, w);
       d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
       if (first) { countCouponUse(d); if (!isPractice(d)) gaEv('doc_sent', d.prof); bizInvite(d.kind === 'orc' ? 'sent' : 'sentDoc'); } // [실기기 1210] Pix 청구·영수증인데 '첫 견적을 보냈어요' 라고 했음 [M2.18] convite depois do 1º envio
       return saveDoc(d).then(function () {
@@ -975,7 +1009,7 @@
     var f = pdfBlob(d), file = new File([f.blob], f.name, { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text: text }).catch(function () {});
     saveBlob(f.blob, f.name); toast('ok', t('t_pdf_saved', { f: f.name }));
-    var w = window.open(url, '_blank'); if (!w) location.href = url;
+    outOpen(url);
   }
   function saveBlob(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
@@ -1264,7 +1298,7 @@
     if (e.target.closest('#lgx')) return setBiz({ logo: null }).then(route);
     if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); });
     if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { hoodCity(c, uf); setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
-    var cc = e.target.closest('[data-cpcopy]'); if (cc) return (navigator.clipboard ? navigator.clipboard.writeText(cc.dataset.cpcopy) : Promise.reject()).then(function () { toast('ok', t('copied')); }, function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
+    var cc = e.target.closest('[data-cpcopy]'); if (cc) return copyText(cc.dataset.cpcopy).then(function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
     if (e.target.closest('[data-act=addProf]')) return addProfSheet(function (id) { addProf(id); route(); });
     var rp = e.target.closest('[data-rmprof]'); if (rp) { var ps2 = profsOf().filter(function (x) { return x !== rp.dataset.rmprof; }); setv('profs', ps2); if (ps2.indexOf(S.set.prof) < 0) setv('prof', ps2[0]); return route(); }
     var bp = e.target.closest('[data-bprof]');
@@ -1290,7 +1324,7 @@
     return tL(L, 'cp_share2', { n: c.name || tL(L, 'coupon'), b: b, v: couponText(c), c: c.code }) + (c.min ? '\n' + tL(L, 'cp_min_s', { v: brl(c.min) }) : '') + (c.until ? '\n' + tL(L, 'cp_until', { d: c.until.split('-').reverse().slice(0, 2).join('/') }) : '') + (l ? '\n' + tL(L, 'cp_share_l') + '\n' + l : '');
   }
   /** [M2.37-2] 쿠폰 보내기: 처음 한 번은 창 없이 포어 + 작은 글(다른 언어로 다시), 그다음부터 언어 고르기 */
-  function couponWa(c, L) { gaEv('coupon_share', S.set.prof); var u = 'https://wa.me/?text=' + encodeURIComponent(couponMsg(c, L)); var w = window.open(u, '_blank'); if (!w) location.href = u; toast('ok', t('t_wa_ready')); }
+  function couponWa(c, L) { gaEv('coupon_share', S.set.prof); var u = 'https://wa.me/?text=' + encodeURIComponent(couponMsg(c, L)); outOpen(u); toast('ok', t('t_wa_ready')); }
   function couponSend(c) {
     if (!S.set.cpLangAsked) { setv('cpLangAsked', true); setv('cpLangNote', c.id); couponWa(c, 'pt'); return route(window.scrollY); }
     cpLangSheet(c);
@@ -1523,7 +1557,7 @@
           var L = (S.set.clientLang || {})[k] || 'pt', b = biz(), who = b.call && b.name && b.call !== b.name ? b.call + ' (' + b.name + ')' : (b.call || b.name || '');
           var txt = PdfDoc.fill(DT(L, null).msg.hello, { n: c.nick, b: who });
           closeSheet(); gaEv('client_wa', S.set.prof, { step: 'hi' });
-          var w = window.open(waLink(c.phone, txt), '_blank'); if (!w) location.href = waLink(c.phone, txt);
+          outOpen(waLink(c.phone, txt));
         }
       });
     });
@@ -1715,7 +1749,7 @@
     btn.disabled = true;
     detectLang(text).then(function (from) { return translate(text, from || 'pt', lang); }).then(function (tx) {
       if (tx) { btn.outerHTML = '<p class="quote tr">' + esc(tx) + '</p>'; }
-      else { window.open('https://translate.google.com/?sl=auto&tl=' + (lang === 'zh' ? 'zh-CN' : lang) + '&op=translate&text=' + encodeURIComponent(text), '_blank'); btn.disabled = false; }
+      else { outOpen('https://translate.google.com/?sl=auto&tl=' + (lang === 'zh' ? 'zh-CN' : lang) + '&op=translate&text=' + encodeURIComponent(text)); btn.disabled = false; }
     });
   }
 
@@ -1861,7 +1895,26 @@
   // [kit 1.4.1·1208] 설치 띠 자리: 화면을 다시 그려도 kit 가 쥔 div 하나를 그대로 옮겨 붙임(지금·처음 화면 맨 위)
   var DK_IN = null, DK_SLOT = '<div id="dkSlot"></div>';
   function dkPlace() { var sl = $('#dkSlot'); if (sl && DK_IN) sl.parentNode.replaceChild(DK_IN, sl); }
+  /** [iOS 1212] 앱 안 브라우저: kit 의 새 창 링크(Duriup 다른 앱·채널·소개 등 target=_blank)는 아무 일도 안 일어남 → 같은 탭.
+   *  kit 의 '주소 복사'·'초대 메시지 복사'는 아이폰 앱 안에서 복사가 안 됨 → 앱의 copyText(실패하면 글 상자). kit 원본은 안 고침. */
+  function inAppWire() {
+    if (!IN_APP || inAppWire.on) return; inAppWire.on = true;
+    document.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('[data-dk-copy],[data-dk-m-scopy]'); if (!c) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var u; try { u = new URL(location.href); u.searchParams.delete('dkenv'); u.searchParams.delete('dkinst'); u = u.toString(); } catch (x) { u = location.href; }
+      var v = c.hasAttribute('data-dk-copy') ? u : ((I18N[lang] && I18N[lang].share_text) || I18N.pt.share_text) + '\nhttps://orcapix.duriup.com.br/';
+      copyText(v).then(function () { toast('ok', t('cpy_ok')); });
+    }, true);
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented) return;
+      var a = e.target.closest && e.target.closest('a[target=_blank]'); if (!a) return;
+      var h = a.getAttribute('href') || ''; if (!/^(https?:|mailto:|tel:)/.test(h)) return;
+      e.preventDefault(); outOpen(a.href);
+    });
+  }
   function kitInit() {
+    inAppWire();
     if (kitReady || !window.DuriupKit) return kitReady;
     if (!DK_IN) { DK_IN = document.createElement('div'); DK_IN.id = 'dkInstall'; }
     // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
@@ -2287,14 +2340,14 @@
         if (d.prof === 'criador') body.publi = readPubli('cpb', el);
         body.ct = ctOut(d) || null; // [M2.13-B2]
         var go2 = function () {
-          var w = window.open('', '_blank');
+          var w = preOpen();
           (function run() {
             ctPrepare(d, docLang(d)).then(function () { body.ct = ctOut(d) || null; return ctUploadPdf(d); }).then(function () { return Api.contract(d.server.t, d.server.k, body); }).then(function (res) {
               d.remote = res.state; addHist(d, 'contract_v', { cv: res.state.schedule.cv }); return saveDoc(d);
             }).then(function () {
               closeSheet(); route();
               var u = waLink(d.client.phone, msgT(d, 'contractNew', { n: d.client.nick }) + '\n' + Api.link(d.server.t));
-              if (w) w.location.href = u; else window.open(u, '_blank');
+              outOpen(u, w);
               toast('ok', t('t_contract_v', { v: d.remote.schedule.cv, c: d.client.nick }));
             }, function (er) { if (w) w.close(); fail(er, run); });
           })();
@@ -2337,14 +2390,14 @@
       '<button type="button" class="btn wa big-b" id="sgSend">' + ICON.wa + esc(t('ed_send')) + '</button><button type="button" class="link" id="sgLater">' + esc(t('sg_later')) + '</button></div>', function (el) {
       el.addEventListener('click', function (e) {
         if (e.target.closest('#sgSend')) {
-          window.open(waLink(d.client.phone, msgT(d, 'tellSign', { n: d.client.nick }) + '\n' + Api.link(d.server.t)), '_blank');
+          outOpen(waLink(d.client.phone, msgT(d, 'tellSign', { n: d.client.nick }) + '\n' + Api.link(d.server.t)));
           delete d.tell; closeSheet(); toast('ok', t('t_wa_ready')); saveDoc(d).then(function () { route(window.scrollY); });
         } else if (e.target.closest('#sgLater')) closeSheet();
       });
     });
   }
   function remindSign(d) {
-    window.open(waLink(d.client.phone, msgT(d, 'remind', { n: d.client.nick, num: d.num }) + '\n' + Api.link(d.server.t)), '_blank');
+    outOpen(waLink(d.client.phone, msgT(d, 'remind', { n: d.client.nick, num: d.num }) + '\n' + Api.link(d.server.t)));
   }
   function sigSheet() {
     sheet(sheetHead(t('my_sig')) + '<p class="mut sm">' + esc(t('my_sig_sub')) + '</p><canvas class="pad" id="spad" width="600" height="200"></canvas>' +
@@ -2439,12 +2492,12 @@
       el.addEventListener('click', function (e) {
         if (e.target.id !== 'ok') return;
         var conds = ctCondsRead(el, d); if (!conds) return toast('warn', t('pick_date'));
-        var w = window.open('', '_blank');
+        var w = preOpen();
         (function run() {
           ctPrepare(d, docLang(d)).then(function () { return upload(d); }).then(function () { return ctSchedule(d, conds); }).then(function () {
             closeSheet();
             var u = waLink(d.client.phone, msgT(d, 'ctReady', { n: d.client.nick, num: d.num }) + '\n' + Api.link(d.server.t));
-            if (w) w.location.href = u; else window.open(u, '_blank');
+            outOpen(u, w);
             return sync(true);
           }).then(function () { route(); toast('ok', t('t_ct_sent', { c: d.client.nick })); }, function (er) { if (w) w.close(); fail(er, run); });
         })();
@@ -2455,13 +2508,13 @@
   function ctSendNew(d) {
     var r = d.remote || {}, signed = r.signs && (r.signs.client || r.signs.owner);
     var go2 = function () {
-      var w = window.open('', '_blank');
+      var w = preOpen();
       (function run() {
         ctPrepare(d, docLang(d)).then(function () { return ctUploadPdf(d); }).then(function () { return Api.contract(d.server.t, d.server.k, { ct: ctOut(d) || null }); }).then(function (res) {
           d.remote = res.state; addHist(d, 'contract_v', { cv: res.state.schedule.cv }); return saveDoc(d);
         }).then(function () {
           var u = waLink(d.client.phone, msgT(d, 'contractNew', { n: d.client.nick }) + '\n' + Api.link(d.server.t));
-          if (w) w.location.href = u; else window.open(u, '_blank');
+          outOpen(u, w);
           toast('ok', t('t_contract_v', { v: d.remote.schedule.cv, c: d.client.nick })); go('#/r/' + d.id);
         }, function (er) { if (w) w.close(); fail(er, run); });
       })();
@@ -2616,7 +2669,7 @@
     var b = e.target.closest('[data-tell]'), x = e.target.closest('[data-tellx]');
     if (!b && !x) return;
     var d = getDoc((b || x).dataset.tell || (b || x).dataset.tellx); if (!d) return;
-    if (b) { var k = d.tell.k, txt = msgT(d, { sign: 'tellSign', skip: 'tellSkip', paid: 'tellPaid' }[k] || 'tellSign', { n: d.client.nick }) + '\n' + Api.link(d.server.t); window.open(waLink(d.client.phone, txt), '_blank'); toast('ok', t('t_wa_ready')); }
+    if (b) { var k = d.tell.k, txt = msgT(d, { sign: 'tellSign', skip: 'tellSkip', paid: 'tellPaid' }[k] || 'tellSign', { n: d.client.nick }) + '\n' + Api.link(d.server.t); outOpen(waLink(d.client.phone, txt)); toast('ok', t('t_wa_ready')); }
     delete d.tell; saveDoc(d).then(function () { route(window.scrollY); });
   });
   function nsAct(d, act) {
@@ -2629,14 +2682,14 @@
     if (act === 'skip') return skipContract(d);
     if (act === 'sign') { if (S.set.ownerSig) return ownerSign(d, true); if (location.hash === '#/r/' + d.id && $('#pad')) { var pd = $('#pad'); if (padData(pd)) return ownerSign(d); pd.scrollIntoView({ block: 'center', behavior: 'smooth' }); pd.classList.remove('flash'); void pd.offsetWidth; pd.classList.add('flash'); return; } return go('#/r/' + d.id); } // [M2.34] 답 화면에서 누르면 같은 주소라 아무 일도 없었음 → 서명 칸으로
     if (act === 'remindSign') return remindSign(d);
-    if (act === 'nudge') { if (!d.server) return send(d); window.open(waLink(d.client.phone, message(d, Api.link(d.server.t))), '_blank'); return toast('ok', t('t_wa_ready')); }
+    if (act === 'nudge') { if (!d.server) return send(d); outOpen(waLink(d.client.phone, message(d, Api.link(d.server.t)))); return toast('ok', t('t_wa_ready')); }
     if (act === 'chargeDeposit') return charge(d, 'deposit');
     if (act === 'chargeRest') return charge(d, 'rest');
     if (act === 'depositPaid') return confirmPaid(d, 'deposit');
     if (act === 'allPaid' || act === 'cobPaid') return confirmPaid(d, 'all');
     if (act === 'mkRec') return startFrom(d, 'rec'); // [M2.29-2]
     if (act === 'seeRec') return go('#/d/' + d.recId);
-    if (act === 'cobRemind') { window.open(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t)), '_blank'); return toast('ok', t('t_wa_ready')); }
+    if (act === 'cobRemind') { outOpen(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t))); return toast('ok', t('t_wa_ready')); }
   }
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-newsgo]'); // [M2.17] "Novidade" responde ao toque: leva ao que chegou
@@ -2805,12 +2858,12 @@
       (biz().wa ? '<button type="button" class="btn ghost wa big-b" id="pWa">' + ICON.wa + esc(t('prac_wa')) + '</button>' : ''), function (el) {
       el.addEventListener('click', function (e) {
         var o = e.target.closest('#pOpen'), wa = e.target.closest('#pWa'); if (!o && !wa) return;
-        var w = window.open('', '_blank');
+        var w = preOpen();
         var dd = finishEdit(); if (!dd) return; dd.practice = true; gaEv('practice_start', dd.prof);
         saveDoc(dd).then(function () { return upload(dd); }).then(function (s) {
           var link = Api.link(s.t); dd.sentAt = dd.sentAt || Date.now(); addHist(dd, 'sent', null, s.v);
           var u = wa ? waLink(biz().wa, message(dd, link)) : link;
-          if (w) w.location.href = u; else window.open(u, '_blank');
+          outOpen(u, w);
           return setv('guideDone', true).then(function () { return saveDoc(dd); });
         }).then(function () { closeSheet(); guideOff(); go('#/d/' + dd.id); toast('ok', t('prac_done'), { ms: 6000 }); }, function (er) { if (w) w.close(); fail(er); });
       });
@@ -2859,9 +2912,8 @@
       });
     }, 3300); // "보냈어요" 알림(3초)이 큰 버튼을 가리지 않게 그 뒤에
   }
-  function copyText(v) { return (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(function () { var ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { /* nada */ } ta.remove(); }); }
   function inviteLink() { var bp = bizPub(); return 'https://orcapix.duriup.com.br/?src=orca-convite' + (bp ? '&ref=' + bp.id : ''); }
-  function invite() { gaEv('invite_click', S.set.prof); window.open('https://wa.me/?text=' + encodeURIComponent(t('bz_invite_msg', { l: inviteLink() })), '_blank'); }
+  function invite() { gaEv('invite_click', S.set.prof); outOpen('https://wa.me/?text=' + encodeURIComponent(t('bz_invite_msg', { l: inviteLink() }))); }
   /** tela "Cadastrar meu negócio" (#/pagina) — tudo já preenchido; o profissional só confere. Cada mudança fica salva (kv pubDraft). */
   var founderCache = null;
   function vPub() {
@@ -2965,7 +3017,7 @@
     return copyText(url).then(function () {
       if (box) { box.hidden = false; box.textContent = t(kind === 'insta' ? 'ig_done' : 'wb_done'); }
       gaEv(kind === 'insta' ? 'share_insta' : 'share_wabiz', S.set.prof);
-      if (kind === 'insta') window.open('https://www.instagram.com/accounts/edit/', '_blank', 'noopener');
+      if (kind === 'insta') outOpen('https://www.instagram.com/accounts/edit/');
       else if (/Android/i.test(navigator.userAgent)) location.href = 'intent://send#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end'; // 앱이 없으면 아무 일 없음 — 안내 글은 남음
     });
   }
@@ -3447,8 +3499,8 @@
       case 'depositPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'deposit');
       case 'allPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'all');
       case 'cobPaid': return confirmPaid(getDoc(location.hash.split('/')[2]), 'all');
-      case 'waAbout': d = getDoc(location.hash.split('/')[2]); if (!d || !d.server) return; window.open(waLink(d.client.phone, msgT(d, 'about', { n: d.client.nick, k: (DT(docLang(d), d).msg.kinds || {})[d.kind] || DT(docLang(d), d).kindName[d.kind], num: d.num }) + '\n' + Api.link(d.server.t)), '_blank'); return;
-      case 'cobRemind': d = getDoc(location.hash.split('/')[2]); window.open(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t)), '_blank'); return toast('ok', t('t_wa_ready'));
+      case 'waAbout': d = getDoc(location.hash.split('/')[2]); if (!d || !d.server) return; outOpen(waLink(d.client.phone, msgT(d, 'about', { n: d.client.nick, k: (DT(docLang(d), d).msg.kinds || {})[d.kind] || DT(docLang(d), d).kindName[d.kind], num: d.num }) + '\n' + Api.link(d.server.t))); return;
+      case 'cobRemind': d = getDoc(location.hash.split('/')[2]); outOpen(waLink(d.client.phone, msgT(d, 'cobRemind', { n: d.client.nick, v: brl(totals(d).total) }) + '\n' + Api.link(d.server.t))); return toast('ok', t('t_wa_ready'));
       case 'editContract': d = getDoc(location.hash.split('/')[2]); if (d && d.remote && d.remote.signs && (d.remote.signs.client || d.remote.signs.owner)) return ask(t('ct_newver_q'), t('ct_newver_t')).then(function (y) { if (y) contractEdit(d); }); return contractEdit(d); // [M2.27-1]
     }
   });
@@ -3502,7 +3554,7 @@
     // [M2.9-1] "Aceitar alterações → versão 2": de uma vez, mesmo link, e já abre a mensagem para o cliente
     if (k === 'apply') { d.lines = applyChanges(d.lines, last); d.dirty = true; return saveDoc(d).then(function () { send(d, true); }); }
     if (k === 'adjust') { E = copy(d); E.lines = applyChanges(E.lines, last); return go('#/editar/' + d.id); }
-    if (k === 'keep') { window.open(waLink(d.client.phone, msgT(d, 'keep', { n: d.client.nick, num: d.num, v: brl(totals(d).total) })), '_blank'); return toast('ok', t('t_wa_ready')); }
+    if (k === 'keep') { outOpen(waLink(d.client.phone, msgT(d, 'keep', { n: d.client.nick, num: d.num, v: brl(totals(d).total) }))); return toast('ok', t('t_wa_ready')); }
     if (k === 'coupon') { var fc = findCoupon(last.code); d.coupon = { code: fc.code, type: fc.type, value: fc.value }; }
     if (k === 'remove') d.lines = d.lines.filter(function (l) { return (last.remove || []).indexOf(l.id) < 0; });
     if (k === 'want') { var tt = totals(d); d.discountType = 'amount'; d.discount = (d.discountType === 'amount' ? (d.discount || 0) : 0) + (tt.total - last.want); }
@@ -3515,10 +3567,10 @@
     var s = { start: start, days: alt ? (d.remote.schedule ? d.remote.schedule.days : 1) : (dur ? +dur.dataset.days : 1), pay: alt ? (d.remote.schedule ? d.remote.schedule.pay : 'pix') : (pay ? pay.dataset.pay : 'pix'), note: alt ? '' : ($('#sn').value || '') };
     if (d.prof === 'criador') s.publi = alt ? (d.remote.schedule && d.remote.schedule.publi) || null : readPubli('pb');
     var cr = clientRec(d.client); if (cr && (cr.realName || cr.docId || cr.addr)) s.prefill = { name: cr.realName || '', doc: cr.docId || '', addr: cr.addr || '' };
-    var w = window.open('', '_blank');
+    var w = preOpen();
     Api.schedule(d.server.t, d.server.k, s).then(function () {
       var u = waLink(d.client.phone, msgT(d, 'date', { n: d.client.nick, d: Contract.fmtDate(start, docLang(d)) }) + '\n' + Api.link(d.server.t));
-      if (w) w.location.href = u; else window.open(u, '_blank');
+      outOpen(u, w);
       return sync(true);
     }).then(function () { route(); toast('ok', t('t_sched', { c: d.client.nick })); }, function (e) { if (w) w.close(); fail(e, function () { sendSchedule(d, alt); }); });
   }
@@ -3534,7 +3586,7 @@
     var K = DT(docLang(d), d), link = d.server && !d.canceled ? Api.link(d.server.t) : null, txt;
     if (link) txt = msgT(d, what === 'deposit' ? 'depositLink' : 'restLink', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n' + link;
     else txt = msgT(d, what === 'deposit' ? 'deposit' : 'rest', { n: d.client.nick, v: brl(amount), num: d.num }) + '\n\n' + K.copia + '\n' + PdfDoc.pixPayload(p, amount) + '\n\n' + K.msg.pcNote;
-    window.open(waLink(d.client.phone, txt), '_blank');
+    outOpen(waLink(d.client.phone, txt));
     if (what !== 'deposit' && link && d.server.k) Api.askRest(d.server.t, d.server.k, amount).then(function (r) { if (r && r.state) { d.remote = r.state; saveDoc(d); } }, function () {}); // [M2.27-3] 손님 페이지가 잔금 QR 을 맨 위에
     toast('ok', t('t_charge', { c: d.client.nick, v: brl(amount) }));
   }
@@ -3604,7 +3656,7 @@
     if (k === 'apps') return sheet(sheetHead(t('m_apps')) + '<div class="list">' + S.ads.map(function (a) {
       return '<a class="li" target="_blank" rel="noopener" href="' + esc((a.url || '#').replace('utm_source=house', 'utm_source=orcapix')) + '"><span class="ad-row">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '') + '<span><b>' + esc(a.name) + '</b><small>' + esc((a.line && (a.line[lang] || a.line.pt)) || '') + '</small></span></span><span>›</span></a>';
     }).join('') + '</div>');
-    if (k === 'privacy') return window.open('privacidade/', '_blank');
+    if (k === 'privacy') return outOpen('privacidade/');
   }
   function restore(file) {
     if (!file) return;
