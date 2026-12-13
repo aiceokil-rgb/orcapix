@@ -2759,7 +2759,7 @@
     app.innerHTML =
       '<header class="top"><div class="brand hm-brand"><span class="logo">O</span><div><span>' + esc(t('hm_hello', { b: b.name || 'OrçaPix' })) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
       '<div class="top-r"><a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
-      '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</a></div></header>' +
+      '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : b.name ? esc(initials(b.name)) : svgIc(PROF_PATH._biz, 22)) + '</a></div></header>' +
       '<main class="scroll hm">' + DK_SLOT +
       (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
       (dr ? '<article class="hm-card me draft-bar" data-dr="' + dr.id + '"><div class="row-b hm-h"><b>' + esc(t('hm_draft_t')) + '</b><span class="mut sm">nº ' + esc(dr.num) + '</span></div><p>' + esc(t('hm_draft_b', { c: dr.client.nick || t('hm_draft_nocli'), n: dr.lines.length })) + '</p><a class="btn big-b" href="#/editar/' + dr.id + '">' + esc(t('hm_draft_btn')) + '</a></article>' : '') +
