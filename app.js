@@ -222,7 +222,8 @@
   }
   // [kit 1.4.9·KIL 1213] 머리줄 오른쪽 = kit 단추 (?) 도움말(처음 안내 다시 보기) · ☀️/🌙 테마 · 🌐 언어 — 모든 앱 같은 모양. 옛 둥근 PT 단추 대신
   function langBtn() { return '<span id="dkHead"></span>'; }
-  function headMount() { var h = $('#dkHead'); if (!h) return; if (!kitInit()) { setTimeout(headMount, 400); return; } try { DuriupKit.mountHead({ mount: h, help: guideReset }); } catch (e) { /* nada */ } }
+  // 머리 칸은 한 화면에 하나(kit 는 칸 하나만 기억). 화면을 그릴 때마다(아래 MutationObserver) 빈 칸이면 다시 붙임. 첫 화면 두 곳(data-hk 없음)의 (?) = 처음 안내 다시 보기
+  function headMount() { var h = $('#dkHead'); if (!h || h.childNodes.length) return; if (!kitInit()) { setTimeout(headMount, 400); return; } var k = h.getAttribute('data-hk'); try { DuriupKit.mountHead({ mount: h, help: k ? function () { helpSheet(k); } : guideReset }); } catch (e) { /* nada */ } }
   // 테마 = 밝게·어둡게 두 가지(시스템 없음). index.html 머리 스크립트가 그리기 전에 data-theme 을 붙여 둠(저장값, 없으면 처음만 폰 설정) [KIL 1213]
   function curTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
   function applyTheme(m) {
@@ -1148,10 +1149,12 @@
       var th = ttl.querySelector('h1') || ttl; th.style.whiteSpace = 'nowrap'; // 좁아진 칸에서 재면 글자 하나 폭이 나옴 → 한 줄로 펴서 잼
       var rg = document.createRange(), tn = th.firstChild && th.firstChild.nodeType === 3 ? th.firstChild : th; rg.selectNodeContents(tn); var tw = Math.min(rg.getBoundingClientRect().width, 170); th.style.whiteSpace = '';
       var cs = getComputedStyle(hd), cw = hd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = side * 2 + tw + 6 > cw; // 한쪽 버튼이 넓으면: 뒤로가 있으면 한 줄(이름은 남은 칸 가운데), 없으면 이름 위 줄 가운데·버튼 아래 줄
-      hd.classList.toggle('bar-a', wide && !!l.children.length); hd.classList.toggle('bar-s', wide && !l.children.length);
+      var one = wide && !l.children.length && tw + r.scrollWidth + 12 <= cw; // [kit 1.4.9] 뒤로 없고 이름 + 버튼이 한 줄에 들어가면: 이름 왼쪽·버튼 오른쪽 한 줄(두 줄로 쌓지 않음)
+      hd.classList.toggle('bar-a', wide && !!l.children.length); hd.classList.toggle('bar-n', one); hd.classList.toggle('bar-s', wide && !l.children.length && !one);
     });
   }
   if (window.MutationObserver) new MutationObserver(function () { requestAnimationFrame(barFix); }).observe(app, { childList: true }); // 화면을 route 밖에서 다시 그려도(편집기 등) 막대 정렬
+  if (window.MutationObserver) new MutationObserver(function () { if ($('#dkHead:empty')) headMount(); }).observe(app, { childList: true, subtree: true }); // [kit 1.4.9] 머리 칸이 새로 그려지면 kit 단추 붙임 // 화면을 route 밖에서 다시 그려도(편집기 등) 막대 정렬
   /** sino no canto de cima à direita de toda tela (posto depois de desenhar a tela) */
   function bellMount() {
     var hd = app.querySelector('header'); if (!hd || hd.querySelector('.bell') || !S.set.prof) return;
@@ -1637,7 +1640,8 @@
   }
 
   // [M2.2-13] "?" — ajuda curta por tela (texto em i18n-ajuda.js, lista em docs/notes/ajuda-textos.md)
-  function helpBtn(k) { var seen = (S.set.helpSeen || {})[k]; return '<button type="button" class="help' + (seen ? '' : ' pulse') + '" data-help="' + k + '" aria-label="?">?</button>'; }
+  // [kit 1.4.9·본부 1213] 화면마다 머리 오른쪽 = kit 세 단추 (?)·테마·언어 한 칸. (?) 는 이 화면 도움말(helpSheet(k)) — 옛 ? 단추는 kit (?) 로 합침
+  function helpBtn(k) { return '<span id="dkHead" data-hk="' + k + '"></span>'; }
   function helpSheet(k) {
     var h = (HELP[lang] && HELP[lang][k]) || HELP.pt[k]; if (!h) return;
     var seen = S.set.helpSeen || {}; seen[k] = 1; setv('helpSeen', seen);

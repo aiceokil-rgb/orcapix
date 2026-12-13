@@ -827,3 +827,11 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 body.has-oad{padding-bottom:44px}body.has-oad .upd-band{bottom:42px}body.has-oad #toast{bottom:46px}body.has-oad.has-upd #toast{bottom:110px}
 }
 .lang-auto.pv{margin:4px 16px 8px}.lang-auto{margin-top:8px}
+
+/* [kit 1.4.9·본부 1213] 머리 오른쪽 kit 세 단추 (?)·테마·언어 — 모든 화면 같은 모양 */
+.bar-c.bar-n{grid-template-columns:0 minmax(0,1fr) max-content}
+.row-b.bar-c.bar-n>h1,.row-b.bar-c.bar-n>.ttl,.bar-c.bar-n>h1{text-align:left!important}
+/* 시작 화면: 단추 줄(찾기·kit 세 단추·내 업체·종)을 위 줄 오른쪽에, 인사·제목은 아래 줄 전체 폭(제목이 좁은 칸에서 네 줄로 깨지지 않게) */
+.top:has(.hm-brand){flex-wrap:wrap;row-gap:6px}
+.top:has(.hm-brand)>.top-r{order:-1;width:100%;justify-content:flex-end}
+.top:has(.hm-brand)>.hm-brand{width:100%}
