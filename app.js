@@ -220,7 +220,19 @@
     });
     return out.slice(0, 6);
   }
-  function langBtn() { return '<button class="chip-b" data-act="lang" type="button">' + lang.toUpperCase() + '</button>'; }
+  // [kit 1.4.9·KIL 1213] 머리줄 오른쪽 = kit 단추 (?) 도움말(처음 안내 다시 보기) · ☀️/🌙 테마 · 🌐 언어 — 모든 앱 같은 모양. 옛 둥근 PT 단추 대신
+  function langBtn() { return '<span id="dkHead"></span>'; }
+  function headMount() { var h = $('#dkHead'); if (!h) return; if (!kitInit()) { setTimeout(headMount, 400); return; } try { DuriupKit.mountHead({ mount: h, help: guideReset }); } catch (e) { /* nada */ } }
+  // 테마 = 밝게·어둡게 두 가지(시스템 없음). index.html 머리 스크립트가 그리기 전에 data-theme 을 붙여 둠(저장값, 없으면 처음만 폰 설정) [KIL 1213]
+  function curTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function applyTheme(m) {
+    m = m === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', m);
+    try { localStorage.setItem('orcapix.theme', m); } catch (e) { /* nada */ }
+    var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', m === 'dark' ? '#0B0F0D' : '#F3F4F1');
+    if (kitReady) try { DuriupKit.themeSync(); } catch (e) { /* nada */ }
+  }
+  function setLang(v) { lang = v; setv('lang', v); document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[v]; route(); }
   // [kit 1.4.1·1208] 옛 아이폰 설치 팁 카드(installTip)는 지움 — 설치 띠·안내는 kit(installMount)가 맡음(신호를 두 곳에서 잡지 않게)
 
   // primeiro uso: escolher profissão
@@ -229,6 +241,7 @@
       '<main class="scroll"><h1 class="h1">' + esc(t('onb_title')) + '</h1><p class="mut">' + esc(t('onb_sub')) + '</p><div class="profs">' +
       S.cat.professions.map(function (p) { return '<button type="button" class="prof" data-prof="' + p.id + '"><span class="pi">' + profIcon(p.id) + '</span>' + esc(nm(p)) + '</button>'; }).join('') +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p><p class="mut sm onb-cri">' + esc(t('onb_criador')) + '</p></main>';
+    headMount();
   }
 
   // Novo / editar
@@ -766,7 +779,8 @@
     });
   }
   function langSheet() {
-    choiceSheet(t('m_lang'), [['pt', 'Português'], ['es', 'Español'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文']], lang, function (v) { lang = v; setv('lang', v); if (kitReady) try { DuriupKit.relang(); } catch (e) {} document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[v]; route(); });
+    if (kitInit()) return DuriupKit.openLang(); // [kit 1.4.9] 언어 창 = kit(언어만, 고르면 바로 닫힘) → setLang
+    choiceSheet(t('m_lang'), [['pt', 'Português'], ['es', 'Español'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文']], lang, setLang);
   }
   function profSheet(cb) {
     choiceSheet(t('m_prof'), allProfs().map(function (p) { return [p.id, nm(p)]; }), S.set.prof, cb); // [M2.28-15] 직접 적은 직업도
@@ -1913,6 +1927,7 @@
       e.preventDefault(); outOpen(a.href);
     });
   }
+  var KIT_MAIS = { lang: { set: setLang }, theme: { get: curTheme, set: applyTheme }, guide: guideReset };
   function kitInit() {
     inAppWire();
     if (kitReady || !window.DuriupKit) return kitReady;
@@ -1920,6 +1935,8 @@
     // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
     // continuam com o voltar do app (pilha, rolagem, rascunho); o kit só fecha as janelas dele.
     try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa' }); kitReady = true; } catch (e) {}
+    // [kit 1.4.9] 머리 단추(mountHead)는 mountMais 의 lang·theme 을 보므로 시작 때 한 번 넘겨 둠(더 보기 칸은 아직 없음 — vMore 가 다시 부름)
+    if (kitReady) try { DuriupKit.mountMais(KIT_MAIS); } catch (e) { /* nada */ }
     return kitReady;
   }
   function vMore() {
@@ -1934,7 +1951,7 @@
       shareTitle: 'OrçaPix',
       notifyUrl: Api.BASE + '/v1/notify', notifyKey: 'op_notify',
       // [kit 1.4·1208] 줄 목록 틀(모든 앱 같음): 언어·사용법·다른 앱·설치 줄은 kit 가 그림 → settings 에는 OrçaPix 고유 줄만
-      lang: { onClick: langSheet },
+      lang: KIT_MAIS.lang, theme: KIT_MAIS.theme, // [kit 1.4.9] 언어 줄 = kit 언어 창, 테마 줄 = kit 스위치(밝게·어둡게) [KIL 1213]
       settings: [
         { icon: ' ', label: L5('m_business'), sub: biz().name ? { pt: biz().name, es: biz().name, en: biz().name, ko: biz().name, zh: biz().name } : L5('m_business_sub'), onClick: function () { go('#/negocio'); } },
         { icon: ' ', label: L5('coupons'), sub: L5('m_coupons_sub'), onClick: function () { go('#/cupons'); } } // [M2.24]
@@ -3089,7 +3106,7 @@
       card('pix', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', t('wn_cob_t'), t('wn_cob_b')) + // [M2.34-1]
       card('reg', '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>', t('wl_r_t'), t('wl_r_b')) +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p></main>';
-    dkPlace();
+    dkPlace(); headMount();
   }
   // ---- 등록 4단계 ----
   var REG_STEPS = ['rg_s1', 'rg_s2', 'rg_s3', 'rg_s4'];

@@ -1,6 +1,7 @@
 /* OrçaPix — tokens do app (Theme.kt) e do design v1: fundo #F3F4F1, cartões brancos, teal #0F766E só em botão e total. */
 :root{--ink:#0B0F0D;--muted:#5B635E;--teal:#0F766E;--teal-soft:#E6F4F1;--bg:#F3F4F1;--card:#FFFFFF;--line:#ECEEEA;--orange:#8A4B00;--orange-soft:#FFF1DB;--blue:#1D4ED8;--green:#0E6B3E;--dash:#B8BEB9;--dark:#0B0F0D;--on-dark:#FFFFFF}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#F3F4F1;--muted:#A9B0AB;--teal:#2DD4BF;--teal-soft:#123A35;--bg:#0B0F0D;--card:#161B18;--line:#262C29;--orange:#f5c26b;--orange-soft:#3a2a10;--blue:#7aa2ff;--green:#4ade80;--dash:#3b423e;--dark:#F3F4F1;--on-dark:#0B0F0D}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--ink:#F3F4F1;--muted:#A9B0AB;--teal:#2DD4BF;--teal-soft:#123A35;--bg:#0B0F0D;--card:#161B18;--line:#262C29;--orange:#f5c26b;--orange-soft:#3a2a10;--blue:#7aa2ff;--green:#4ade80;--dash:#3b423e;--dark:#F3F4F1;--on-dark:#0B0F0D}}
+:root[data-theme="dark"]{--ink:#F3F4F1;--muted:#A9B0AB;--teal:#2DD4BF;--teal-soft:#123A35;--bg:#0B0F0D;--card:#161B18;--line:#262C29;--orange:#f5c26b;--orange-soft:#3a2a10;--blue:#7aa2ff;--green:#4ade80;--dash:#3b423e;--dark:#F3F4F1;--on-dark:#0B0F0D}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR","PingFang SC",sans-serif}
@@ -90,7 +91,6 @@ h1,h2,b.huge,.huge,.tot{font-family:"Inter Tight",Inter,system-ui,sans-serif}
 .foot>div{flex:1;display:flex;flex-direction:column;min-width:0}.tot{font-weight:600;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}.foot .btn{white-space:nowrap;padding:0 16px}
 .btn{height:52px;padding:0 20px;border-radius:999px;background:var(--teal);color:#fff;font:600 16px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0}
 .btn.sm{height:40px;font-size:14px}.btn.ghost{background:var(--teal-soft);color:var(--teal)}.btn:disabled{opacity:.4}
-:root[data-theme="dark"] .btn:not(.ghost),:root:not([data-theme="light"]) .btn:not(.ghost){}
 /* papel (PDF) */
 .paper{background:#fff;color:#0B0F0D;border-radius:12px;padding:18px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px;font-size:12px}
 .p-top{display:flex;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px solid #0F766E}
@@ -262,7 +262,8 @@ label.check.big{min-height:44px;font-size:15px}label.check.big input{width:22px;
 #dkMais .dk-m-copy{min-width:64px;justify-content:center}
 /* M2.5 (1128) */
 :root{--field-bd:#B8BEB9;--field-bg:#FAFBF9}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--field-bd:#5A635D;--field-bg:#101512}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--field-bd:#5A635D;--field-bg:#101512}}
+:root[data-theme="dark"]{--field-bd:#5A635D;--field-bg:#101512}
 input:not([type=checkbox]):not([type=file]),textarea,select.sel{border:1px solid var(--field-bd)!important;background:var(--field-bg)!important}
 input:not([type=checkbox]):focus,textarea:focus,select.sel:focus{border-color:var(--teal)!important;outline:2px solid color-mix(in srgb,var(--teal) 22%,transparent)}
 .search{border:1px solid var(--field-bd);background:var(--field-bg)}.search input:not([type=checkbox]){border:0!important;background:transparent!important;outline:0}
@@ -474,7 +475,8 @@ details.opts .card{box-shadow:none;margin:0}
 /* [M2.16] olhar para a minha vez + novidades */
 /* [M2.23-1] 색 규칙(docs/notes/색규칙.md): 새로 온 것 = 주황(연한 바탕 + 진한 테두리 + 배지 글) · 끝난 것·확인된 것 = 초록 · 내가 보낸 것 = 청록 · 기다림 = 회색 */
 :root{--news-bg:#FFF1DB;--news-ink:#7C2D12;--news-bd:#C2410C;--done-bg:#E7F6EE;--done-ink:#0E6B3E;--wait-bg:#F1F2EF}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--news-bg:#3B2210;--news-ink:#FDBA74;--news-bd:#F97316;--done-bg:#12301F;--done-ink:#4ADE80;--wait-bg:#1E2421}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--news-bg:#3B2210;--news-ink:#FDBA74;--news-bd:#F97316;--done-bg:#12301F;--done-ink:#4ADE80;--wait-bg:#1E2421}}
+:root[data-theme="dark"]{--news-bg:#3B2210;--news-ink:#FDBA74;--news-bd:#F97316;--done-bg:#12301F;--done-ink:#4ADE80;--wait-bg:#1E2421}
 @keyframes nsPulse{0%,100%{box-shadow:inset 0 0 0 2px var(--teal),0 0 0 0 rgba(15,118,110,0)}50%{box-shadow:inset 0 0 0 2px var(--teal),0 0 0 7px rgba(15,118,110,.22)}}
 @keyframes nsNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
 @keyframes nsGlow{0%,100%{filter:none}50%{filter:brightness(1.12)}}
@@ -708,7 +710,8 @@ body.has-oad{padding-bottom:84px}body.has-oad .upd-band{bottom:72px}body.has-oad
 .foot .btn[data-act=sendNow] .sn{overflow:visible;text-overflow:clip;flex:none} /* 글은 고정이라 줄이지 않고, 넘치면 typo.js FIT 가 글자 크기를 맞춤 */
 /* [M2.27] 내가 해야 할 일 = 빨강 · 화면 이름 가운데 크게 · 손님 화면 Pix 카드·서명 잠금 · 미리 보기 글 */
 :root{--todo-bg:#FEE2E2;--todo-bd:#DC2626;--todo-ink:#991B1B}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--todo-bg:#3B1212;--todo-bd:#F87171;--todo-ink:#FCA5A5}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--todo-bg:#3B1212;--todo-bd:#F87171;--todo-ink:#FCA5A5}}
+:root[data-theme="dark"]{--todo-bg:#3B1212;--todo-bd:#F87171;--todo-ink:#FCA5A5}
 @keyframes nsPulseR{0%,100%{box-shadow:inset 0 0 0 3px var(--todo-bd),0 0 0 0 rgba(220,38,38,0)}50%{box-shadow:inset 0 0 0 3px var(--todo-bd),0 0 0 7px rgba(220,38,38,.22)}}
 @keyframes urgArr{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
 .ns-card.urgent{box-shadow:inset 0 0 0 3px var(--todo-bd);animation:nsPulseR 1.6s ease-in-out 4}
