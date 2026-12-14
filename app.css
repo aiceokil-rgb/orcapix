@@ -840,3 +840,5 @@ body.has-oad{padding-bottom:44px}body.has-oad .upd-band{bottom:42px}body.has-oad
 img.logo{display:block;flex:none;object-fit:cover;background:none}
 .hd h1{display:flex;align-items:center;gap:10px;min-width:0}.hd h1 .logo{width:32px;height:32px;border-radius:10px}
 .top:has(.hm-brand)>.top-r>.logo{margin-right:auto}.hm-brand .logo{display:none} /* 처음 화면: 단추 줄이 위라 로고는 그 줄 맨 왼쪽 [KIL 1214] */
+.bar .logo{width:30px;height:30px;border-radius:9px} /* 하위 화면: 뒤로 < 바로 옆 로고, 머리줄(sticky)과 같이 고정 [KIL 1214] */
+.bar-c.bar-2{grid-template-columns:max-content minmax(0,1fr);row-gap:2px}.bar-c.bar-2>.bar-l{grid-row:1;grid-column:1}.bar-c.bar-2>.bar-r{grid-row:1;grid-column:2;justify-self:end}.bar-c.bar-2>h1,.bar-c.bar-2>.ttl{grid-row:2;grid-column:1/-1;text-align:center} /* 제목이 잘리면 둘째 줄 [KIL 1214] */

@@ -286,7 +286,7 @@
       return '<button type="button" data-dep="' + pc + '" class="' + (d.depositPct === pc ? 'on' : '') + '">' + pc + '%' + (d.depositPct === pc && amt ? ' · ' + brl(amt) : '') + '</button>';
     }).join('') + '</span></div>';
     app.innerHTML =
-      '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(d.quick ? t(d.qkMode === 'cob' ? 'wn_cob_t' : d.qkMode === 'rec' ? 'k_rec' : 'qk_title') : t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
+      '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(d.quick ? t(d.qkMode === 'cob' ? 'wn_cob_t' : d.qkMode === 'rec' ? 'k_rec' : 'qk_title') : t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
       (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.quick ? 'quick' : d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
       (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>') +
@@ -408,7 +408,7 @@
     var dfmt = function (ms) { return new Date(ms).toLocaleDateString(K.loc, { day: '2-digit', month: '2-digit', year: 'numeric' }); };
     var o = d.os || {}, r = d.rec || {};
     app.innerHTML =
-      '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' + helpBtn('doc') + '<button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
+      '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' + helpBtn('doc') + '<button class="ib" type="button" data-act="docmenu" aria-label="' + esc(t('menu')) + '">' + ICON.more + '</button></header>' +
       (d.sentAt ? '<a class="strip" href="#/r/' + d.id + '"><i style="background:' + STATUS_COLOR[st] + '"></i>' + esc(t('s_' + st)) + (dirty ? ' · ' + esc(t('changed_not_sent')) : '') + '<span>' + esc(t('see_history')) + ' ›</span></a>' : '') +
       (function () { if (!d.sentAt || d.canceled) return ''; var x = ns(d); return x.now ? '<div class="doc-now">' + nowCard(d, x, {}) + '</div>' : ''; })() + // [M2.34] 보낸 뒤 머무는 이 화면에 할 일이 작은 줄뿐이라 '다시 보내기'가 가장 큰 버튼이었음
       (d.langAuto ? '<p class="mut sm lang-auto pv">' + esc(t('lang_auto', { l: DT(L).name })) + '</p>' : '') + // [M2.35-2] 첫 문서는 언어 창 없이 보냄 — 여기서 바꿈
@@ -479,7 +479,7 @@
     var r = d.remote || {}, tt = totals(d), st = status(d), last = r.lastReply;
     var hist = (d.history || []).slice().sort(function (a, b) { return a.at - b.at; });
     var lineById = {}; (r.doc ? r.doc.lines : d.lines).forEach(function (l) { lineById[l.id] = l; });
-    var h = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(t('scr_reply')) + '</h1><span>' + esc(d.client.nick) + ' · ' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="ib see-doc" href="#/doc/' + d.id + '" aria-label="' + esc(t('see_doc')) + '" title="' + esc(t('see_doc')) + '">' + svgIc('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 22) + '</a>' + helpBtn('resp') + '</header><main class="scroll pad-b">';
+    var h = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<div class="ttl"><h1>' + esc(t('scr_reply')) + '</h1><span>' + esc(d.client.nick) + ' · ' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + brl(tt.total) + '</span></div><a class="ib see-doc" href="#/doc/' + d.id + '" aria-label="' + esc(t('see_doc')) + '" title="' + esc(t('see_doc')) + '">' + svgIc('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 22) + '</a>' + helpBtn('resp') + '</header><main class="scroll pad-b">';
     if (d.sentAt && !d.canceled && !r.canceled) { var xr = ns(d); if (xr.now && xr.now.act !== 'resp') h += '<div class="doc-now">' + nowCard(d, xr, {}) + '</div>'; } // [M2.34] 답 화면에도 지금 할 일 카드(전에는 PDF·청구·새로 고침 세 버튼이 같은 무게라 무엇을 할지 몰랐음)
     h += '<section class="card hist chat">' + hist.map(function (e) { return histRow(e, seenR); }).join('') + (d.server ? '' : '<p class="mut sm">' + esc(t('not_uploaded')) + '</p>') + '</section>';
     if (r.canceled || d.canceled) h += '<section class="card"><b>' + esc(t('s_canceled')) + '</b></section>';
@@ -1153,6 +1153,7 @@
       var cs = getComputedStyle(hd), cw = hd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = side * 2 + tw + 6 > cw; // 한쪽 버튼이 넓으면: 뒤로가 있으면 한 줄(이름은 남은 칸 가운데), 없으면 이름 위 줄 가운데·버튼 아래 줄
       var one = wide && !l.children.length && tw + r.scrollWidth + 12 <= cw; // [kit 1.4.9] 뒤로 없고 이름 + 버튼이 한 줄에 들어가면: 이름 왼쪽·버튼 오른쪽 한 줄(두 줄로 쌓지 않음)
       hd.classList.toggle('bar-a', wide && !!l.children.length); hd.classList.toggle('bar-n', one); hd.classList.toggle('bar-s', wide && !l.children.length && !one);
+      hd.classList.remove('bar-2'); if (th.scrollWidth > th.clientWidth + 1) hd.classList.add('bar-2'); // [KIL 1214] 로고가 들어가 제목이 잘리면: 단추 줄 아래 둘째 줄로
     });
   }
   if (window.MutationObserver) new MutationObserver(function () { requestAnimationFrame(barFix); }).observe(app, { childList: true }); // 화면을 route 밖에서 다시 그려도(편집기 등) 막대 정렬
@@ -1270,7 +1271,7 @@
   var pendingSend = null; // documento esperando os dados do negócio para enviar
   function vBiz() {
     var b = biz(), profs = profsOf(), cps = (S.set.coupons || []);
-    var h = '<header class="bar"><a class="ib" data-back href="' + (pendingSend ? '#/doc/' + pendingSend : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('m_business')) + '</h1><span class="saved-tag" id="savedTag">✓ ' + esc(t('saved')) + '</span>' + helpBtn('negocio') + '</header>' +
+    var h = '<header class="bar"><a class="ib" data-back href="' + (pendingSend ? '#/doc/' + pendingSend : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(t('m_business')) + '</h1><span class="saved-tag" id="savedTag">✓ ' + esc(t('saved')) + '</span>' + helpBtn('negocio') + '</header>' +
       '<main class="scroll pad-b">' +
       (pendingSend ? '<p class="warn-box">' + esc(t('biz_needed')) + '</p>' : '') +
       '<section class="card"><div class="logo-row"><button type="button" class="p-logo lg" id="lgb" aria-label="' + esc(t('add_logo')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</button><div><button type="button" class="pill gray" id="lgb2">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button>' + (b.logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
@@ -1370,7 +1371,7 @@
   /** [M2.24-2] 쿠폰 화면 — Mais·내 업체에서 들어옴 */
   function vCoupons() {
     var cps = S.set.coupons || [], bp = bizPub();
-    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('coupons')) + '</h1></header><main class="scroll pad-b cp-scr">' +
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(t('coupons')) + '</h1></header><main class="scroll pad-b cp-scr">' +
       '<p class="mut">' + esc(t('cp_intro')) + '</p><button type="button" class="btn big-b" data-act="newCoupon">+ ' + esc(t('new_coupon')) + '</button>' +
       (cps.length ? '<section class="card">' + cps.map(couponRow).join('') + '</section>' : '<p class="mut sm center">' + esc(t('no_coupons')) + '</p>') +
       (bp && bp.published ? '' : '<p class="mut sm">' + esc(t('cp_nopage')) + ' <a class="link" href="#/pagina">' + esc(t('bz_card_reg')) + '</a></p>') + '</main>';
@@ -1821,7 +1822,7 @@
   }
   /** novo orçamento com 2+ profissões: primeiro escolhe a profissão */
   function vProfStep() {
-    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('new_quote')) + '</h1>' + helpBtn('novo') + '</header><main class="scroll"><h2 class="h1">' + esc(t('which_prof')) + '</h2><div class="profs big">' +
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(t('new_quote')) + '</h1>' + helpBtn('novo') + '</header><main class="scroll"><h2 class="h1">' + esc(t('which_prof')) + '</h2><div class="profs big">' +
       profsOf().map(function (x) { return '<button type="button" class="prof" data-pstep="' + x + '"><span class="pi">' + profIcon(x) + '</span>' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div></main>';
   }
 
@@ -2551,7 +2552,7 @@
     var prof = d ? d.prof : id, c = ctNorm(ctGet(mode, id), prof), own = c.mode === 'own', r = d ? d.remote || {} : {};
     var X = Contract.parts(Object.assign(ctSample(mode, id), { ct: { mode: 'model', items: c.items } }));
     var profs = profsOf(), ow = c.own || {};
-    var h = '<header class="bar"><a class="ib" data-back href="' + (d ? '#/d/' + id : '#/negocio') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(d ? t('ct_edit_doc') : t('ct_model')) + (d ? ' <span>nº ' + esc(d.num) + '</span>' : '') + '</h1></header><main class="scroll pad-b ct-scr">';
+    var h = '<header class="bar"><a class="ib" data-back href="' + (d ? '#/d/' + id : '#/negocio') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(d ? t('ct_edit_doc') : t('ct_model')) + (d ? ' <span>nº ' + esc(d.num) + '</span>' : '') + '</h1></header><main class="scroll pad-b ct-scr">';
     if (!d && profs.length > 1) h += '<div class="chips">' + profs.map(function (x) { return '<a class="chip-s' + (x === id ? ' on' : '') + '" href="#/ct/m/' + x + '">' + esc(nm(profOf(x))) + '</a>'; }).join('') + '</div>';
     h += '<p class="mut sm">' + esc(d ? t('ct_doc_sub') : t('ct_model_sub')) + '</p>' +
       '<div class="seg"><button type="button" aria-pressed="' + !own + '" data-ctmode="model">' + esc(t('ct_mode_cl')) + '</button><button type="button" aria-pressed="' + own + '" data-ctmode="own">' + esc(t('ct_mode_own')) + '</button></div>' +
@@ -2801,7 +2802,7 @@
       if (s.s === 'now') return '<li class="vs now"><span class="vs-n">' + (i + 1) + '</span>' + nowCard(Object.assign({}, d, { unread: wasNew }), x, { tips: true, news: true, seen: true }) + '</li>';
       return '<li class="vs todo"><span class="vs-n">' + (i + 1) + '</span><span class="vs-t">' + lab + '</span></li>';
     }).join('');
-    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><div class="ttl"><h1>' + esc(t('k_' + d.kind)) + '</h1><span>' + esc((d.client.nick || '—') + ' · ' + brl(tt.total)) + ' · nº ' + esc(d.num) + (p ? ' · ' + esc(nm(p)) : '') + (isPractice(d) ? ' · ' + esc(t('prac_tag')) : '') + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<div class="ttl"><h1>' + esc(t('k_' + d.kind)) + '</h1><span>' + esc((d.client.nick || '—') + ' · ' + brl(tt.total)) + ' · nº ' + esc(d.num) + (p ? ' · ' + esc(nm(p)) : '') + (isPractice(d) ? ' · ' + esc(t('prac_tag')) : '') + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
       tellCard(d, true) +
       (x.steps.length ? '<ol class="vsteps' + (wasNew ? ' seen-now' : '') + '" aria-label="' + esc(t('d_history')) + '">' + steps +
         (x.now.who === 'done' ? '<li class="vs now fin"><span class="vs-n">' + ICON_OK + '</span>' + nowCard(d, x, {}) + '</li>' : '') + // [M2.29-2] 다 끝나면 "지금" 칸이 없어 아무 카드도 안 보였음
@@ -2944,7 +2945,7 @@
     if (!bp) regStart(regFrom || 'biz'); // [M2.21] {from}
     if (!fi) Api.founder().then(function (x) { founderCache = x; if (curHash() === '#/pagina') vPub(); }).catch(function () {});
     var chip = function (x) { var p = profOf(x); return '<button type="button" class="chip-s' + (d.profs.indexOf(x) >= 0 ? ' on' : '') + '" data-pubprof="' + x + '">' + esc(p ? nm(p) : x) + '</button>'; };
-    var h = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b pub-reg">' +
+    var h = '<header class="bar"><a class="ib" data-back href="#/negocio" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b pub-reg">' +
       (bp ? '' : regAnyPre(pre) ? '' : '<p class="rg-new">' + esc(t('rg_new')) + '</p>') + // [M2.22] "확인만 하세요" 는 실제로 채운 칸에만(칸마다 filledHint)
       '<section class="card"><div class="row" style="align-items:center;gap:12px"><span class="p-logo lg" id="pubLg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span>' +
       (pre.logo || pre.name ? '<span class="mut sm">' + esc(t('bz_reg_logo')) + '</span>' : '<span class="mut sm">' + esc(t('rg_logo_auto')) + '</span>') + '</div>' +
@@ -3306,10 +3307,10 @@
     if (bizPub() && n !== 5) return go('#/negocio');
     regStart(regFrom || 'link');
     var b = biz(), d = pubDraft(), h = '', pre = n < 5 ? regPre() : {};
-    var head = '<header class="bar"><a class="ib" data-back href="' + (n > 1 && n < 5 ? '#/registro/' + (n - 1) : S.set.prof ? '#/negocio' : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a><h1>' + esc(t('bz_reg_t')) + '</h1></header>';
+    var head = '<header class="bar"><a class="ib" data-back href="' + (n > 1 && n < 5 ? '#/registro/' + (n - 1) : S.set.prof ? '#/negocio' : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(t('bz_reg_t')) + '</h1></header>';
     if (n === 5) { // 끝: 내 페이지 미리 보기
       var bp = bizPub(), p0 = profOf(S.set.prof), url = bp ? Api.pubLink(bp.slug) : '';
-      app.innerHTML = '<header class="bar"><h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b rg rg-done">' +
+      app.innerHTML = '<header class="bar">' + logoImg() + '<h1>' + esc(t('bz_reg_t')) + '</h1></header><main class="scroll pad-b rg rg-done">' +
         '<p class="rg-ok">' + svgIc('<path d="M20 6 9 17l-5-5"/>', 28) + '<b>' + esc(t('rg_done_t')) + '</b></p>' +
         '<section class="card rg-prev"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="p-logo lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</span><div style="min-width:0"><b>' + esc(b.name || '') + '</b><span class="mut sm" style="display:block">' + esc([p0 ? nm(p0) : '', d.city].filter(Boolean).join(' · ')) + '</span></div></div>' +
         founderNo(bp) + (bp && bp.founder ? '<span class="fd-b">' + esc(t('bz_fd_you', { y: bp.founderYear, d: bp.founderDiscount || 50 })) + '</span>' : '') +
