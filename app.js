@@ -1153,7 +1153,7 @@
       var cs = getComputedStyle(hd), cw = hd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = side * 2 + tw + 6 > cw; // 한쪽 버튼이 넓으면: 뒤로가 있으면 한 줄(이름은 남은 칸 가운데), 없으면 이름 위 줄 가운데·버튼 아래 줄
       var one = wide && !l.children.length && tw + r.scrollWidth + 12 <= cw; // [kit 1.4.9] 뒤로 없고 이름 + 버튼이 한 줄에 들어가면: 이름 왼쪽·버튼 오른쪽 한 줄(두 줄로 쌓지 않음)
       hd.classList.toggle('bar-a', wide && !!l.children.length); hd.classList.toggle('bar-n', one); hd.classList.toggle('bar-s', wide && !l.children.length && !one);
-      hd.classList.remove('bar-2'); if (th.scrollWidth > th.clientWidth + 1) hd.classList.add('bar-2'); // [KIL 1214] 로고가 들어가 제목이 잘리면: 단추 줄 아래 둘째 줄로
+      hd.classList.remove('bar-2'); if (hd.matches('header.bar') || th.scrollWidth > th.clientWidth + 1) hd.classList.add('bar-2'); // [KIL 1214] 하위 화면: 첫 줄 = < 로고 … 단추(고정 머리줄), 제목은 늘 그 아래 둘째 줄. 탭 화면은 잘릴 때만
     });
   }
   if (window.MutationObserver) new MutationObserver(function () { requestAnimationFrame(barFix); }).observe(app, { childList: true }); // 화면을 route 밖에서 다시 그려도(편집기 등) 막대 정렬
