@@ -471,7 +471,7 @@ details.opts .card{box-shadow:none;margin:0}
 .cp-think{align-self:center;font-size:13px;color:var(--muted);text-decoration:underline}
 .cp-next{text-align:center;margin:0}
 .cp-items>summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}
-.dt-foot .pill,.dt-more>summary.pill{background:var(--card)}.hm-brand .logo{display:none}
+.dt-foot .pill,.dt-more>summary.pill{background:var(--card)}
 /* [M2.16] olhar para a minha vez + novidades */
 /* [M2.23-1] 색 규칙(docs/notes/색규칙.md): 새로 온 것 = 주황(연한 바탕 + 진한 테두리 + 배지 글) · 끝난 것·확인된 것 = 초록 · 내가 보낸 것 = 청록 · 기다림 = 회색 */
 :root{--news-bg:#FFF1DB;--news-ink:#7C2D12;--news-bd:#C2410C;--done-bg:#E7F6EE;--done-ink:#0E6B3E;--wait-bg:#F1F2EF}
@@ -835,3 +835,8 @@ body.has-oad{padding-bottom:44px}body.has-oad .upd-band{bottom:42px}body.has-oad
 .top:has(.hm-brand){flex-wrap:wrap;row-gap:6px}
 .top:has(.hm-brand)>.top-r{order:-1;width:100%;justify-content:flex-end}
 .top:has(.hm-brand)>.hm-brand{width:100%}
+
+/* [KIL 1214] 머리줄 로고 = 아이콘 그림, 탭 화면 제목 앞에도 */
+img.logo{display:block;flex:none;object-fit:cover;background:none}
+.hd h1{display:flex;align-items:center;gap:10px;min-width:0}.hd h1 .logo{width:32px;height:32px;border-radius:10px}
+.top:has(.hm-brand)>.top-r>.logo{margin-right:auto}.hm-brand .logo{display:none} /* 처음 화면: 단추 줄이 위라 로고는 그 줄 맨 왼쪽 [KIL 1214] */

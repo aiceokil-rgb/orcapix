@@ -181,6 +181,8 @@
   var FILTERS = { all: null, sent: ['sent', 'viewed', 'replied'], approved: ['accepted', 'scheduling', 'sign', 'working'], receivable: ['deposit', 'working', 'to_receive', 'claimed'], paid: ['paid'] };
 
   // ---------- telas ----------
+  // [KIL 1214] 머리줄 왼쪽 위 처음 = 앱 로고(아이콘 그림). 글자 'O' 상자 대신
+  function logoImg() { return '<img class="logo" src="icons/icon-192.png" alt="OrçaPix" width="36" height="36">'; }
   function nav(active) {
     var it = [['home', '#/', ICON.home, t('tab_home')], ['docs', '#/docs', ICON.docs, t('tab_docs')], ['clients', '#/clientes', ICON.users, t('tab_clients')], ['more', '#/mais', ICON.dots, t('tab_more')]];
     return '<nav class="nav">' + it.map(function (x) { return '<a href="' + x[1] + '"' + (x[0] === active ? ' class="on"' : '') + '>' + x[2] + (x[0] === 'home' ? '<b class="nav-n" hidden></b>' : x[0] === 'docs' ? '<b class="nav-t" hidden aria-label="' + esc(t('todo_tab')) + '">!</b>' : '') + '<span>' + esc(x[3]) + '</span></a>'; }).join('') + '</nav>';
@@ -238,7 +240,7 @@
 
   // primeiro uso: escolher profissão
   function vOnboard() {
-    app.innerHTML = '<header class="top">' + (curHash() === '#/prof' ? '<a class="ib" data-back href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' : '') + '<div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
+    app.innerHTML = '<header class="top">' + (curHash() === '#/prof' ? '<a class="ib" data-back href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' : '') + '<div class="brand">' + logoImg() + '<div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
       '<main class="scroll"><h1 class="h1">' + esc(t('onb_title')) + '</h1><p class="mut">' + esc(t('onb_sub')) + '</p><div class="profs">' +
       S.cat.professions.map(function (p) { return '<button type="button" class="prof" data-prof="' + p.id + '"><span class="pi">' + profIcon(p.id) + '</span>' + esc(nm(p)) + '</button>'; }).join('') +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p><p class="mut sm onb-cri">' + esc(t('onb_criador')) + '</p></main>';
@@ -451,7 +453,7 @@
     }).sort(function (a, b) { if (qn != null) { var x = parseInt(a.num, 10) === qn, y = parseInt(b.num, 10) === qn; if (x !== y) return x ? -1 : 1; } return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var today = new Date().setHours(0, 0, 0, 0), week = today - 6 * 86400000, groups = {};
     list.forEach(function (d) { var g = d.updatedAt >= today ? 'today' : d.updatedAt >= week ? 'week' : 'older'; (groups[g] = groups[g] || []).push(d); });
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_docs')) + '</h1><span class="grow"></span><button type="button" class="pill gray sm-p" data-act="quickRec">' + ICON_REC + esc(t('qk_short')) + '</button>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + logoImg() + esc(t('tab_docs')) + '</h1><span class="grow"></span><button type="button" class="pill gray sm-p" data-act="quickRec">' + ICON_REC + esc(t('qk_short')) + '</button>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
       '<div class="fchips" role="group">' + Object.keys(FILTERS).map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="' + (docFilter === k) + '">' + esc(t('f_' + k)) + '</button>'; }).join('') + '</div></header>' +
       '<main class="scroll">' + (S.docs.some(isPractice) ? '<button type="button" class="link red prac-clear" data-act="pracClear">' + esc(t('prac_clear')) + '</button>' : '') + (list.length ? ['today', 'week', 'older'].filter(function (g) { return groups[g]; }).map(function (g) {
         return '<span class="grp">' + esc(t('g_' + g)) + '</span>' + groups[g].map(docItem).join('');
@@ -604,7 +606,7 @@
   // Clientes
   function vClients() {
     var list = allClients();
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_clients')) + '</h1>' + helpBtn('clientes') + '</div>' +
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + logoImg() + esc(t('tab_clients')) + '</h1>' + helpBtn('clientes') + '</div>' +
       '<div class="row"><button type="button" class="btn grow" data-act="newClient">+ ' + esc(t('new_client')) + '</button><button type="button" class="pill gray" data-act="importClients">' + esc(t('import_short')) + '</button></div></header><main class="scroll">' +
       (list.length ? list.map(function (c) {
         return '<div class="doc cl-row" data-ck="' + esc(clientKey(c)) + '"><span class="av">' + esc(initials(c.nick)) + '</span><div class="grow"><b>' + esc(c.nick) + '</b><span>' + esc([Inp.phoneText(c.phone || ''), c.city].filter(Boolean).join(' · ') || t('no_phone')) + (c.n ? ' · ' + esc(t('client_line', { n: c.n, v: brl(c.paid) })) : '') + '</span>' +
@@ -1944,7 +1946,7 @@
     return kitReady;
   }
   function vMore() {
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><section class="card">' + pushRow() + '</section><div id="dkMais"></div></main>' + adSlot() + nav('more');
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + logoImg() + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><section class="card">' + pushRow() + '</section><div id="dkMais"></div></main>' + adSlot() + nav('more');
     if (!kitInit()) { setTimeout(function () { if (/^#\/mais/.test(location.hash) && window.DuriupKit) vMore(); }, 400); return; }
     var L5 = function (k) { var o = {}; ['pt', 'es', 'en', 'ko', 'zh'].forEach(function (l) { o[l] = (I18N[l] && I18N[l][k]) || I18N.pt[k]; }); return o; };
     DuriupKit.mountMais({
@@ -2757,8 +2759,8 @@
     var head = function (d) { return '<div class="row-b hm-h"><b>' + esc(d.client.nick || '—') + ' · ' + brl(totals(d).total) + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span class="mut sm">' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(ago(d.updatedAt || d.createdAt)) + '</span></div>'; };
     var newBtn = profsOf().length > 1 ? '<button type="button" class="fab hm-new" data-act="newq">' + ICON.plus + esc(t('hm_new')) + '</button>' : '<a class="fab hm-new" href="#/novo">' + ICON.plus + esc(t('hm_new')) + '</a>';
     app.innerHTML =
-      '<header class="top"><div class="brand hm-brand"><span class="logo">O</span><div><span>' + esc(t('hm_hello', { b: b.name || 'OrçaPix' })) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
-      '<div class="top-r"><a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
+      '<header class="top"><div class="brand hm-brand">' + logoImg() + '<div><span>' + esc(t('hm_hello', { b: b.name || 'OrçaPix' })) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
+      '<div class="top-r">' + logoImg() + '<a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
       '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : b.name ? esc(initials(b.name)) : svgIc(PROF_PATH._biz, 22)) + '</a></div></header>' +
       '<main class="scroll hm">' + DK_SLOT +
       (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
@@ -3104,7 +3106,7 @@
   var profNext = null;
   function vWelcome() {
     var card = function (k, ic, tt, sub) { return '<button type="button" class="wl-card" data-start="' + k + '"><span class="wl-ic">' + svgIc(ic, 26) + '</span><span class="wl-tx"><b>' + esc(tt) + '</b><span>' + esc(sub) + '</span></span><span class="wl-go" aria-hidden="true">›</span></button>'; };
-    app.innerHTML = '<header class="top"><div class="brand"><span class="logo">O</span><div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
+    app.innerHTML = '<header class="top"><div class="brand">' + logoImg() + '<div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
       '<main class="scroll">' + DK_SLOT + '<h1 class="h1">' + esc(t('wl_title')) + '</h1><p class="mut">' + esc(t('wl_sub')) + '</p><div class="wl-cards">' +
       card('quote', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', t('wl_q_t'), t('wl_q_b')) +
       card('pix', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', t('wn_cob_t'), t('wn_cob_b')) + // [M2.34-1]
