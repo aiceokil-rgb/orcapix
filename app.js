@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.25';
+  var VERSION = '1.2.26';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -148,7 +148,7 @@
   function biz() { return S.set.biz || {}; }
   function bizReady() { var b = biz(); return !!(b.name && b.pix && b.pix.value); } // [M2.35-2] 도시는 보내기에 필요 없음(공개 페이지 등록 때 물음)
   function profOf(id) { return (S.cat && S.cat.professions.concat(S.set.customProfs || []).find(function (p) { return p.id === id; })) || null; }
-  function nm(o) { return (o && o.names && (o.names[lang] || o.names.pt)) || ''; }
+  function nm(o) { return (o && o.names && (o.names[lang] || o.names.pt || o.names[Object.keys(o.names)[0]])) || ''; } // [1221] 직접 적은 직업은 적은 언어 이름만 있을 수 있음
   // [M2.2-7] Número do documento: o maior entre o contador e (maior número já usado + 1). Antes vinha só do contador,
   // que em algumas rotas não avançava (v1.0.1 só ao enviar; duplicar; backup importado) → o mesmo número de novo.
   function maxDocNum() { return S.docs.reduce(function (m, d) { return Math.max(m, parseInt(String(d.num || '').replace(/\D/g, ''), 10) || 0); }, 0); }
@@ -159,7 +159,7 @@
     var b = biz(), p = profOf(d.prof);
     return {
       kind: d.kind, num: d.num, createdAt: d.createdAt, validDays: d.kind === 'orc' ? d.validDays : 0,
-      biz: { name: b.name, call: b.call || '', prof: p ? p.names.pt : '', city: b.city, wa: b.wa || '', docid: b.docid || '', pix: b.pix || null, logo: b.logo || null },
+      biz: { name: b.name, call: b.call || '', prof: p ? (p.names.pt || nm(p)) : '', city: b.city, wa: b.wa || '', docid: b.docid || '', pix: b.pix || null, logo: b.logo || null },
       client: { nick: d.client.nick },
       lang: docLang(d),
       lines: d.lines.map(function (l) { return { id: l.id, name: l.name, names: l.names, unit: l.unit, qty: l.qty, price: l.price, material: !!l.material }; }),
@@ -1712,7 +1712,7 @@
   }
   function askPtNames(d, list, done) {
     sheet(sheetHead(t('pt_names')) + '<p class="mut sm">' + esc(t('pt_names_sub')) + '</p>' + list.map(function (l, i) {
-      return '<label>' + esc(l.name) + '<input data-ptn="' + i + '" maxlength="120" value="' + esc((l.names && l.names.pt) || '') + '"></label>';
+      return '<label>' + esc(l.name) + '<input data-ptn="' + i + '" maxlength="120" value="' + esc((l.names && l.names.pt) || l.name || '') + '"></label>';
     }).join('') + sheetFoot(t('ok')), function (el) {
       el.addEventListener('click', function (e) {
         if (e.target.id !== 'ok') return;
@@ -1789,6 +1789,8 @@
 
   // [M2.3-4] profissões: lista com + / −, "Outro" cria uma profissão com nome
   function allProfs() { return S.cat.professions.concat(S.set.customProfs || []); }
+  /** [1221] 등록 1단계 칩: 직접 적은 직업을 '기타' 앞에(전에는 골라도 칩이 안 보였음) */
+  function regProfs() { var a = S.cat.professions.filter(function (p) { return p.id !== 'outro'; }), o = S.cat.professions.filter(function (p) { return p.id === 'outro'; }); return a.concat(S.set.customProfs || [], o); }
   function addProfSheet(done) {
     var mine = profsOf();
     sheet(sheetHead(t('add_prof')) + '<div class="chips">' + S.cat.professions.filter(function (p) { return p.id !== 'outro' && mine.indexOf(p.id) < 0; }).map(function (p) { return '<button type="button" class="chip-s" data-ap="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') +
@@ -1807,7 +1809,7 @@
         var b = e.target.closest('[data-ap]'); if (b) { closeSheet(); return done(b.dataset.ap); }
         if (e.target.id === 'ok') {
           var n = inp.value.trim(); if (!n) return inp.focus();
-          var names = {}; names[lang] = n;
+          var names = {}; ['pt', 'en', 'es', 'ko', 'zh'].forEach(function (L) { names[L] = n; }); // [1221] 적은 이름을 5개 언어 모두에 — 손님 언어 문서·공개 페이지에서 빈칸이 되던 것
           var p = { id: 'cp_' + rid(6), names: names, items: [], custom: true };
           setv('customProfs', (S.set.customProfs || []).concat([p])).then(function () { closeSheet(); done(p.id); });
         }
@@ -2917,7 +2919,7 @@
     var b = biz(), ps = (d.profs && d.profs.length ? d.profs : profsOf()).map(function (x) { var p = profOf(x); return p ? { id: x, names: p.names || {} } : null; }).filter(Boolean);
     var mine = {}; S.docs.forEach(function (doc) { if (doc.kind === 'orc' && !doc.practice) doc.lines.forEach(function (l) { if (!l.material) mine[l.id] = (mine[l.id] || 0) + 1; }); });
     var top = Object.keys(mine).sort(function (x, y) { return mine[y] - mine[x]; }).slice(0, 6).map(function (id) { var l = null; S.docs.some(function (doc) { return doc.lines.some(function (x) { if (x.id === id) { l = x; return true; } }); }); return l ? PdfDoc.lineName(l, 'pt') : ''; }).filter(Boolean);
-    return { name: b.name, logo: b.logo || null, profs: ps, profName: ps[0] ? (ps[0].names.pt || ps[0].id) : '', uf: d.uf, city: d.city, hoods: d.hoods, bio: d.bio, wa: b.wa || '', items: top, lang: lang, call: b.call || '', addr: d.addr && d.addr.show ? { rua: d.addr.rua, num: d.addr.num, comp: d.addr.comp, show: true } : null }; // [M2.25] 거리·번지는 켰을 때만
+    return { name: b.name, logo: b.logo || null, profs: ps, profName: ps[0] ? (ps[0].names.pt || nm(ps[0]) || ps[0].id) : '', uf: d.uf, city: d.city, hoods: d.hoods, bio: d.bio, wa: b.wa || '', items: top, lang: lang, call: b.call || '', addr: d.addr && d.addr.show ? { rua: d.addr.rua, num: d.addr.num, comp: d.addr.comp, show: true } : null }; // [M2.25] 거리·번지는 켰을 때만
   }
   /** convite: depois do 1º orçamento enviado ou do 1º pagamento confirmado — o que vier primeiro, uma vez só */
   function bizInvite(kind) {
@@ -3286,7 +3288,12 @@
   function koTopic(w) {
     var c = String(w || '').trim().slice(-1), k = c.charCodeAt(0) - 0xAC00;
     if (k >= 0 && k < 11172) return k % 28 ? '은' : '는';
-    return /[aeiouyáéíóúâêôãõ0-9]$/i.test(c) ? '는' : '은';
+    // [1221] 숫자는 한국어로 읽은 끝소리(0 영·1 일·3 삼·6 육·7 칠·8 팔 → 은), 숫자 뒤·대문자 약자의 글자는 글자 이름(L 엘·M 엠·N 엔·R 알 → 은, D 디 → 는)
+    var s = String(w || '').trim();
+    if (/[0-9]$/.test(c)) return /[013678]$/.test(c) ? '은' : '는';
+    var last = (s.match(/[A-Za-zÀ-ÿ]+$/) || [''])[0];
+    if (/[0-9]$/.test(s.slice(0, s.length - last.length)) || (last.length <= 3 && last === last.toUpperCase() && /[A-Z]/.test(last))) return /[LMNR]$/i.test(last) ? '은' : '는';
+    return /([bklmnp]|ng)$/i.test(last) ? '은' : '는'; // 낱말: Duriup(업)·Shop(숍)·Lab(랩) → 은, Silva·Bake·Pix·Elétrica → 는
   }
   function regFounder() {
     var fi = founderCache;
@@ -3323,7 +3330,7 @@
       var sel = profsOf();
       h = (S.set.rgTip ? '' : '<div class="rg-tip"><span>' + (regAnyPre(pre) ? '' : '<b>' + esc(t('rg_new')) + '</b> ') + esc(t('rg_tip2')) + '</span><button type="button" class="link" data-rgtip>' + esc(t('tip_ok')) + '</button></div>') +
         (regAnyPre(pre) || !S.set.rgTip ? '' : '<p class="rg-new">' + esc(t('rg_new')) + '</p>') + '<h2 class="rg-q">' + esc(t('rg_q1')) + '</h2><p class="mut sm">' + esc(t('rg_q1_b')) + '</p>' + filledHint(pre.profs) + '<div class="chips rg-profs">' +
-        S.cat.professions.map(function (p) { return '<button type="button" class="chip-s' + (sel.indexOf(p.id) >= 0 ? ' on' : '') + '" data-rgprof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') + '</div>';
+        regProfs().map(function (p) { return '<button type="button" class="chip-s' + (sel.indexOf(p.id) >= 0 ? ' on' : '') + '" data-rgprof="' + p.id + '">' + esc(nm(p)) + '</button>'; }).join('') + '</div>';
     } else if (n === 2) {
       h = '<h2 class="rg-q">' + esc(t('rg_q2')) + '</h2><section class="card"><div class="logo-row"><button type="button" class="p-logo lg" id="rgLg" aria-label="' + esc(t('add_logo')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || '?'))) + '</button>' +
         '<div><button type="button" class="pill gray" id="rgLg2">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button><span class="mut sm" style="display:block">' + esc(t('rg_logo_auto')) + '</span></div></div>' +
