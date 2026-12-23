@@ -19,6 +19,7 @@
   function moneyText(c) { return Pix.brl(c || 0).replace('R$ ', ''); }
   /** campo de dinheiro: os números entram pelos centavos (1·2·0·0·0 → 120,00) */
   function moneyMask(el, onChange) {
+    if (el.setAttribute) el.setAttribute('data-selall', '1'); // [아이폰 1222]
     el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'off');
     function fix() {
       var d = digits(el.value).replace(/^0+/, '').slice(0, 11);
@@ -123,6 +124,19 @@
   var api = { DDD_UF: DDD_UF, UFS: UFS, digits: digits, fold: fold, moneyText: moneyText, moneyMask: moneyMask, phoneText: phoneText, phoneE164: phoneE164, phoneProblem: phoneProblem,
     phoneMask: phoneMask, ufOfPhone: ufOfPhone, brDigits: brDigits, contactPhones: contactPhones, cpfText: cpfText, cnpjText: cnpjText, docText: docText, maskWith: maskWith, emailSuggest: emailSuggest,
     loadCities: loadCities, searchCities: searchCities };
+  /* [아이폰 1222] 금액·수량 칸을 처음 누르면 값 전체가 골라짐(40 을 치면 140 이 아니라 40). 두 번째 누름부터는 커서만(가운데 고치기).
+   * 창이 열리며 칸이 먼저 잡혀 있던 때도 첫 누름이면 고름(selNew). 아이폰은 손가락을 뗀 뒤 커서를 다시 놓으므로 잠깐 뒤 한 번 더. */
+  if (typeof document !== 'undefined') {
+    var selNew = null;
+    var isSel = function (el) { return !!el && el.tagName === 'INPUT' && (el.hasAttribute('data-selall') || el.getAttribute('inputmode') === 'decimal'); };
+    var selAll = function (el) {
+      var v0 = el.value, go = function () { if (document.activeElement !== el || el.value !== v0 || !v0) return; try { el.setSelectionRange(0, v0.length); } catch (x) { /* nada */ } };
+      go(); setTimeout(go, 60); setTimeout(go, 260);
+    };
+    document.addEventListener('focusin', function (e) { selNew = isSel(e.target) ? e.target : null; if (selNew) selAll(selNew); });
+    document.addEventListener('click', function (e) { if (selNew && e.target === selNew) { selNew = null; selAll(e.target); } });
+    document.addEventListener('input', function (e) { if (e.target === selNew) selNew = null; });
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Inp = api;
 })(this);

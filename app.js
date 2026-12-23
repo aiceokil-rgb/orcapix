@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.26';
+  var VERSION = '1.2.27';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -200,29 +200,7 @@
   // [M2.8-3] recibo sem orçamento/contrato: um toque no Início e em Documentos
   var ICON_LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   var ICON_REC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
-  function attention() {
-    var out = [];
-    S.docs.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).forEach(function (d) {
-      var st = status(d), tt = totals(d), r = d.remote || {}, title = d.client.nick + ' · ' + brl(tt.total);
-      if (st === 'canceled' || st === 'paid') return;
-      if (d.unread && r.lastReply) out.push({ color: '#1D4ED8', title: title, sub: t('att_replied', { r: t('r_' + r.lastReply.type) }) + ' · ' + ago(r.lastReply.at), href: '#/r/' + d.id, btn: t('see_reply'), wa: true, cls: 'teal' });
-      else if (st === 'claimed') out.unshift({ color: '#B45309', title: title, sub: t('att_claimed'), href: '#/r/' + d.id, btn: t('confirm_rec'), cls: 'orange' });
-      else if (st === 'deposit' && r.lastPago && !d.paidDeposit) out.unshift({ color: '#B45309', title: title, sub: t('att_claimed_dep'), href: '#/r/' + d.id, btn: t('confirm_rec'), cls: 'orange' });
-      else if (st === 'to_receive') out.push({ color: '#B45309', title: title, sub: t('att_to_receive', { v: brl(totals(d).total) }), href: '#/r/' + d.id, btn: t('see'), cls: '' });
-      else if (st === 'deposit') out.push({ color: '#B45309', title: title, sub: t('att_deposit', { p: d.depositPct || 0 }), href: '#/r/' + d.id, btn: t('charge_pix'), cls: 'orange' });
-      else if (st === 'sign' && !(r.signs && r.signs.owner) && r.signs && r.signs.client) out.unshift({ color: '#0E6B3E', title: title, sub: t('att_client_signed'), href: '#/r/' + d.id, btn: t('sign_contract'), cls: 'teal' });
-      else if (st === 'sign' && !(r.signs && r.signs.owner)) out.push({ color: '#0E6B3E', title: title, sub: r.signs && r.signs.client ? t('att_client_signed') : t('att_wait_sign'), href: '#/r/' + d.id, btn: t('see'), cls: '' });
-      else if (st === 'scheduling' && r.schedAns && !r.schedAns.ok) out.push({ color: '#B45309', title: title, sub: t('att_other_date'), href: '#/r/' + d.id, btn: t('see'), cls: 'orange' });
-      else if (st === 'accepted') out.push({ color: '#0E6B3E', title: title, sub: t('att_accepted'), href: '#/r/' + d.id, btn: t('set_date'), cls: 'teal' });
-      else if (d.kind === 'orc' && ['sent', 'viewed', 'replied'].indexOf(st) >= 0 && d.validDays) {
-        var left = (d.createdAt + d.validDays * 86400000 - Date.now()) / 86400000;
-        if (left >= 0 && left < 1.5) out.push({ color: '#6B736E', title: title, sub: t('att_expires'), href: '#/doc/' + d.id, btn: t('see') });
-        else if (st === 'sent' && Date.now() - d.sentAt > 2 * 86400000) out.push({ color: '#6B736E', title: title, sub: t('att_no_answer'), href: '#/doc/' + d.id, btn: t('see') });
-      }
-    });
-    return out.slice(0, 6);
-  }
-  // [kit 1.4.9·KIL 1213] 머리줄 오른쪽 = kit 단추 (?) 도움말(처음 안내 다시 보기) · ☀️/🌙 테마 · 🌐 언어 — 모든 앱 같은 모양. 옛 둥근 PT 단추 대신
+  // [kit 1.4.9·KIL 1213] 머리줄 오른쪽 = kit 단추 (?) 도움말(처음 안내 다시 보기) · Sair(나가기) [KIL 1219, 테마·언어는 더 보기 줄] — 모든 앱 같은 모양. 옛 둥근 PT 단추 대신
   function langBtn() { return '<span id="dkHead"></span>'; }
   // 머리 칸은 한 화면에 하나(kit 는 칸 하나만 기억). 화면을 그릴 때마다(아래 MutationObserver) 빈 칸이면 다시 붙임. 첫 화면 두 곳(data-hk 없음)의 (?) = 처음 안내 다시 보기
   function headMount() { var h = $('#dkHead'); if (!h || h.childNodes.length) return; if (!kitInit()) { setTimeout(headMount, 400); return; } var k = h.getAttribute('data-hk'); try { DuriupKit.mountHead({ mount: h, help: k ? function () { helpSheet(k); } : guideReset }); } catch (e) { /* nada */ } }
@@ -616,6 +594,19 @@
   }
 
   // ---------- folhas (bottom sheets) ----------
+  /** [아이폰 1222] 키보드가 뜨면 창을 보이는 자리(visualViewport)에 맞춤 — 확인 버튼이 키보드 뒤에 숨지 않게 */
+  function sheetFit() {
+    var v = window.visualViewport; if (!v) return;
+    var kb = Math.abs(v.scale - 1) < 0.02 && document.documentElement.clientHeight - v.height > 120;
+    [].slice.call(document.querySelectorAll('.sheet-w:not(.gd-w)')).forEach(function (w) {
+      var was = w.classList.contains('kb'); if (!kb && !was) return;
+      w.classList.toggle('kb', kb);
+      w.style.top = kb ? v.offsetTop + 'px' : ''; w.style.bottom = kb ? 'auto' : ''; w.style.height = kb ? v.height + 'px' : '';
+      w.firstChild.style.maxHeight = kb ? (v.height - 10) + 'px' : '';
+      var f = document.activeElement; if (kb && !was && f && w.contains(f) && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', sheetFit); visualViewport.addEventListener('scroll', sheetFit); }
   function sheet(html, onOpen) {
     closeSheet(); if (typeof guideOff === 'function') guideOff();
     var w = document.createElement('div'); w.className = 'sheet-w'; w.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
@@ -938,6 +929,10 @@
     if (ios) return !/Safari\//.test(u) || /GSA\/|FBAN|FBAV|FB_IAB|Instagram|Line\/|OPiOS|KAKAOTALK|musical_ly|TikTok/.test(u);
     return /Android/i.test(u) && /; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|KAKAOTALK|musical_ly|TikTok/.test(u);
   })();
+  var IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var IOS_HOME = IS_IOS && navigator.standalone === true; // 홈 화면에 추가한 앱
+  /** [아이폰 1222] 웹 알림은 iOS 16.4 부터 — 그 전 아이폰에 "홈 화면에 추가하세요" 는 틀린 말 */
+  function iosNoPushText() { var m = /OS (\d+)_(\d+)/.exec(navigator.userAgent), v = m ? +m[1] + m[2] / 100 : 99; return t(v < 16.04 ? 'push_ios_old' : IS_IOS && !IOS_HOME ? 'push_ios_hint' : 'push_unsupported'); }
   function preOpen() { return IN_APP ? null : window.open('', '_blank'); }
   function outOpen(u, w) {
     if (!u) return;
@@ -1011,7 +1006,7 @@
       if (withCt && link) sync(true); // [M2.13-A] traz o estado com o contrato (Respostas → assinaturas)
       if (withPdf) sendWithPdf(d, text, url); // [M2.6] só quando o dono liga "Enviar também o PDF"
       else outOpen(url, w);
-      d.sentAt = d.sentAt || Date.now(); addHist(d, 'sent', null, d.server ? d.server.v : 1);
+      d.sentAt = d.sentAt || Date.now(); d.sentLast = Date.now(); delete d.chaseOff; addHist(d, 'sent', null, d.server ? d.server.v : 1);
       if (first) { countCouponUse(d); if (!isPractice(d)) gaEv('doc_sent', d.prof); bizInvite(d.kind === 'orc' ? 'sent' : 'sentDoc'); } // [실기기 1210] Pix 청구·영수증인데 '첫 견적을 보냈어요' 라고 했음 [M2.18] convite depois do 1º envio
       return saveDoc(d).then(function () {
         if (first && 'PushManager' in window && !S.set.pushOn && !S.set.pushCard) setv('pushCard', 'show'); // [M2.8-5] cartão "Quer ser avisado…?"
@@ -1024,13 +1019,17 @@
   /** [M2.6] PDF junto: compartilhar arquivo + mensagem (Web Share); sem isso, baixa o PDF e abre o WhatsApp */
   function sendWithPdf(d, text, url) {
     var f = pdfBlob(d), file = new File([f.blob], f.name, { type: 'application/pdf' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text: text }).catch(function () {});
+    if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') outOpen(url); }); // [아이폰 1222] 공유가 막히면(누른 지 오래됨) 메시지 + 링크로
     saveBlob(f.blob, f.name); toast('ok', t('t_pdf_saved', { f: f.name }));
     outOpen(url);
   }
   function saveBlob(blob, name) {
+    // [아이폰 1222] 아이폰은 내려받기 대신 낯선 미리 보기 화면만 뜸 → 공유 창("파일에 저장"). true = 저장·보냄, false = 닫음
+    var f = null; try { f = new File([blob], name, { type: blob.type || 'application/octet-stream' }); } catch (e) { /* nada */ }
+    if (IS_IOS && f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).then(function () { return true; }, function () { return false; });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    return Promise.resolve(true);
   }
   function pdfBlob(d, kind) {
     var p = payload(d);
@@ -1200,7 +1199,7 @@
   }
   /** linha "Avisos desligados — ativar" (sino, Mais, Meu negócio) */
   function pushRow() {
-    if (!('PushManager' in window)) return '<p class="mut sm push-row">' + esc(t('push_ios_hint')) + '</p>';
+    if (!('PushManager' in window)) return '<p class="mut sm push-row">' + esc(iosNoPushText()) + '</p>';
     if (S.set.pushOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') return '<div class="push-row on"><span>' + esc(t('push_on_row')) + '</span><button type="button" class="pill gray" data-act="pushTest">' + esc(t('push_test')) + '</button></div>';
     return '<div class="push-row"><span>' + esc(t('push_off_row')) + '</span><button type="button" class="pill" data-act="pushOn">' + esc(t('push_activate')) + '</button></div>';
   }
@@ -1213,7 +1212,7 @@
   // ---------- notificações ----------
   function b64u(s) { var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
   function pushOn() {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return toast('warn', t('push_unsupported'));
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return toast('warn', iosNoPushText());
     Notification.requestPermission().then(function (p) {
       if (p !== 'granted') { setv('pushCard', 'no'); route(); toast('warn', t('push_denied')); return; }
       return Promise.all([navigator.serviceWorker.ready, Api.pushKey()]).then(function (x) {
@@ -1600,7 +1599,7 @@
         if (e.target.closest('#impV')) $('#fv', el).click();
         if (e.target.closest('#impS')) $('#fs', el).click();
         if (e.target.id === 'impT') {
-          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿nome;telefone;cidade;uf\nJoão Pereira;(11) 98765-4321;São Paulo;SP\n'], { type: 'text/csv' })); a.download = 'orcapix-clientes-modelo.csv'; document.body.appendChild(a); a.click(); a.remove();
+          saveBlob(new Blob(['﻿nome;telefone;cidade;uf\nJoão Pereira;(11) 98765-4321;São Paulo;SP\n'], { type: 'text/csv' }), 'orcapix-clientes-modelo.csv');
         }
       });
       $('#fv', el).addEventListener('change', function () { var f = this.files[0]; if (f) f.text().then(function (x) { var r = parseVcf(x); return saveClients(r.list).then(function (s) { done(s, r.skip); }); }); });
@@ -1989,7 +1988,7 @@
   // [M2.8-1] Antes: folha/janela aberta não deixava passo no histórico — no Início (ou logo após abrir o app) o "voltar"
   // do celular saía do app. Agora TODA camada que entra no <body> (.sheet-w do sheet(), escolha de profissão, janelas
   // do kit .dk-ov/.dk-ios) ganha um passo próprio, sozinha (MutationObserver) — não dá para esquecer numa tela nova.
-  // Voltar = fecha só a camada de cima. Sair só no Início sem nada aberto, e com "Toque de novo para sair".
+  // Voltar = fecha só a camada de cima. Sair só no Início sem nada aberto.
   // [M2.10-2] Só as camadas do app (.sheet-w). Antes também .dk-ov/.dk-ios — com o kit 1.3.0 isso dava 2 passos por janela do kit
   // (voltar 2 vezes para fechar). Passos do kit têm state.dkOv e o app não reage a eles (kitBack / kitPopNow abaixo).
   var LAYER_SEL = '.sheet-w';
@@ -2008,19 +2007,22 @@
     var n = $$('.dk-ov').length; if (n < kitN && !kitPopNow) kitBack += kitN - n; kitN = n; kitPopNow = false;
     clearTimeout(layerSync.h); layerSync.h = setTimeout(layerSync, 0);
   }).observe(document.body, { childList: true });
-  function homeArm() { if (history.state && history.state.base) history.pushState({ home: 1 }, '', '#/'); }
+  // [KIL 1219 · kit 1.4.15] 뒤로 가기는 탭에서 많아야 두 번이면 나감: 탭 → Início → 나감. 탭끼리는 칸을 바꿔 치우고, Início 로 가면 칸을 되돌린다.
+  // 옛 "Toque de novo para sair"(Início 에서 두 번)는 뺌.
+  var ROOTS = ['#/', '#/docs', '#/clientes', '#/mais'];
+  function goRoot(h) { // true = 여기서 처리함
+    var n = navStack.length, cur = curHash();
+    if (ROOTS.indexOf(h) < 0 || h === cur || n < 2 || hBusy || layers().length || kitOv()) return false;
+    if (h === '#/') { navStack = ['#/']; navProg = false; history.go(1 - n); return true; }
+    var put = function () { history.replaceState(null, '', h); navStack = ['#/', h]; navProg = false; scrollMem[cur] = 0; route(0); };
+    if (n === 2) put(); else { window.addEventListener('popstate', put, { once: true }); history.go(2 - n); }
+    return true;
+  }
   window.addEventListener('popstate', function (e) {
     if (kitBack > 0) { kitBack--; return; } // o kit tirou o passo da janela dele
     if (kitOv()) { kitPopNow = true; return; } // voltar com janela do kit aberta: o kit fecha só ela (ouvinte dele vem depois)
     if (hBusy) { hBusy--; if (!hBusy) layerSync(); return; }
     var s = e.state || {}, ls = layers();
-    if (s.base) { // chegou ao fundo
-      if (lastHash !== '#/' || ls.length) { homeArm(); return; } // veio de outra tela: só arma de novo
-      toast('info', t('exit_again'), { ms: 2000 });
-      clearTimeout(homeArm.h); homeArm.h = setTimeout(homeArm, 2000);
-      document.addEventListener('pointerdown', homeArm, { once: true, capture: true });
-      return;
-    }
     var d = s.ld || 0;
     if (ls.length > d) { ls.slice(d).reverse().forEach(function (x) { x.remove(); }); }
     else if (ls.length < d) layerSync();
@@ -2028,7 +2030,7 @@
   function navInit() {
     var h = curHash();
     try { history.scrollRestoration = 'manual'; } catch (e) { /* [M2.8] o navegador rolava de novo depois de nós (lista voltava noutra posição) */ }
-    history.replaceState({ base: 1 }, '', '#/'); history.pushState({ home: 1 }, '', '#/');
+    history.replaceState({ base: 1 }, '', '#/');
     if (h !== '#/') { history.pushState(null, '', h); navStack = ['#/', h]; }
     else navStack = ['#/'];
   }
@@ -2048,7 +2050,7 @@
   document.addEventListener('click', function (e) {
     var bk = e.target.closest('a[data-back]');
     if (bk) { e.preventDefault(); if (navStack.length > 1) history.back(); else go(bk.getAttribute('href')); return; }
-    var a = e.target.closest('a[href^="#/"]'); if (a) { navProg = true; closeAnySheet(); }
+    var a = e.target.closest('a[href^="#/"]'); if (a) { if (a.closest('nav.nav') && goRoot(a.getAttribute('href'))) { e.preventDefault(); return; } navProg = true; closeAnySheet(); }
   }, true);
 
   /** aviso de baixo com botão (ex.: "Item removido · Desfazer"), some em 5 s */
@@ -2708,7 +2710,20 @@
     if (act === 'skip') return skipContract(d);
     if (act === 'sign') { if (S.set.ownerSig) return ownerSign(d, true); if (location.hash === '#/r/' + d.id && $('#pad')) { var pd = $('#pad'); if (padData(pd)) return ownerSign(d); pd.scrollIntoView({ block: 'center', behavior: 'smooth' }); pd.classList.remove('flash'); void pd.offsetWidth; pd.classList.add('flash'); return; } return go('#/r/' + d.id); } // [M2.34] 답 화면에서 누르면 같은 주소라 아무 일도 없었음 → 서명 칸으로
     if (act === 'remindSign') return remindSign(d);
-    if (act === 'nudge') { if (!d.server) return send(d); outOpen(waLink(d.client.phone, message(d, Api.link(d.server.t)))); return toast('ok', t('t_wa_ready')); }
+    // [1223] "다시 알리기" = 처음 글을 또 보내지 않고 "보셨어요?" 글 + 링크. 날짜를 기다리는 중이면 날짜 글
+    if (act === 'nudge') {
+      if (!d.server) return send(d);
+      var ch = Steps.chase(d); if (ch) gaEv('chase_send', d.prof, { step: ch });
+      outOpen(waLink(d.client.phone, msgT(d, status(d) === 'scheduling' ? 'nudgeDate' : 'nudge', { n: d.client.nick }) + '\n' + Api.link(d.server.t)));
+      d.chasedAt = Date.now(); toast('ok', t('t_wa_ready')); return DB.put('docs', d).then(function () { route(window.scrollY); });
+    }
+    if (act === 'chaseOff') { // "Já resolvi" — 이 견적은 더 챙기지 않음(5초 되돌리기)
+      var i0 = d.id; d.chaseOff = Date.now(); gaEv('chase_done', d.prof);
+      return DB.put('docs', d).then(function () {
+        route(window.scrollY);
+        undoToast(t('t_ch_off', { c: d.client.nick }), t('undo'), function () { var x = getDoc(i0); if (!x) return; delete x.chaseOff; DB.put('docs', x).then(function () { route(window.scrollY); }); });
+      });
+    }
     if (act === 'chargeDeposit') return charge(d, 'deposit');
     if (act === 'chargeRest') return charge(d, 'rest');
     if (act === 'depositPaid') return confirmPaid(d, 'deposit');
@@ -2726,7 +2741,7 @@
   var ICON_HAND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var ICON_DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
   var ICON_LEFT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-  var NS_PRI = { cobPaid: 1, depositPaid: 1, allPaid: 1, resp: 2, sign: 3, deal: 4, chargeRest: 5, send: 6, edit: 7 };
+  var NS_PRI = { cobPaid: 1, depositPaid: 1, allPaid: 1, resp: 2, sign: 3, deal: 4, chargeRest: 5, nudge: 6, send: 7, edit: 8 };
   function isPractice(d) { return !!d.practice; }
 
   // ---- Início = "Agora" ----
@@ -2755,6 +2770,7 @@
       var x = ns(d); if (x.now.who === 'me') mine.push({ d: d, x: x }); else if (x.now.who === 'client') wait.push({ d: d, x: x });
     });
     mine.sort(function (a, c) { return (NS_PRI[a.x.now.act] || 9) - (NS_PRI[c.x.now.act] || 9) || (c.d.updatedAt || 0) - (a.d.updatedAt || 0); });
+    var nCh = 0; mine = mine.filter(function (m) { if (!m.x.now.chase || ++nCh <= 3) return true; wait.push(m); return false; }); // [1223] 답 없는 견적 카드는 3장까지, 나머지는 기다림 줄
     wait.sort(function (a, c) { return (c.d.updatedAt || 0) - (a.d.updatedAt || 0); });
     wait.forEach(function (m) { lastWho[m.d.id] = m.x.now.who; }); // [M2.16-1] para saber quando vira "minha vez"
     var dr = S.docs.filter(function (d) { return d.isNew && (d.client.nick || d.lines.length); }).sort(function (a, c) { return (c.updatedAt || 0) - (a.updatedAt || 0); })[0];
@@ -2774,8 +2790,8 @@
       (wait.length ? '<span class="hm-sec">' + esc(t('hm_wait', { n: wait.length })) + '</span>' + wait.map(function (m) {
         var n = m.x.now;
         return '<article class="hm-row' + (m.d.unread ? ' news' : '') + '">' + tellCard(m.d) + '<span class="hm-clock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>' +
-          '<a class="hm-row-t" href="#/d/' + m.d.id + '"><b>' + esc(m.d.client.nick) + ' · ' + brl(totals(m.d).total) + (isPractice(m.d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(nsT(n.body, n.v)) + '</span></a>' +
-          (n.alt ? '<button type="button" class="pill gray" data-ns="' + n.altAct + '" data-nid="' + m.d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</article>';
+          '<a class="hm-row-t" href="#/d/' + m.d.id + '"><b>' + esc(m.d.client.nick) + ' · ' + brl(totals(m.d).total) + (isPractice(m.d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span>' + esc(nsT(n.chase ? n.title : n.body, n.v)) + '</span></a>' +
+          (n.alt ? '<button type="button" class="pill gray" data-ns="' + (n.chase ? n.act : n.altAct) + '" data-nid="' + m.d.id + '">' + esc(nsT(n.chase ? n.btn : n.alt, n.v)) + '</button>' : '') + '</article>';
       }).join('') : '') +
       (!nMine && !wait.length ? '<p class="hm-empty">' + esc(t('hm_empty')) + '</p>' : '') +
       '<div class="hm-acts">' + newBtn + '<button type="button" class="fab-s qk-big" data-act="quickRec"><b>' + ICON_REC + esc(t('qk_btn')) + '</b><small>' + esc(t('qk_btn_sub')) + '</small></button></div>' +
@@ -2887,7 +2903,7 @@
         var w = preOpen();
         var dd = finishEdit(); if (!dd) return; dd.practice = true; gaEv('practice_start', dd.prof);
         saveDoc(dd).then(function () { return upload(dd); }).then(function (s) {
-          var link = Api.link(s.t); dd.sentAt = dd.sentAt || Date.now(); addHist(dd, 'sent', null, s.v);
+          var link = Api.link(s.t); dd.sentAt = dd.sentAt || Date.now(); dd.sentLast = Date.now(); delete dd.chaseOff; addHist(dd, 'sent', null, s.v);
           var u = wa ? waLink(biz().wa, message(dd, link)) : link;
           outOpen(u, w);
           return setv('guideDone', true).then(function () { return saveDoc(dd); });
@@ -3114,7 +3130,7 @@
       card('quote', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', t('wl_q_t'), t('wl_q_b')) +
       card('pix', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', t('wn_cob_t'), t('wn_cob_b')) + // [M2.34-1]
       card('reg', '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>', t('wl_r_t'), t('wl_r_b')) +
-      '</div><p class="mut sm">' + esc(t('onb_note')) + '</p></main>';
+      '</div><p class="mut sm">' + esc(t('onb_note')) + '</p>' + (IOS_HOME ? '<section class="card ios-mv"><b>' + esc(t('ios_mv_t')) + '</b><p class="mut sm">' + esc(t('ios_mv_b')) + '</p><button type="button" class="btn ghost" data-more="restore">' + esc(t('ios_mv_btn')) + '</button></section>' : '') + '</main>'; // [아이폰 1222] 홈 화면 앱은 사파리와 자료가 따로
     dkPlace(); headMount();
   }
   // ---- 등록 4단계 ----
@@ -3678,9 +3694,8 @@
     if (k === 'push') return S.set.pushOn ? toast('ok', t('push_ok')) : pushOn();
     if (k === 'backup') {
       var data = { app: 'orcapix', v: 1, at: new Date().toISOString(), settings: S.set, docs: S.docs };
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-      a.download = 'orcapix-backup-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
-      return toast('ok', t('t_backup', { n: S.docs.length }));
+      var nb = S.docs.length;
+      return saveBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'orcapix-backup-' + new Date().toISOString().slice(0, 10) + '.json').then(function (ok) { if (ok) toast('ok', t(IS_IOS ? 't_backup_ios' : 't_backup', { n: nb })); });
     }
     if (k === 'wipe') return wipeAll();
     if (k === 'restore') { var f = $('#restoreFile'); if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'restoreFile'; f.accept = 'application/json,.json'; f.hidden = true; document.body.appendChild(f); } f.onchange = function () { restore(f.files[0]); }; return f.click(); }

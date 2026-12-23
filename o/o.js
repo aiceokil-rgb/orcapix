@@ -191,11 +191,12 @@
   // ---- [M2.16-4a] avisos no celular do cliente (opcional). O pedido de permissão só aparece depois do botão ----
   function acted() { return !!(st && (st.lastReply || st.schedAns || (st.signs && st.signs.client) || st.lastPago)); }
   function iosNoPush() { var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); return ios && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches); }
+  function iosOld() { var m = /OS (\d+)_(\d+)/.exec(navigator.userAgent); return !!m && +m[1] + m[2] / 100 < 16.04; } // [아이폰 1222] 웹 알림은 iOS 16.4 부터
   function pushBlock() {
     if (!acted()) return '';
     var b = who(st.doc.biz), on = ls('orcapix.cpush.' + T);
     if (on && typeof Notification !== 'undefined' && Notification.permission === 'granted') return '<section class="card cpush on tb-row"><div class="tb-t"><b>' + esc(P('cpushOnT')) + '</b><span>' + esc(P('cpushOnS', { b: b })) + '</span></div><button type="button" class="link" data-a="cpushOff">' + esc(P('cpushOff')) + '</button></section>';
-    if (iosNoPush()) return ls('orcapix.cpushNo.' + T) ? '' : '<section class="card cpush"><p class="mut sm">' + esc(P('cpushIos')) + '</p><button type="button" class="link" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></section>';
+    if (iosNoPush()) return ls('orcapix.cpushNo.' + T) ? '' : '<section class="card cpush"><p class="mut sm">' + esc(P(iosOld() ? 'cpushIosOld' : 'cpushIos')) + '</p><button type="button" class="link" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></section>';
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined' || ls('orcapix.cpushNo.' + T)) return '';
     if (Notification.permission === 'denied') return '<section class="card cpush"><p class="mut sm">' + esc(P('cpushNo')) + '</p></section>';
     return '<section class="card cpush"><b>' + esc(P('cpushQ', { b: b })) + '</b><p class="mut sm">' + esc(P('cpushSub')) + '</p><div class="row"><button type="button" class="btn ghost grow" data-a="cpush">' + esc(P('cpushBtn')) + '</button><button type="button" class="pill gray" data-a="cpushLater">' + esc(P('cpushLater')) + '</button></div></section>';
@@ -458,8 +459,10 @@
     var j = window.jspdf ? Promise.resolve() : new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '../vendor/jspdf.umd.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     return j.then(function () { return PdfDoc.ready(L, '../'); });
   }
+  function open2(blob, nm) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
   function download(pdf, nm) {
     var blob = pdf.output('blob'), a = document.createElement('a');
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare) { var f = new File([blob], nm, { type: 'application/pdf' }); if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function (e) { if (e && e.name === 'AbortError') return; open2(blob, nm); }); } // [아이폰 1222] 내려받기 대신 공유 창
     a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }

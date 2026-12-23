@@ -20,6 +20,18 @@
     if (d.sentAt) return 'sent';
     return 'draft';
   }
+  var DAY = 86400000;
+  function dayNo(ms) { var x = new Date(ms); return Math.round(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / DAY); } // dia do calendário deste aparelho
+  /** [1223] 답 없는 견적 — 보낸(또는 마지막으로 다시 알린) 지 2일째부터 'seen'(열어 봄)·'unseen'(안 열어 봄), 만료 하루 전·당일은 'exp'·'exp0'.
+   *  업체가 "Já resolvi"(chaseOff)를 누른 것·연습·만료 지난 것은 없음. 카드와 알림이 같이 쓴다. */
+  function chase(d, now) {
+    var st = status(d); now = now || Date.now();
+    if (d.kind !== 'orc' || !d.server || !d.sentAt || d.practice || d.chaseOff || d.gone || (st !== 'sent' && st !== 'viewed')) return null;
+    var base = Math.max(d.sentAt, d.sentLast || 0, d.chasedAt || 0), t = dayNo(now), left = d.validDays ? dayNo((d.createdAt || d.sentAt) + d.validDays * DAY) - t : 99;
+    if (left < 0) return null;
+    if (left <= 1 && dayNo(base) < t) return left ? 'exp' : 'exp0';
+    return t - dayNo(base) >= 2 ? (st === 'viewed' ? 'seen' : 'unseen') : null;
+  }
   /** passos que aparecem na barra, conforme o tipo e o caminho do documento */
   function stepsOf(d, tt) {
     var r = d.remote || {};
@@ -35,10 +47,10 @@
    * → { st, steps: [{k, s:'done'|'now'|'todo'}], now: { k, who:'me'|'client'|'done'|'none', title, body, btn, act, alt, altAct, v } }
    * title/body/btn/alt são chaves; v = valores para preencher ({c} cliente, {r} resposta, {v} valor).
    */
-  function nextStep(d, tt) {
+  function nextStep(d, tt, at) {
     var r = d.remote || {}, st = status(d), sg = r.signs || {}, c = (d.client && d.client.nick) || '';
     var steps = stepsOf(d, tt), early = !!(r.schedule && r.schedule.early && !r.noContract);
-    var v = { c: c }, now = { k: steps[0] || 'rec', who: 'me', v: v };
+    var ch, v = { c: c }, now = { k: steps[0] || 'rec', who: 'me', v: v };
     var set = function (k, who, title, body, btn, act, alt, altAct) { now = { k: k, who: who, title: title, body: body, btn: btn || null, act: act || null, alt: alt || null, altAct: altAct || null, v: v }; };
     var restDue = function () { return d.paidDeposit ? tt.balance : tt.total; };
     if (st === 'canceled') set(steps[0] || 'rec', 'none', 'ns_canceled_t', 'ns_canceled_b');
@@ -53,6 +65,7 @@
       if (st === 'done') set('os_sign', 'done', 'ns_all_t', 'ns_os_done_b');
       else set('os_work', 'me', 'ns_os_t', 'ns_os_b', 'ns_os_btn', 'edit');
     } else if (st === 'draft') set(early ? 'qc' : 'send', 'me', 'ns_send_t', 'ns_send_b', d.lines.length && c ? 'ns_send_btn' : 'ns_finish_btn', d.lines.length && c ? 'send' : 'edit');
+    else if ((ch = chase(d, at))) { v.v = tt.total; set('reply', 'me', 'ns_ch_' + ch + '_t', 'ns_ch_' + (ch === 'seen' ? 'seen' : ch === 'unseen' ? 'unseen' : 'exp') + '_b', 'ns_ch_btn', 'nudge', 'ns_ch_done', 'chaseOff'); now.chase = ch; }
     else if (st === 'sent' || st === 'viewed') set('reply', 'client', 'ns_wait_t', st === 'viewed' ? 'ns_viewed_b' : 'ns_unseen_b', null, null, 'ns_remind', 'nudge');
     else if (st === 'replied') { v.r = r.lastReply.type; set('reply', 'me', 'ns_replied_t', 'ns_replied_b', 'ns_replied_btn', 'resp'); }
     else if (st === 'accepted') set('deal', 'me', 'ns_deal_t', 'ns_deal_b', 'ns_deal_btn', 'deal', 'ns_skip', 'skip');
@@ -79,7 +92,7 @@
     var i = steps.indexOf(now.k), all = now.who === 'done';
     return { st: st, now: now, steps: steps.map(function (k, j) { return { k: k, s: all || j < i ? 'done' : j === i ? 'now' : 'todo' }; }) };
   }
-  var api = { status: status, nextStep: nextStep, stepsOf: stepsOf };
+  var api = { status: status, nextStep: nextStep, stepsOf: stepsOf, chase: chase, dayNo: dayNo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Steps = api;
 })(this);
