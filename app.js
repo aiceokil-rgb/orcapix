@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.2.27';
+  var VERSION = '1.3.0';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -142,8 +142,29 @@
     return { route: function () { onRoute(); }, name: function () { return scr; } };
   })();
   setTimeout(function () { try { Stuck.route(); } catch (e) { /* */ } }, 3000); // 처음 연 화면
+  // ---- [1223] 알림 예약: 이 휴대폰에서 언제 무엇을 알릴지 셈(lembra.js) → 서버엔 링크 코드 + 시각만 ----
+  /** 때가 지난 예약 → 울린 기록(한 견적 2번 제한). 서비스 워커가 남긴 기록(remLog)은 GA 로 세고 비움(이름·금액 없음) */
+  function remFold() {
+    var now = Date.now(), log = S.set.lembLog || {}, plan = S.set.lemb || [], past = plan.filter(function (x) { return x.at <= now; });
+    if (past.length) { past.forEach(function (x) { var a = log[x.did] = log[x.did] || []; if (!a.some(function (l) { return l.k === x.k && l.at === x.at; })) a.push({ k: x.k, at: x.at }); }); Object.keys(log).forEach(function (i) { if (!getDoc(i)) delete log[i]; }); setv('lembLog', log); setv('lemb', plan.filter(function (x) { return x.at > now - 600000; })); } // 막 때가 된 것은 10분 남김 — 앱이 열려 있어도 푸시가 와서 글을 찾게
+    return log;
+  }
+  function remStats() { DB.get('kv', 'remLog').then(function (l) { if (!l || !l.length) return; l.forEach(function (x) { gaEv(x.tap ? 'remind_open' : 'remind_show', '', { step: x.k }); }); return DB.put('kv', [], 'remLog'); }).catch(function () {}); }
+  function remPlan() {
+    if (!S.set.pushOn || !window.Lembra) return Promise.resolve();
+    if (booted) remStats();
+    var log = remFold(), now = Date.now(), list = (S.set.lemb || []).filter(function (x) { return x.at <= now && getDoc(x.did) && getDoc(x.did).server; }).concat(Lembra.plan(S.docs, totals, log, now));
+    setv('lemb', list);
+    var items = list.map(function (x) { var d = getDoc(x.did); return { t: d.server.t, k: d.server.k, kind: x.k, at: x.at }; }), sig = JSON.stringify(items.map(function (x) { return [x.t, x.kind, x.at]; }));
+    if (sig === (S.set.lembUp || '[]') || !navigator.onLine) return Promise.resolve();
+    return Api.plan(device(), items).then(function () { return setv('lembUp', sig); }, function () { /* 다음에 다시 */ });
+  }
+  function remSoon() { clearTimeout(remSoon.h); remSoon.h = setTimeout(remPlan, 500); }
+  /** [1223] 잠금 화면에 금액 숨기기 — 알림을 켠 휴대폰에만 보임(더 보기) */
+  function pushHideRow() { return S.set.pushOn ? '<label class="check big push-hide"><input type="checkbox" id="pushHide"' + (S.set.pushHide ? ' checked' : '') + '><span><b>' + esc(t('push_hide')) + '</b><small>' + esc(t('push_hide_s')) + '</small></span></label>' : ''; }
+  document.addEventListener('change', function (e) { if (e.target.id === 'pushHide') { setv('pushHide', e.target.checked); toast('ok', t(e.target.checked ? 't_push_hide' : 't_push_show')); } });
   function setv(k, v) { S.set[k] = v; return DB.put('kv', v, k); }
-  function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; return DB.put('docs', d); }
+  function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; remSoon(); return DB.put('docs', d); }
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
   function biz() { return S.set.biz || {}; }
   function bizReady() { var b = biz(); return !!(b.name && b.pix && b.pix.value); } // [M2.35-2] 도시는 보내기에 필요 없음(공개 페이지 등록 때 물음)
@@ -1091,7 +1112,7 @@
       var PRI = { sign: 4, reply: 3, sched_ans: 2, view: 1 };
       news.sort(function (a, b) { return (PRI[a.e.type] || 0) - (PRI[b.e.type] || 0) || a.e.at - b.e.at; });
       if (news.length && quiet !== true && quiet !== 'manual') { var nw = news[news.length - 1]; toast('news', evText(nw.d, nw.e), { go: function () { go('#/d/' + nw.d.id); } }); } // [M2.24-6] 주황 큰 알림창 7초, 누르면 그 문서
-      lastNews = news.length;
+      lastNews = news.length; remSoon();
       if (news.length || quiet === false || quiet === undefined || quiet === 'manual') rerenderSoft(); else bellPaint();
     });
     job.then(function () { syncing = false; }, function () { syncing = false; });
@@ -1218,7 +1239,7 @@
       return Promise.all([navigator.serviceWorker.ready, Api.pushKey()]).then(function (x) {
         if (!x[1].key) throw new Error('nokey');
         return x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(x[1].key) });
-      }).then(function (sub) { return Api.pushSub(device(), sub.toJSON()); }).then(function () { setv('pushOn', true); setv('pushCard', 'done'); route(); toast('ok', t('push_ok')); });
+      }).then(function (sub) { return Api.pushSub(device(), sub.toJSON()); }).then(function () { setv('pushOn', true); setv('pushCard', 'done'); remSoon(); route(); toast('ok', t('push_ok')); });
     }).catch(function (e) { fail(e, pushOn); });
   }
   /** [M2.8-5] "Testar aviso": o servidor manda um aviso para este celular agora (mostra se o caminho todo funciona) */
@@ -1948,7 +1969,7 @@
     return kitReady;
   }
   function vMore() {
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + logoImg() + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><section class="card">' + pushRow() + '</section><div id="dkMais"></div></main>' + adSlot() + nav('more');
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + logoImg() + esc(t('tab_more')) + '</h1>' + helpBtn('mais') + '</div></header><main class="scroll"><section class="card">' + pushRow() + pushHideRow() + '</section><div id="dkMais"></div></main>' + adSlot() + nav('more');
     if (!kitInit()) { setTimeout(function () { if (/^#\/mais/.test(location.hash) && window.DuriupKit) vMore(); }, 400); return; }
     var L5 = function (k) { var o = {}; ['pt', 'es', 'en', 'ko', 'zh'].forEach(function (l) { o[l] = (I18N[l] && I18N[l][k]) || I18N.pt[k]; }); return o; };
     DuriupKit.mountMais({
@@ -2663,7 +2684,7 @@
   function ns(d) { return Steps.nextStep(d, totals(d)); }
   function nsT(k, v) {
     if (!k) return '';
-    var o = {}; Object.keys(v || {}).forEach(function (x) { o[x] = x === 'v' ? brl(v[x]) : x === 'r' ? t('r_' + v[x]) : v[x]; });
+    var o = {}; Object.keys(v || {}).forEach(function (x) { o[x] = x === 'h' ? OrcaEv.hm(lang, v[x]) : x === 'v' ? brl(v[x]) : x === 'r' ? t('r_' + v[x]) : v[x]; });
     return t(k, o);
   }
   /** cartão "Agora é sua vez / a vez do cliente": título, 2 linhas, um botão grande e (se houver) uma alternativa pequena */
@@ -2715,13 +2736,13 @@
       if (!d.server) return send(d);
       var ch = Steps.chase(d); if (ch) gaEv('chase_send', d.prof, { step: ch });
       outOpen(waLink(d.client.phone, msgT(d, status(d) === 'scheduling' ? 'nudgeDate' : 'nudge', { n: d.client.nick }) + '\n' + Api.link(d.server.t)));
-      d.chasedAt = Date.now(); toast('ok', t('t_wa_ready')); return DB.put('docs', d).then(function () { route(window.scrollY); });
+      d.chasedAt = Date.now(); remSoon(); toast('ok', t('t_wa_ready')); return DB.put('docs', d).then(function () { route(window.scrollY); });
     }
     if (act === 'chaseOff') { // "Já resolvi" — 이 견적은 더 챙기지 않음(5초 되돌리기)
-      var i0 = d.id; d.chaseOff = Date.now(); gaEv('chase_done', d.prof);
+      var i0 = d.id; d.chaseOff = Date.now(); remSoon(); gaEv('chase_done', d.prof);
       return DB.put('docs', d).then(function () {
         route(window.scrollY);
-        undoToast(t('t_ch_off', { c: d.client.nick }), t('undo'), function () { var x = getDoc(i0); if (!x) return; delete x.chaseOff; DB.put('docs', x).then(function () { route(window.scrollY); }); });
+        undoToast(t('t_ch_off', { c: d.client.nick }), t('undo'), function () { var x = getDoc(i0); if (!x) return; delete x.chaseOff; remSoon(); DB.put('docs', x).then(function () { route(window.scrollY); }); });
       });
     }
     if (act === 'chargeDeposit') return charge(d, 'deposit');
@@ -3751,7 +3772,7 @@
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
     try { var rf = new URLSearchParams(location.search).get('ref'); if (rf && /^[A-Za-z0-9]{8,32}$/.test(rf) && !S.set.refBy) setv('refBy', rf); } catch (e) { /* nada */ } // [M2.18] convite de colega
     try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
-    kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); booted = true; afterBoot.splice(0).forEach(function (f) { try { f(); } catch (e) { /* nada */ } }); // [M2.29-3] // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
+    kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); remSoon(); remStats(); booted = true; afterBoot.splice(0).forEach(function (f) { try { f(); } catch (e) { /* nada */ } }); // [M2.29-3] // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
     // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa
     setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });

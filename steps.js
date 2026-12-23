@@ -32,6 +32,13 @@
     if (left <= 1 && dayNo(base) < t) return left ? 'exp' : 'exp0';
     return t - dayNo(base) >= 2 ? (st === 'viewed' ? 'seen' : 'unseen') : null;
   }
+  /** [1223] 약속한 일: 내일이면 'tm', 오늘(끝나기 전)이면 'td', 끝나는 날 저녁(18시)부터 'end', 그 밖은 null */
+  function jobDay(d, at) {
+    var s = (d.remote || {}).schedule, m = s && /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(s.start || ''); if (!m) return null;
+    var x = new Date(at || Date.now()), t = dayNo(x), a = dayNo(new Date(+m[1], m[2] - 1, +m[3], 12)), z = a + Math.max(1, s.days || 1) - 1;
+    var k = t > z || (t === z && x.getHours() >= 18) ? 'end' : t >= a ? 'td' : t === a - 1 ? 'tm' : '';
+    return k ? { k: k, h: m[4] ? m[4] + ':' + m[5] : '' } : null;
+  }
   /** passos que aparecem na barra, conforme o tipo e o caminho do documento */
   function stepsOf(d, tt) {
     var r = d.remote || {};
@@ -87,12 +94,16 @@
       var asked = d.restAskedAt || 0, claimed = r.lastPago && r.lastPago.at > asked && (r.lastPago.part === 'rest' || r.lastPago.part === 'all' || !tt.deposit || d.paidDeposit);
       if (claimed && asked) set('rest', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'allPaid');
       else if (asked) set('rest', 'client', 'ns_wait_t', 'ns_rest_wait_b', null, null, 'ns_remind', 'chargeRest');
-      else set('work', 'me', 'ns_work_t', 'ns_work_b', 'ns_work_btn', 'chargeRest', 'ns_got_alt', 'allPaid');
+      else {
+        var jb = jobDay(d, at); if (jb) v.h = jb.h; // [1223] 전날·당일·끝난 뒤는 제목이 바뀜(알림이 없는 휴대폰도 여기서 봄)
+        set('work', 'me', jb ? 'ns_job_' + jb.k + '_t' : 'ns_work_t', jb && jb.k !== 'end' ? 'ns_job_b' : 'ns_work_b', 'ns_work_btn', 'chargeRest', 'ns_got_alt', 'allPaid');
+        if (jb) now.job = jb.k;
+      }
     } else if (st === 'paid') set(steps[steps.length - 1] || 'rest', 'done', 'ns_all_t', 'ns_all_b', null, null, d.recId ? 'ns_see_rec' : 'ns_mk_rec', d.recId ? 'seeRec' : 'mkRec'); // [M2.29-2] 영수증은 고를 수 있는 다음 일
     var i = steps.indexOf(now.k), all = now.who === 'done';
     return { st: st, now: now, steps: steps.map(function (k, j) { return { k: k, s: all || j < i ? 'done' : j === i ? 'now' : 'todo' }; }) };
   }
-  var api = { status: status, nextStep: nextStep, stepsOf: stepsOf, chase: chase, dayNo: dayNo };
+  var api = { status: status, nextStep: nextStep, stepsOf: stepsOf, chase: chase, jobDay: jobDay, dayNo: dayNo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Steps = api;
-})(this);
+})(typeof self !== 'undefined' ? self : this);

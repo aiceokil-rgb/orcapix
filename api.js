@@ -38,6 +38,7 @@
     notify: function (email, l) { return req('POST', '/v1/notify', { email: email, lang: l }); },
     pushKey: function () { return req('GET', '/v1/push/key'); },
     pushSub: function (device, sub) { return req('POST', '/v1/push', { device: device, sub: sub }); },
+    plan: function (device, items) { return req('POST', '/v1/push/plan', { device: device, items: items }); }, // [1223] 알림 예약(링크 코드 + 시각만)
     pushTest: function (device) { return req('POST', '/v1/push/test', { device: device }); },
     paid: function (t, k, part) { return req('POST', '/v1/docs/' + t + '/paid', { part: part }, k); },
     contract: function (t, k, c) { return req('POST', '/v1/docs/' + t + '/contract', c, k); },
