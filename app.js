@@ -2,7 +2,7 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.3.0';
+  var VERSION = '1.3.1';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -136,7 +136,7 @@
     document.addEventListener('pointerdown', function (e) { if (!trOn()) return; var el = e.target.closest('[data-act],[data-l],[data-wn],[data-start],button,a') || e.target; tr({ s: scr, tap: el.getAttribute && (el.getAttribute('data-act') || el.getAttribute('data-l') || el.getAttribute('data-wn') || el.getAttribute('data-start')) || (el.tagName + '.' + String(el.className || '').split(' ')[0]), x: Math.round(e.clientX / innerWidth * 100), y: Math.round(e.clientY / innerHeight * 100) }); }, true);
     if (trOn()) setTimeout(function () {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'trace-b'; b.textContent = '● REC';
-      b.onclick = function () { var bl = new Blob([localStorage.getItem(TL) || '[]'], { type: 'application/json' }), a2 = document.createElement('a'); a2.href = URL.createObjectURL(bl); a2.download = 'orcapix-trace-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '') + '.json'; document.body.appendChild(a2); a2.click(); a2.remove(); };
+      b.onclick = function () { var bl = new Blob([localStorage.getItem(TL) || '[]'], { type: 'application/json' }), a2 = document.createElement('a'); a2.href = URL.createObjectURL(bl); a2.download = 'orcapix-trace-' + isoDay(Date.now()) + '-' + new Date().toTimeString().slice(0, 5).replace(':', '') + '.json'; document.body.appendChild(a2); a2.click(); a2.remove(); };
       document.body.appendChild(b);
     }, 1500);
     return { route: function () { onRoute(); }, name: function () { return scr; } };
@@ -3716,7 +3716,7 @@
     if (k === 'backup') {
       var data = { app: 'orcapix', v: 1, at: new Date().toISOString(), settings: S.set, docs: S.docs };
       var nb = S.docs.length;
-      return saveBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'orcapix-backup-' + new Date().toISOString().slice(0, 10) + '.json').then(function (ok) { if (ok) toast('ok', t(IS_IOS ? 't_backup_ios' : 't_backup', { n: nb })); });
+      return saveBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'orcapix-backup-' + isoDay(Date.now()) + '.json').then(function (ok) { if (ok) toast('ok', t(IS_IOS ? 't_backup_ios' : 't_backup', { n: nb })); });
     }
     if (k === 'wipe') return wipeAll();
     if (k === 'restore') { var f = $('#restoreFile'); if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'restoreFile'; f.accept = 'application/json,.json'; f.hidden = true; document.body.appendChild(f); } f.onchange = function () { restore(f.files[0]); }; return f.click(); }
