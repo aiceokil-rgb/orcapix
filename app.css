@@ -864,3 +864,5 @@ img.logo{display:block;flex:none;object-fit:cover;background:none}
 .hm-sum:not([open]){display:block}
 /* [1225] 손님 '빼고 싶은 품목' 네모가 글 위 가운데에 따로 떠 있던 것(label 기본이 세로) → 한 줄 */
 .ans label.chk:not(.big){flex-direction:row;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}.ans label.chk:not(.big) input{width:22px;height:22px;flex:none}
+/* [1225] 브라우저 기본 테두리(2px outset)가 비치던 단추: 직업이 둘 이상일 때 '새 견적 만들기', 로고 단추 */
+button.fab,button.p-logo{border:0}button.p-logo{padding:0}
