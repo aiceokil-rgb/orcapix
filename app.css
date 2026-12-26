@@ -90,7 +90,7 @@ h1,h2,b.huge,.huge,.tot{font-family:"Inter Tight",Inter,system-ui,sans-serif}
 .foot{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--card);padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);z-index:5}
 .foot>div{flex:1;display:flex;flex-direction:column;min-width:0}.tot{font-weight:600;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}.foot .btn{white-space:nowrap;padding:0 16px}
 .btn{height:52px;padding:0 20px;border-radius:999px;background:var(--teal);color:#fff;font:600 16px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0}
-.btn.sm{height:40px;font-size:14px}.btn.ghost{background:var(--teal-soft);color:var(--teal)}.btn:disabled{opacity:.4}
+.btn.sm{height:40px;font-size:14px}.btn.ghost{background:var(--teal-soft);color:var(--teal)}.btn:disabled,.foot [aria-disabled=true]{opacity:.4}
 /* papel (PDF) */
 .paper{background:#fff;color:#0B0F0D;border-radius:12px;padding:18px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px;font-size:12px}
 .p-top{display:flex;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px solid #0F766E}

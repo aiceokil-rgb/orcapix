@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.7';
+  var VERSION = '1.3.8';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -324,9 +324,9 @@
       (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       (d.quick ? '' : '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
-      '<span class="pv-w"><span class="pv-l" aria-hidden="true">' + esc(t('pv_l')) + '</span>' + '<button type="button" class="pill gray tb tb-ic" data-act="toPdf" aria-label="' + esc(t('preview_txt')) + '" title="' + esc(t('preview_txt')) + '"' + (d.lines.length && d.client.nick ? '' : ' disabled') + '>' + svgIc('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22) + '</button></span>' + // [M2.27-5] 위에 작은 글 "미리 보기" · [M2.26-2] 미리 보기는 눈 아이콘(보내기 버튼 글 자리)
+      '<span class="pv-w"><span class="pv-l" aria-hidden="true">' + esc(t('pv_l')) + '</span>' + '<button type="button" class="pill gray tb tb-ic" data-act="toPdf" aria-label="' + esc(t('preview_txt')) + '" title="' + esc(t('preview_txt')) + '"' + (d.lines.length && d.client.nick ? '' : ' aria-disabled="true"') + '>' + svgIc('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22) + '</button></span>' + // [M2.27-5] 위에 작은 글 "미리 보기" · [M2.26-2] 미리 보기는 눈 아이콘(보내기 버튼 글 자리)
       '<span class="snd-w">' + (d.client.nick ? '<span class="to-l">' + esc(t('ed_to', { c: d.client.nick })) + (sentV ? ' · ' + esc(t('ed_to_v', { v: sentV + 1 })) : '') + '</span>' : '') + // [M2.26-2] 이름은 버튼 밖 작은 글로
-      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length ? '' : ' disabled') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : t('ed_send')) + '</span></button></span></footer>');
+      '<button type="button" class="btn" data-act="sendNow"' + (d.lines.length ? '' : ' aria-disabled="true"') + '>' + ICON.wa + '<span class="sn">' + esc(!d.client.nick ? t('ed_send_nocli') : t('ed_send')) + '</span></button></span></footer>');
     var od = $('details.opts'); if (od) od.addEventListener('toggle', function () { setv('optsOpen', od.open); });
     footPad();
     setTimeout(function () { edHint(d, tt); }, 350);
@@ -635,7 +635,7 @@
   }
   if (window.visualViewport) { visualViewport.addEventListener('resize', sheetFit); visualViewport.addEventListener('scroll', sheetFit); }
   function sheet(html, onOpen) {
-    closeSheet(); if (typeof guideOff === 'function') guideOff();
+    closeSheet(); document.querySelectorAll('.nh-tip').forEach(function (x) { x.remove(); }); /* [1226] 말풍선이 창 위에 겹치던 것 */ if (typeof guideOff === 'function') guideOff();
     var w = document.createElement('div'); w.className = 'sheet-w'; w.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
     w.addEventListener('click', function (e) { if (e.target === w) { typedKeep(w); closeSheet(); } });
     document.body.appendChild(w);
@@ -705,13 +705,13 @@
           if (c.tel && c.tel.length) pickContactPhone(c, function (ph) { $('#cp').value = Inp.phoneText(ph); phoneHint($('#ph', el), $('#cp').value); });
         }).catch(function () {});
         if (e.target.id === 'ok') {
-          var n = $('#cn').value.trim(); if (!n) return $('#cn').focus();
+          var n = $('#cn').value.trim(); if (!n) return fieldErr($('#cn', el), t('cli_need'));
           var ph = $('#cp').value; if (ph && Inp.phoneProblem(ph)) { phoneHint($('#ph', el), ph); return $('#cp').focus(); }
           var cd = cdataRead(el); if (!cd) return;
           E.client = { nick: n, phone: Inp.phoneE164(ph) };
           if (E.afterCli || E.sendAfterCli) E.askedPhone = true; // [실기기 1210] 이 창에서 번호 칸을 방금 봤음 — 보내기 때 같은 번호를 또 묻지 않음
           if (cd.realName || cd.docId || cd.addr) upsertClient(Object.assign({ nick: n, phone: E.client.phone }, cd));
-          closeSheet(); vEdit(E.id); if (E.afterCli) { var qk = E.afterCli; delete E.afterCli; setTimeout(function () { quickFinish(qk); }, 120); } if (E.sendAfterCli && E.client.nick) { delete E.sendAfterCli; setTimeout(function () { var sb = $('[data-act=sendNow]'); if (sb) sb.click(); }, 120); }
+          closeSheet(); vEdit(E.id); if (E.afterCli) { var qk = E.afterCli; delete E.afterCli; setTimeout(function () { quickFinish(qk); }, 120); } if (E.pvAfterCli) { delete E.pvAfterCli; setTimeout(function () { var pb = $('[data-act=toPdf]'); if (pb) pb.click(); }, 120); } if (E.sendAfterCli && E.client.nick) { delete E.sendAfterCli; setTimeout(function () { var sb = $('[data-act=sendNow]'); if (sb) sb.click(); }, 120); }
         }
       });
     });
@@ -2284,7 +2284,7 @@
   function quickFinish(kind) {
     if (!E || !E.quick) return;
     if (!E.lines.length || !totals(E).total) return fieldErr($('.add-big'), t('qk_need_amt'));
-    if (!E.client.nick) { E.afterCli = kind; return clientSheet(); } // [실기기 1210] 빨간 글 대신 손님 창 → 확인하면 이어서 보냄
+    if (!E.client.nick) { delete E.pvAfterCli; E.afterCli = kind; return clientSheet(); } // [실기기 1210] 빨간 글 대신 손님 창 → 확인하면 이어서 보냄
     var amt = totals(E).total, how = E.qkHow || 'pix';
     E.kind = kind; delete E.quick; delete E.qkHow; delete E.qkMode;
     if (kind === 'rec') { initKind(E); E.rec.amount = amt; E.rec.method = how; }
@@ -3549,7 +3549,7 @@
       case 'signDraw': drawSig = true; return route();
       case 'remindSign': return remindSign(getDoc(location.hash.split('/')[2]));
       case 'sigDraw': return sigSheet();
-      case 'client': delete E.afterCli; delete E.sendAfterCli; return clientSheet(); // 손님 칸을 직접 누르면 '이어서 보내기' 없음
+      case 'client': delete E.afterCli; delete E.sendAfterCli; delete E.pvAfterCli; return clientSheet(); // 손님 칸을 직접 누르면 '이어서 보내기' 없음
       case 'prof': return profSheet(function (v) { E.prof = v; setv('prof', v); vEdit(E.id); });
       case 'price': return priceSheet(+el.closest('.line').dataset.i);
       case 'qty': return priceSheet(+el.closest('.line').dataset.i);
@@ -3562,11 +3562,14 @@
       case 'newClient': return newClientSheet();
       case 'importClients': return importSheet();
       case 'sendNow':
-        if (!E.client.nick) { E.sendAfterCli = true; return clientSheet(); } // [M2.34] 손님을 안 골랐으면 버튼이 꺼져 있어 누를 것이 없었음 → 손님 창 → 고르면 바로 보내기
+        if (!E.lines.length) return fieldErr($('.add-big'), t('need_item'));
+        if (!E.client.nick) { delete E.pvAfterCli; E.sendAfterCli = true; return clientSheet(); } // [M2.34] 손님을 안 골랐으면 버튼이 꺼져 있어 누를 것이 없었음 → 손님 창 → 고르면 바로 보내기
         var fin2 = finishEdit(); if (!fin2) return;
         return saveDoc(fin2).then(function () { go('#/doc/' + fin2.id); setTimeout(function () { send(getDoc(fin2.id)); }, 60); });
       case 'notes': return notesSheet();
-      case 'toPdf':
+      case 'toPdf': // [1226 검증실 o13] 이름·품목이 없으면 단추가 꺼져 있어 눌러도 아무 일이 없었음 → 그 칸으로 데려가 까닭 한 줄, 이름을 넣으면 이어서 미리 보기
+        if (!E.lines.length) return fieldErr($('.add-big'), t('need_item'));
+        if (!E.client.nick) { delete E.sendAfterCli; delete E.afterCli; E.pvAfterCli = true; clientSheet(); return fieldErr($('#cn'), t('pv_need_cli')); }
         var fin = finishEdit(); if (!fin) return;
         return saveDoc(fin).then(function () { go('#/doc/' + fin.id); toast('ok', t('t_doc_saved', { k: t('k_' + fin.kind), n: fin.num })); });
       case 'discard':
@@ -3769,7 +3772,7 @@
   function tfetch(u, o, ms) { var c = typeof AbortController !== 'undefined' ? new AbortController() : null, h = c && setTimeout(function () { c.abort(); }, ms); o = o || {}; if (c) o.signal = c.signal; return fetch(u, o).then(function (r) { clearTimeout(h); return r; }, function (e) { clearTimeout(h); throw e; }); } // [M2.10-4] rede do celular: não fica esperando para sempre
   /** [M2.10-4] erro de preenchimento: texto logo abaixo do campo + rola até ele (não só toast — some e não diz onde) */
   function fieldErr(f, msg) {
-    if (!f) return toast('warn', msg);
+    if (!f) return toast('warn', msg); guideOff(); // [1226 회사폰] 첫 견적 안내 말풍선이 빨간 글을 가려 처음 온 사람에겐 여전히 '아무 일도 없음'이었음
     var n = f.nextElementSibling; if (!(n && n.classList.contains('err'))) { n = document.createElement('p'); n.className = 'err'; n.setAttribute('role', 'alert'); f.parentNode.insertBefore(n, f.nextSibling); }
     n.textContent = msg; try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { f.scrollIntoView(); }
     var i = f.matches('input,textarea,select') ? f : f.querySelector('input,textarea'); if (i) try { i.focus({ preventScroll: true }); } catch (e) {}
