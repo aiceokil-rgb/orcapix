@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.5';
+  var VERSION = '1.3.6';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -2064,7 +2064,7 @@
   window.addEventListener('hashchange', function (e) { // 주소를 손으로 바꿨을 때만 옴
     var h = curHash(), k = KN(), st = k && history.state && history.state.dkG !== undefined ? k.navState() : null;
     if (st) { if (st.st[st.i] !== h) history.replaceState(history.state, '', st.st[st.i]); return; } // kit 가 뒤로 가기를 잡으며 기록 칸을 오간 것(아이폰) — 주소만 지금 화면에 맞춤
-    closeAnySheet(); leaving('#' + (e.oldURL.split('#')[1] || '/'), h); if (k) k.navTab(h); route(0);
+    closeAnySheet(); var ov = kitOv(); if (ov) ov.click(); /* [1225] 의견 창을 연 채 휴대폰 알림을 누르면 창이 새 화면을 덮던 것 — 창 바깥을 누른 것과 같게 kit 이 닫음 */ leaving('#' + (e.oldURL.split('#')[1] || '/'), h); if (k) k.navTab(h); route(0);
   });
   document.addEventListener('click', function (e) {
     var bk = e.target.closest('a[data-back]'), k = KN();
