@@ -110,7 +110,7 @@
   }
   function fill() {
     var v = vals[fKey()]; if (!v) return;
-    ['note', 'want', 'code', 'an', 'ad', 'at', 'nm', 'cpf', 'addr'].forEach(function (id) { var e = document.getElementById(id); if (!e || v[id] == null || e.value === v[id]) return; if ((id === 'nm' || id === 'cpf' || id === 'addr') && form && form[id] != null) return; e.value = v[id]; if (id === 'want') e.dataset.cents = Pix.parseMoney(v[id]) || 0; });
+    ['note', 'want', 'code', 'an', 'ad', 'at', 'nm', 'cpf', 'addr'].forEach(function (id) { var e = document.getElementById(id); if (!e || v[id] == null || e.value === v[id]) return; if ((id === 'nm' || id === 'cpf' || id === 'addr') && form && form[id] != null) return; e.value = v[id]; if (id === 'want') { e.dataset.cents = Inp.moneyCents(v[id]); setTimeout(function () { if (document.activeElement !== e && e.dataset.selall) e.dispatchEvent(new Event('blur')); }, 0); }; });
     if (v.rm) [].forEach.call(document.querySelectorAll('.ans .chk input'), function (x) { x.checked = v.rm.indexOf(x.value) >= 0; });
     ['ad', 'at'].forEach(function (id) { if (v[id] && document.getElementById(id)) [].forEach.call(document.querySelectorAll('[data-pv=' + id + ']'), function (x) { x.classList.toggle('on', x.dataset.v === v[id]); }); });
   }

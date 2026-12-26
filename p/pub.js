@@ -20,7 +20,7 @@
     var p = P(L), m = Math.max(1, Math.round(ms / 60000));
     if (m < 60) return fill(p.pfReply, { t: fill(p.pfMin, { n: m }) });
     var h = Math.round(m / 60); if (h < 48) return fill(p.pfReply, { t: fill(p.pfH, { n: h }) });
-    return fill(p.pfReply, { t: fill(p.pfDay, { n: Math.round(h / 24) }) });
+    return fill(p.pfReply, { t: fill(Math.round(h / 24) === 1 && p.pfDay1 || p.pfDay, { n: Math.round(h / 24) }) });
   }
   var CHIP = { pontual: 'rvPontual', limpo: 'rvLimpo', preco: 'rvPreco', gentil: 'rvGentil' };
   var ICW = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8a4 4 0 0 1-2.1-2.1l.8-1-1-2z"/></svg>';
@@ -34,7 +34,7 @@
     var badges = [];
     if (d.founder) badges.push('<span class="pf-b fd">' + esc(fill(p.pfFounder, { y: d.founderYear || '' })) + '</span>');
     if (d.fair) badges.push('<span class="pf-b fair">' + esc(p.pfFair) + '</span>');
-    if (d.quotes) badges.push('<span class="pf-b">' + esc(fill(p.pfQuotes, { n: d.quotes })) + '</span>');
+    if (d.quotes) badges.push('<span class="pf-b">' + esc(fill(+d.quotes === 1 && p.pfQuotes1 || p.pfQuotes, { n: d.quotes })) + '</span>');
     if (d.replyMs) badges.push('<span class="pf-b">' + esc(replyTxt(d.replyMs, L)) + '</span>');
     var wa = waNum(d), msg = fill(p.pfWaMsg, { b: d.call || d.name || '' }), cpn = root.PUB_CUPOM || ''; // [M2.24-2] 쿠폰 링크(?c=)로 왔으면 견적 요청 글에 코드
     if (cpn) msg += ' Tenho o cupom ' + cpn + '.';

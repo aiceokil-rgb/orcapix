@@ -866,3 +866,6 @@ img.logo{display:block;flex:none;object-fit:cover;background:none}
 .ans label.chk:not(.big){flex-direction:row;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}.ans label.chk:not(.big) input{width:22px;height:22px;flex:none}
 /* [1225] 브라우저 기본 테두리(2px outset)가 비치던 단추: 직업이 둘 이상일 때 '새 견적 만들기', 로고 단추 */
 button.fab,button.p-logo{border:0}button.p-logo{padding:0}
+/* [1226] ‹ › 는 늘 가로로(직업 고르기 화면의 .brand 안에서 위아래로 쌓였음) · 버린 견적으로는 앞으로 못 감 */
+#dk-nv{flex-direction:row!important;flex-wrap:nowrap}
+.fwd-off #dk-nv [data-dk-nv=f]{opacity:.25;pointer-events:none}

@@ -17,20 +17,39 @@
 
   /** centavos → "1.234,56" (sem R$) */
   function moneyText(c) { return Pix.brl(c || 0).replace('R$ ', ''); }
-  /** campo de dinheiro: os números entram pelos centavos (1·2·0·0·0 → 120,00) */
+  /** o que está no campo ("80", "80,5", "1.200,00") → centavos */
+  function moneyCents(v) {
+    var p = String(v || '').replace(/[^\d,]/g, '').split(','), i = p[0].slice(0, 9), f = ((p[1] || '') + '00').slice(0, 2);
+    return (parseInt(i, 10) || 0) * 100 + (parseInt(f, 10) || 0);
+  }
+  /** texto enquanto digita: 80 → "80" · 1200 → "1.200" · 80,5 → "80,5" (reais primeiro, vírgula para os centavos) */
+  function moneyTyping(v) {
+    v = String(v || '').replace(/[^\d,]/g, ''); if (!v) return '';
+    var k = v.indexOf(','), i = (k < 0 ? v : v.slice(0, k)).replace(/^0+(?=\d)/, '').slice(0, 9) || '0';
+    return i.replace(/\B(?=(\d{3})+$)/g, '.') + (k < 0 ? '' : ',' + v.slice(k + 1).replace(/,/g, '').slice(0, 2));
+  }
+  /** campo de dinheiro [KIL 1226]: 80 = 80,00 (전에는 센트부터라 80 이 0,80 이 됐음). 쉼표나 점을 치면 센트, 칸을 떠나면 80,00 으로 보임 */
   function moneyMask(el, onChange) {
     if (el.setAttribute) el.setAttribute('data-selall', '1'); // [아이폰 1222]
-    el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'off');
+    el.setAttribute('inputmode', 'decimal'); el.setAttribute('autocomplete', 'off');
+    var prev = '';
+    function put(v) { el.value = prev = v; el.dataset.cents = moneyCents(v); }
     function fix() {
-      var d = digits(el.value).replace(/^0+/, '').slice(0, 11);
-      var c = d ? parseInt(d, 10) : 0;
-      el.value = d ? moneyText(c) : '';
-      el.dataset.cents = c;
-      try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
-      if (onChange) onChange(c);
+      var v = el.value, c = el.selectionStart == null ? v.length : el.selectionStart, k;
+      if (v.length > prev.length) {
+        if (v.charAt(c - 1) === '.') v = v.indexOf(',') >= 0 && v.length === prev.length + 1 ? v.slice(0, c - 1) + v.slice(c) : v.slice(0, c - 1).replace(/[.,]/g, '') + ',' + v.slice(c); // 점만 있는 자판
+        else if (v.length > prev.length + 1) { k = v.match(/[.,](\d{1,2})\D*$/); if (k) v = v.slice(0, k.index).replace(/[.,]/g, '') + ',' + k[1]; else v = v.replace(/[.,](?=\d{3})/g, ''); } // 붙여 넣기 "R$ 1,234.56"
+      } else if (v.length === prev.length - 1 && prev.charAt(c) === ',' && prev.slice(0, c) + prev.slice(c + 1) === v) v = prev; // 가운데 쉼표만 지우면 80,50 이 8.050 이 되므로 그대로 두고 커서만 옮김
+      var left = v.slice(0, c).replace(/[^\d,]/g, '').length, all = v.replace(/[^\d,]/g, '').length, end = left >= all;
+      put(moneyTyping(v));
+      var x = el.value.length; if (!end) for (x = 0; x < el.value.length && left > 0; x++) if (el.value.charAt(x) !== '.') left--;
+      try { el.setSelectionRange(x, x); } catch (e) { /* nada */ }
+      if (onChange) onChange(+el.dataset.cents);
     }
     el.addEventListener('input', fix);
-    if (el.value) { el.value = moneyText(Pix.parseMoney(el.value) || 0); el.dataset.cents = Pix.parseMoney(el.value) || 0; }
+    el.addEventListener('focus', function () { prev = el.value; });
+    el.addEventListener('blur', function () { if (el.value) put(moneyCents(el.value) ? moneyText(moneyCents(el.value)) : ''); });
+    if (el.value) put(moneyText(moneyCents(el.value)));
     return function () { return +el.dataset.cents || 0; };
   }
 
@@ -121,7 +140,7 @@
     return a.concat(b).slice(0, max || 30);
   }
 
-  var api = { DDD_UF: DDD_UF, UFS: UFS, digits: digits, fold: fold, moneyText: moneyText, moneyMask: moneyMask, phoneText: phoneText, phoneE164: phoneE164, phoneProblem: phoneProblem,
+  var api = { DDD_UF: DDD_UF, UFS: UFS, digits: digits, fold: fold, moneyText: moneyText, moneyMask: moneyMask, moneyCents: moneyCents, moneyTyping: moneyTyping, phoneText: phoneText, phoneE164: phoneE164, phoneProblem: phoneProblem,
     phoneMask: phoneMask, ufOfPhone: ufOfPhone, brDigits: brDigits, contactPhones: contactPhones, cpfText: cpfText, cnpjText: cnpjText, docText: docText, maskWith: maskWith, emailSuggest: emailSuggest,
     loadCities: loadCities, searchCities: searchCities };
   /* [아이폰 1222] 금액·수량 칸을 처음 누르면 값 전체가 골라짐(40 을 치면 140 이 아니라 40). 두 번째 누름부터는 커서만(가운데 고치기).

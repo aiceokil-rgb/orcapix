@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.6';
+  var VERSION = '1.3.7';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -16,6 +16,7 @@
   // ---------- textos ----------
   function t(k, v) {
     var cri = typeof I18N_CRI !== 'undefined' && termProf() === 'criador' && (I18N_CRI[lang] || I18N_CRI.pt);
+    if (v && +v.n === 1 && ((I18N[lang] || {})[k + '_1'])) k += '_1'; // [1226] 하나일 때 글(1 item)
     var s = (cri && cri[k]) || (I18N[lang] && I18N[lang][k]) || I18N.pt[k] || k;
     if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); });
     return s;
@@ -661,7 +662,7 @@
   function typedFields(w) { return $$('input[id],textarea[id]', w).filter(function (x) { return !/^(checkbox|radio|file|hidden)$/.test(x.type) && !x.readOnly && x.id !== 'kv' && !x.closest('.search'); }); }
   function typedBack(w) {
     var k = w._tk = typedKey(w), o = typed[k]; delete typed[k]; // 이름은 열 때 정함 — 뒤로 가기 순간에는 주소가 잠깐 다름
-    typedFields(w).forEach(function (x) { x._v0 = x.value; if (o && o[x.id] && o[x.id][0] === x.value) { x.value = o[x.id][1]; x.dispatchEvent(new Event('input', { bubbles: true })); } });
+    typedFields(w).forEach(function (x) { x._v0 = x.value; if (o && o[x.id] && o[x.id][0] === x.value) { x.value = o[x.id][1]; x.dispatchEvent(new Event('input', { bubbles: true })); if (x.dataset.selall && document.activeElement !== x) x.dispatchEvent(new Event('blur')); /* 금액은 80,00 꼴로 */ } });
   }
   function typedKeep(w, stay) {
     var k = w._tk, o = {}, n = 0; if (!k) return; if (stay !== 'live') w._keep = true;
@@ -1189,9 +1190,9 @@
   function arrFix() {
     var k = KN(), n = $('#dk-nv'); if (!k || !k.arrows) return false;
     var h = app.querySelector('header.bar .bar-l') || app.querySelector('header .top-r') || app.querySelector('header.hd h1') || app.querySelector('header.top .brand'); if (!h) return false;
-    var st = k.navState(), on = st.i > 0 || st.i < st.st.length - 1, was = h.classList.contains('arr-on');
+    var st = k.navState(), fd = fwdDead(), on = st.i > 0 || (!fd && st.i < st.st.length - 1),  was = h.classList.contains('arr-on');
     var a = app.querySelector('header a[data-back]'); if (a && !a.closest('.top-r')) a.style.display = st.i > 0 ? 'none' : '';
-    h.classList.add('arr-h'); h.classList.toggle('arr-on', on);
+    document.body.classList.toggle('fwd-off', fd); h.classList.add('arr-h'); h.classList.toggle('arr-on', on);
     if (n && n.parentNode === h) return was !== on;
     k.arrows('head'); return true;
   }
@@ -2055,16 +2056,39 @@
     var em = oldH.match(/^#\/editar\/(\w+)/), dd = em && !/^#\/editar\//.test(h) && getDoc(em[1]);
     if (dd && dd.isNew && hasInk(dd)) toast('ok', t('t_draft', { n: dd.num })); // [M2.8-4]
   }
-  function showHash(h) { var o = curHash(); history.replaceState(history.state, '', h); leaving(o, h); route(0); } // kit 가 부름(뒤로·앞으로). 굴린 자리는 kit 가 되살림
+  // [1226] 버리거나 지운 문서 — 뒤로·앞으로에서 건너뜀(전에는 버린 견적 자리에 빈 새 견적이 열렸음)
+  function dead(h) {
+    var m = h.match(/^#\/(d|doc|r|editar|ct\/d)\/(\w+)/); if (!m || getDoc(m[2])) return false;
+    return !(m[1] === 'editar' && E && E.id === m[2]);
+  }
+  var fwdOff = false, navI = 0; // fwdOff = 앞으로 갈 곳이 버린 화면뿐
+  function fwdDead() { var s = KN() && KN().navState(); return fwdOff || !!s && s.i < s.st.length - 1 && s.st.slice(s.i + 1).every(dead); }
+  /** 문서를 버리거나 지운 뒤: 쌓인 화면 가운데 h 로 되돌아감. 없으면 새로 감 */
+  function backTo(h) {
+    closeAnySheet(); var k = KN(), s = k && k.navState(), j = s ? s.st.slice(0, s.i).lastIndexOf(h) : -1;
+    if (j < 0 || s.open) return go(h);
+    fwdOff = true; skipQ = true; for (var n = s.i - j; n > 0; n--) { if (n === 1) skipQ = false; k.back(); }
+  }
+  var skipQ = false;
+  function showHash(h) {
+    if (skipQ) return; // backTo 가 지나가는 화면은 안 그림
+    var k = KN(), s = k && k.navState(), fw = s && s.i > navI; if (s) navI = s.i;
+    if (s && fw && fwdOff) { setTimeout(k.back, 0); return; }
+    if (dead(h)) {
+      if (s && fw && s.i < s.st.length - 1 && !s.st.slice(s.i + 1).every(dead)) { setTimeout(k.forward, 0); return; }
+      if (s && s.i > 0) { navI = s.i; setTimeout(k.back, 0); return; }
+      if (k) k.navReplace('#/'); h = '#/';
+    }
+    var o = curHash(); history.replaceState(history.state, '', h); leaving(o, h); route(0); } // kit 가 부름(뒤로·앞으로). 굴린 자리는 kit 가 되살림
   function navInit() {
     try { history.scrollRestoration = 'manual'; } catch (e) { /* [M2.8] */ }
     if (!location.hash) history.replaceState(history.state, '', '#/');
-    var k = KN(); if (k) k.navReplace(curHash(), '#/'); // 링크로 다른 화면에서 시작해도 밑에 첫 화면
+    var k = KN(); if (k) { k.navReplace(curHash(), '#/'); navI = k.navState().i; } // 링크로 다른 화면에서 시작해도 밑에 첫 화면
   }
   window.addEventListener('hashchange', function (e) { // 주소를 손으로 바꿨을 때만 옴
     var h = curHash(), k = KN(), st = k && history.state && history.state.dkG !== undefined ? k.navState() : null;
     if (st) { if (st.st[st.i] !== h) history.replaceState(history.state, '', st.st[st.i]); return; } // kit 가 뒤로 가기를 잡으며 기록 칸을 오간 것(아이폰) — 주소만 지금 화면에 맞춤
-    closeAnySheet(); var ov = kitOv(); if (ov) ov.click(); /* [1225] 의견 창을 연 채 휴대폰 알림을 누르면 창이 새 화면을 덮던 것 — 창 바깥을 누른 것과 같게 kit 이 닫음 */ leaving('#' + (e.oldURL.split('#')[1] || '/'), h); if (k) k.navTab(h); route(0);
+    closeAnySheet(); var ov = kitOv(); if (ov) ov.click(); /* [1225] 의견 창을 연 채 휴대폰 알림을 누르면 창이 새 화면을 덮던 것 — 창 바깥을 누른 것과 같게 kit 이 닫음 */ leaving('#' + (e.oldURL.split('#')[1] || '/'), h); if (k) navTo(k, h); route(0);
   });
   document.addEventListener('click', function (e) {
     var bk = e.target.closest('a[data-back]'), k = KN();
@@ -2154,7 +2178,7 @@
       DB.del('docs', d.id).then(function () {
         S.docs = S.docs.filter(function (x) { return x.id !== d.id; });
         if (E && E.id === d.id) { E = null; setv('editbuf', null); }
-        if (/^#\/(d|doc|r|editar)\//.test(curHash())) go('#/docs'); else route();
+        if (/^#\/(d|doc|r|editar)\//.test(curHash())) backTo('#/docs'); else route();
         undoToast(t('doc_deleted', { n: keep.num }), t('undo'), function () { saveDoc(keep).then(route); }, function () { if (sent) Api.cancel(keep.server.t, keep.server.k).catch(function () {}); });
       });
     }
@@ -3427,12 +3451,14 @@
   });
 
   // ---------- rotas ----------
-  function go(h) { closeAnySheet(); if (curHash() === h) { route(); return; } var o = curHash(), k = KN(); if (k) k.navTab(h); history.replaceState(history.state, '', h); leaving(o, h); route(0); }
+  function navTo(k, h) { k.navTab(h); fwdOff = false; navI = k.navState().i; }
+  function go(h) { closeAnySheet(); if (curHash() === h) { route(); return; } var o = curHash(), k = KN(); if (k) navTo(k, h); history.replaceState(history.state, '', h); leaving(o, h); route(0); }
   function route(scrollY) {
     if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
     closeSheet();
     if (updOn) setTimeout(updPaint, 0); // [M2.23-2] × 로 닫았어도 다음 화면에서 다시
     var h = location.hash || '#/', m;
+    if (!/^#\/(novo|editar)/.test(h)) { clearTimeout(nhT); $$('.nh-tip').forEach(function (x) { x.remove(); }); } // [1226] "보내세요" 말풍선이 견적을 떠난 뒤 다른 화면에 남던 것
     if ((m = h.match(/^#\/registro\/([1-5])/))) return vReg(+m[1]); // [M2.21] 등록 4단계 + 끝
     if (h === '#/prof') return vOnboard(); // [1225] 고른 뒤 뒤로 오면 다시 고르기(전에는 첫 화면이 두 번 나왔음) // [M2.21] "견적 보내기" 카드 → 직업 고르기
     if (!S.set.prof && h.indexOf('#/mais') !== 0 && h.indexOf('#/negocio') !== 0) return vWelcome(); // [M2.21] 처음: 두 카드
@@ -3448,7 +3474,7 @@
       vEdit(E.id);
       h = '#/editar/' + E.id;
     }
-    else if ((m = h.match(/^#\/editar\/(\w+)/))) vEdit(m[1]);
+    else if ((m = h.match(/^#\/editar\/(\w+)/))) { if (dead(h)) return go('#/'); vEdit(m[1]); }
     else if ((m = h.match(/^#\/d\/(\w+)/))) { vDetail(m[1]); syncSoon(); }
     else if ((m = h.match(/^#\/doc\/(\w+)/))) vDoc(m[1]);
     else if ((m = h.match(/^#\/r\/(\w+)/))) { vResp(m[1]); syncSoon(); }
@@ -3546,7 +3572,7 @@
       case 'discard':
         return ask(t('discard_confirm'), t('discard'), true).then(function (y) {
           if (!y) return; d = E; E = null; setv('editbuf', null);
-          return DB.del('docs', d.id).then(function () { S.docs = S.docs.filter(function (x) { return x.id !== d.id; }); go('#/'); toast('ok', t('t_discarded')); });
+          return DB.del('docs', d.id).then(function () { S.docs = S.docs.filter(function (x) { return x.id !== d.id; }); backTo('#/'); toast('ok', t('t_discarded')); });
         });
       case 'addPix': return addPixFlow();
       case 'edit': d = getDoc(location.hash.split('/')[2]); E = copy(d); return go('#/editar/' + d.id);
