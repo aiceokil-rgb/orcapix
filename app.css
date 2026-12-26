@@ -862,3 +862,5 @@ img.logo{display:block;flex:none;object-fit:cover;background:none}
 .sheet{scroll-padding:12px 0 92px}
 .sheet-w.kb .sheet{scroll-padding:8px 0 64px;gap:8px}.sheet-w.kb .sh-f{padding:6px 16px 8px}.sheet-w.kb .sh-f .btn{min-height:44px;height:44px}
 .hm-sum:not([open]){display:block}
+/* [1225] 손님 '빼고 싶은 품목' 네모가 글 위 가운데에 따로 떠 있던 것(label 기본이 세로) → 한 줄 */
+.ans label.chk:not(.big){flex-direction:row;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}.ans label.chk:not(.big) input{width:22px;height:22px;flex:none}
