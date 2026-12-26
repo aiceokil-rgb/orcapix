@@ -2,7 +2,8 @@
  * Tudo fica no navegador (IndexedDB). O servidor só guarda o link do cliente (apelido, itens, valores) por 90 dias. */
 (function () {
   'use strict';
-  var VERSION = '1.3.1';
+  if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
+  var VERSION = '1.3.2';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -254,10 +255,12 @@
   function newDoc(kind) {
     return { id: rid(12), num: nextNum(), isNew: true, draft: true, kind: kind || 'orc', prof: S.set.prof, client: { nick: '', phone: '' }, lines: [], discountType: 'amount', discount: 0, extra: 0, validDays: S.set.validDays || 7, depositPct: 0, notes: S.set.notes || '', createdAt: Date.now(), history: [] };
   }
+  /** [1225] 적은 것이 있나 — 손님·품목이 없어도 주소·메모·금액·사진을 적었으면 초안으로 남긴다 */
+  function hasInk(d) { return !!(d.client.nick || d.lines.length || (d.notes && d.notes !== (S.set.notes || '')) || (d.os && (d.os.address || (d.os.photos || []).length)) || (d.rec && d.rec.amount)); }
   function persistE() {
     if (!E) return;
     setv('editbuf', copy(E));
-    if (E.isNew && (E.client.nick || E.lines.length)) {
+    if (E.isNew && hasInk(E)) {
       if (!E.numTaken) { E.num = nextNum(); E.numTaken = true; setv('nextNum', parseInt(E.num, 10) + 1); }
       saveDoc(copy(E));
     }
@@ -286,12 +289,12 @@
     }).join('') + '</span></div>';
     app.innerHTML =
       '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(d.quick ? t(d.qkMode === 'cob' ? 'wn_cob_t' : d.qkMode === 'rec' ? 'k_rec' : 'qk_title') : t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
-      (d.isNew && (d.client.nick || d.lines.length) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.quick ? 'quick' : d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
+      (d.isNew && hasInk(d) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.quick ? 'quick' : d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
       (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
       (d.kind === 'cob' ? '' : '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>') +
       '<main class="scroll pad-b">' + guideBar() +
       (d.kind !== 'orc' ? '<p class="kind-why">' + esc(t(d.quick ? 'qk_why' : d.kind === 'os' ? 'os_why' : d.kind === 'cob' ? 'cob_why' : 'rec_why')) + '</p>' : '') +
-      (d.isNew && (d.client.nick || d.lines.length) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
+      (d.isNew && hasInk(d) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
       '<section class="card client" data-act="client">' + (d.client.nick
         ? '<span class="av">' + esc(initials(d.client.nick)) + '</span><div><b>' + esc(d.client.nick) + '</b><span>' + esc(Inp.phoneText(d.client.phone) || t('no_phone')) + '</span></div><button type="button" class="pill gray">' + esc(t('change')) + '</button>'
         : '<span class="av">+</span><div><b>' + esc(t('pick_client')) + '</b><span>' + esc(t('pick_client_sub')) + '</span></div>') + '</section>' +
@@ -552,9 +555,11 @@
       '<p class="mut sm">' + esc(t('cob_note')) + '</p>';
     return h + '</section>';
   }
+  var snKeep = {}; // [1225] 날짜 메모를 치다가 뒤로 갔다 와도 그대로
+  app.addEventListener('input', function (e) { if (e.target.id === 'sn') snKeep[location.hash.split('/')[2]] = e.target.value; });
   function scheduleBlock(d) {
     var r = d.remote || {}, s = r.schedule, a = r.schedAns;
-    var today = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    var today = isoDay(Date.now() + 86400000); // [1225] 옛 toISOString 은 세계 표준시라 밤 21시 뒤에는 모레가 됐음
     var h = '<section class="card"><h2>' + esc(t('set_date_title')) + '</h2>';
     if (s && !a) h += '<p class="mut">' + esc(t('date_sent_wait', { d: Contract.fmtDate(s.start) })) + '</p>';
     if (a && !a.ok) h += '<p>' + esc(t('client_proposed', { d: a.alt ? Contract.fmtDate(a.alt) : '—' })) + (a.note ? ' — “' + esc(a.note) + '”' : '') + '</p>' + (a.alt ? '<button type="button" class="btn sm" data-act="acceptAlt">' + esc(t('accept_this_date')) + '</button>' : '');
@@ -563,7 +568,7 @@
       '<span class="mut sm">' + esc(t('duration')) + '</span><div class="chips" id="dur">' + [1, 2, 3, 5, 7, 15, 30].map(function (n) { return '<button type="button" class="chip-s' + ((s ? s.days : 1) === n ? ' on' : '') + '" data-days="' + n + '">' + esc(t('n_days', { n: n })) + '</button>'; }).join('') + '</div>' +
       '<span class="mut sm">' + esc(t('pay_rest')) + '</span><div class="chips" id="pay">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((s ? s.pay : 'pix') === k ? ' on' : '') + '" data-pay="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>' +
       (d.prof === 'criador' ? publiChips('pb', s && s.publi) : '') +
-      '<label class="full">' + esc(t('sched_note')) + '<input id="sn" maxlength="300" value="' + esc((s && s.note) || '') + '"></label>' +
+      '<label class="full">' + esc(t('sched_note')) + '<input id="sn" maxlength="300" value="' + esc(snKeep[d.id] != null ? snKeep[d.id] : (s && s.note) || '') + '"></label>' +
       '<button type="button" class="btn" data-act="sendSchedule">' + esc(s ? t('send_new_date') : t('send_date')) + '</button>' + skipLink(d) + '</section>';
     return h;
   }
@@ -631,10 +636,11 @@
   function sheet(html, onOpen) {
     closeSheet(); if (typeof guideOff === 'function') guideOff();
     var w = document.createElement('div'); w.className = 'sheet-w'; w.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
-    w.addEventListener('click', function (e) { if (e.target === w) closeSheet(); });
+    w.addEventListener('click', function (e) { if (e.target === w) { typedKeep(w); closeSheet(); } });
     document.body.appendChild(w);
     requestAnimationFrame(function () { w.classList.add('on'); });
     if (onOpen) onOpen(w.firstChild);
+    typedBack(w);
     w.addEventListener('keydown', function (e) { // [실기기 1210] 키보드 '다음/이동' — 다음 칸, 마지막 칸이면 확인(키보드가 확인 버튼을 가림)
       if (e.key !== 'Enter' || e.defaultPrevented || !w.isConnected) return;
       var x = e.target; if (!x || x.tagName !== 'INPUT' || /^(checkbox|radio|file)$/.test(x.type) || x.closest('.search')) return;
@@ -646,6 +652,19 @@
     });
     var f = w.querySelector('input:not([type=file]),textarea'); if (f && !f.dataset.nofocus) setTimeout(function () { f.focus(); }, 120);
     return w.firstChild;
+  }
+  /** [1225] 창에 적던 글: 뒤로 가기나 창 밖을 눌러 닫혔으면 기억했다가 같은 창을 다시 열 때 한 번 되살림. ×·확인으로 닫으면 기억하지 않음 */
+  var typed = {};
+  function typedKey(w) { var b = w.querySelector('.sh-h b'); return b ? curHash() + '|' + b.textContent : ''; }
+  function typedFields(w) { return $$('input[id],textarea[id]', w).filter(function (x) { return !/^(checkbox|radio|file|hidden)$/.test(x.type) && !x.readOnly && x.id !== 'kv' && !x.closest('.search'); }); }
+  function typedBack(w) {
+    var k = w._tk = typedKey(w), o = typed[k]; delete typed[k]; // 이름은 열 때 정함 — 뒤로 가기 순간에는 주소가 잠깐 다름
+    typedFields(w).forEach(function (x) { x._v0 = x.value; if (o && o[x.id] && o[x.id][0] === x.value) { x.value = o[x.id][1]; x.dispatchEvent(new Event('input', { bubbles: true })); } });
+  }
+  function typedKeep(w) {
+    var k = w._tk, o = {}, n = 0; if (!k) return;
+    typedFields(w).forEach(function (x) { if (x._v0 !== undefined && x.value !== x._v0) { o[x.id] = [x._v0, x.value]; n++; } });
+    if (n) typed[k] = o;
   }
   function closeSheet() { $$('.sheet-w:not(.gd-w)').forEach(function (x) { x.remove(); }); } // [M2.15] o balão do guia não é folha
   /** [M2.8-1] confirmação na própria tela (o "voltar" do celular = Cancelar), no lugar do confirm() do navegador */
@@ -1159,6 +1178,15 @@
     try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* sem Badging API */ }
   }
   /** [M2.27-4] 화면 위 막대: 뒤로(왼쪽) · 화면 이름(가운데 크게) · 버튼들(오른쪽). 양쪽을 같은 폭으로 둬야 이름이 정말 가운데 */
+  /** [1225] ‹ › 자리: 탭 화면은 아래(kit 기본), 위에 ‹ 가 있는 하위 화면(견적 쓰기·문서…)은 그 자리에 ‹ › — 아래에 떠 있으면 '추가 옵션' 같은 줄을 가림. ‹ 가 둘이 되지 않게 앱 것은 숨김 */
+  var arrAt = 'bottom';
+  function arrFix() {
+    var k = KN(); if (!k || !k.arrows) return false;
+    var a = app.querySelector('header.bar a[data-back]'), l = a && a.closest('.bar-l'), w = l && k.navState().i > 0 ? 'head' : 'bottom';
+    if (a) a.style.display = w === 'head' ? 'none' : '';
+    if (w === arrAt && !(w === 'head' && !l.querySelector('#dk-nv'))) return false;
+    arrAt = w; k.arrows(w); return true;
+  }
   function barFix() {
     $$('header.bar, header.hd > .row-b').forEach(function (hd) {
       var ttl = hd.querySelector(':scope > h1, :scope > .ttl'); if (!ttl) return;
@@ -1175,6 +1203,7 @@
       hd.classList.toggle('bar-a', wide && !!l.children.length); hd.classList.toggle('bar-n', one); hd.classList.toggle('bar-s', wide && !l.children.length && !one);
       hd.classList.remove('bar-2'); if (hd.matches('header.bar') || th.scrollWidth > th.clientWidth + 1) hd.classList.add('bar-2'); // [KIL 1214] 하위 화면: 첫 줄 = < 로고 … 단추(고정 머리줄), 제목은 늘 그 아래 둘째 줄. 탭 화면은 잘릴 때만
     });
+    if (arrFix()) barFix(); // 자리가 바뀌면 막대 폭을 한 번 더 잼
   }
   if (window.MutationObserver) new MutationObserver(function () { requestAnimationFrame(barFix); }).observe(app, { childList: true }); // 화면을 route 밖에서 다시 그려도(편집기 등) 막대 정렬
   if (window.MutationObserver) new MutationObserver(function () { if ($('#dkHead:empty')) headMount(); }).observe(app, { childList: true, subtree: true }); // [kit 1.4.9] 머리 칸이 새로 그려지면 kit 단추 붙임 // 화면을 route 밖에서 다시 그려도(편집기 등) 막대 정렬
@@ -1319,7 +1348,7 @@
     var bn = $('#bn'), bw = $('#bw'), bd = $('#bd');
     var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 500); }; };
     bn.addEventListener('input', deb(function () { setBiz({ name: bn.value.trim() }).then(refreshSendBtn); }));
-    $('#bcall').addEventListener('input', deb(function () { setBiz({ call: $('#bcall').value.trim() }).then(function () { flashSaved(); hoodSync(); }); })); // [M2.25-3]
+    var bc = $('#bcall'); bc.addEventListener('input', deb(function () { setBiz({ call: bc.value.trim() }).then(function () { flashSaved(); hoodSync(); }); })); // [M2.25-3]
     $('#bcall').addEventListener('change', function () { setTimeout(afterBiz, 700); }); // 보낸 문서의 손님 화면도(칸을 벗어날 때 한 번)
     if (S.callGo) { S.callGo = 0; setTimeout(function () { var c = $('#bcall'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus(); } }, 200); }
     Inp.phoneMask(bw, function (v) { phoneHint($('#wh'), v); });
@@ -1892,8 +1921,8 @@
   }
   function bindKindCard() {
     if (!E) return;
-    var osa = $('#osa'); if (osa) osa.addEventListener('change', function () { E.os.address = osa.value.trim(); persistE(); });
-    var ram = $('#ram'); if (ram) { var cents = Inp.moneyMask(ram); ram.addEventListener('change', function () { E.rec.amount = cents(); vEdit(E.id); }); }
+    var osa = $('#osa'); if (osa) osa.addEventListener('input', function () { if (!E || !E.os) return; E.os.address = osa.value.trim(); persistE(); }); // [1225] change 는 칸을 벗어나야 와서 치다가 뒤로 가면 사라졌음
+    var ram = $('#ram'); if (ram) { var cents = Inp.moneyMask(ram); ram.addEventListener('input', function () { if (!E || !E.rec) return; E.rec.amount = cents(); persistE(); }); ram.addEventListener('change', function () { if (!E || !E.rec || !ram.isConnected) return; E.rec.amount = cents(); vEdit(E.id); }); }
     ['osd', 'rdt'].forEach(function (id) { var i = $('#' + id); if (i) i.addEventListener('change', function () { if (id === 'osd') E.os.date = i.value; else E.rec.date = i.value; persistE(); }); });
   }
   app.addEventListener('click', function (e) {
@@ -1963,7 +1992,7 @@
     if (!DK_IN) { DK_IN = document.createElement('div'); DK_IN.id = 'dkInstall'; }
     // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
     // continuam com o voltar do app (pilha, rolagem, rascunho); o kit só fecha as janelas dele.
-    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa' }); kitReady = true; } catch (e) {}
+    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa', nav: { home: '#/', hist: true, arrowsAd: '#ad', arrowsHead: 'header.bar .bar-l', tab: curHash(), showTab: showHash } }); kitReady = true; } catch (e) {}
     // [kit 1.4.9] 머리 단추(mountHead)는 mountMais 의 lang·theme 을 보므로 시작 때 한 번 넘겨 둠(더 보기 칸은 아직 없음 — vMore 가 다시 부름)
     if (kitReady) try { DuriupKit.mountMais(KIT_MAIS); } catch (e) { /* nada */ }
     return kitReady;
@@ -1998,80 +2027,41 @@
   // ======================= M2.5 (1128) =======================
   // [M2.5-1·5] Voltar = sempre a tela/etapa anterior. Pilha própria de telas; folha aberta → voltar só fecha a folha;
   // posição da rolagem volta junto. O app abre sempre com Início embaixo na pilha, então sair só acontece no Início.
-  var navProg = false, navStack = [], scrollMem = {};
+  // [KIL 1225 · kit 1.4.19] 뒤로 가기는 kit 가 맡음(nav.hist): 본 화면(#/…)을 kit 가 차례로 적어 두고, 뒤로 = 바로 전 화면, 첫 화면에서는 "한 번 더 누르면 나가요".
+  // 앱은 history 에 칸을 쌓지 않는다 — 주소는 replaceState 로만 바꾼다. 앱 창(.sheet-w)은 뜨고 사라질 때 kit 에 알림(아래 MutationObserver).
+  function KN() { return window.DuriupKit && DuriupKit.hist && DuriupKit.hist() ? DuriupKit : null; }
   function curHash() { return location.hash || '#/'; }
   function sheetOpen() { return document.querySelector('.sheet-w:not(.gd-w)') || kitOv(); }
-  // [M2.10-2] janelas do kit (.dk-ov) são do kit 1.3.0: ele fecha com o voltar e cuida do próprio passo no histórico.
-  // O app não as remove à mão (o kit ficaria achando que ainda estão abertas).
+  // [M2.10-2] janelas do kit (.dk-ov) são do kit: o app não as remove à mão
   function closeAnySheet() { closeSheet(); }
   function kitOv() { return $$('.dk-ov').filter(function (x) { return x.parentNode === document.body; })[0] || null; }
-
-  // [M2.8-1] Antes: folha/janela aberta não deixava passo no histórico — no Início (ou logo após abrir o app) o "voltar"
-  // do celular saía do app. Agora TODA camada que entra no <body> (.sheet-w do sheet(), escolha de profissão, janelas
-  // do kit .dk-ov/.dk-ios) ganha um passo próprio, sozinha (MutationObserver) — não dá para esquecer numa tela nova.
-  // Voltar = fecha só a camada de cima. Sair só no Início sem nada aberto.
-  // [M2.10-2] Só as camadas do app (.sheet-w). Antes também .dk-ov/.dk-ios — com o kit 1.3.0 isso dava 2 passos por janela do kit
-  // (voltar 2 vezes para fechar). Passos do kit têm state.dkOv e o app não reage a eles (kitBack / kitPopNow abaixo).
-  var LAYER_SEL = '.sheet-w';
-  function layers() { return $$(LAYER_SEL).filter(function (x) { return x.parentNode === document.body; }); }
-  function hDepth() { return (history.state && history.state.ld) || 0; }
-  var hBusy = 0, lastHash = '#/';
-  var kitBack = 0, kitPopNow = false, kitN = 0;
-  function layerSync() {
-    if (hBusy || kitOv() || (history.state && history.state.dkOv)) return; // passo do kit em cima: é dele
-    var n = layers().length, d = hDepth();
-    if (n > d) { for (var i = d + 1; i <= n; i++) history.pushState({ ld: i }, '', location.href); }
-    else if (n < d) { hBusy++; history.go(n - d); } // camada fechada por botão/toque fora: tira os passos dela
-  }
+  var layOld = [];
   new MutationObserver(function () {
-    // janela do kit fechada pelo botão/toque fora: o kit faz history.back() sozinho → esse popstate não é do app
-    var n = $$('.dk-ov').length; if (n < kitN && !kitPopNow) kitBack += kitN - n; kitN = n; kitPopNow = false;
-    clearTimeout(layerSync.h); layerSync.h = setTimeout(layerSync, 0);
+    var k = KN(), ls = $$('.sheet-w').filter(function (x) { return x.parentNode === document.body; }); if (!k) return;
+    layOld.forEach(function (x) { if (ls.indexOf(x) < 0) k.layerOff(x); });
+    ls.forEach(function (x) { if (layOld.indexOf(x) < 0) k.layer(x, function () { typedKeep(x); x.remove(); }); });
+    layOld = ls;
   }).observe(document.body, { childList: true });
-  // [KIL 1219 · kit 1.4.15] 뒤로 가기는 탭에서 많아야 두 번이면 나감: 탭 → Início → 나감. 탭끼리는 칸을 바꿔 치우고, Início 로 가면 칸을 되돌린다.
-  // 옛 "Toque de novo para sair"(Início 에서 두 번)는 뺌.
-  var ROOTS = ['#/', '#/docs', '#/clientes', '#/mais'];
-  function goRoot(h) { // true = 여기서 처리함
-    var n = navStack.length, cur = curHash();
-    if (ROOTS.indexOf(h) < 0 || h === cur || n < 2 || hBusy || layers().length || kitOv()) return false;
-    if (h === '#/') { navStack = ['#/']; navProg = false; history.go(1 - n); return true; }
-    var put = function () { history.replaceState(null, '', h); navStack = ['#/', h]; navProg = false; scrollMem[cur] = 0; route(0); };
-    if (n === 2) put(); else { window.addEventListener('popstate', put, { once: true }); history.go(2 - n); }
-    return true;
-  }
-  window.addEventListener('popstate', function (e) {
-    if (kitBack > 0) { kitBack--; return; } // o kit tirou o passo da janela dele
-    if (kitOv()) { kitPopNow = true; return; } // voltar com janela do kit aberta: o kit fecha só ela (ouvinte dele vem depois)
-    if (hBusy) { hBusy--; if (!hBusy) layerSync(); return; }
-    var s = e.state || {}, ls = layers();
-    var d = s.ld || 0;
-    if (ls.length > d) { ls.slice(d).reverse().forEach(function (x) { x.remove(); }); }
-    else if (ls.length < d) layerSync();
-  });
-  function navInit() {
-    var h = curHash();
-    try { history.scrollRestoration = 'manual'; } catch (e) { /* [M2.8] o navegador rolava de novo depois de nós (lista voltava noutra posição) */ }
-    history.replaceState({ base: 1 }, '', '#/');
-    if (h !== '#/') { history.pushState(null, '', h); navStack = ['#/', h]; }
-    else navStack = ['#/'];
-  }
-  window.addEventListener('hashchange', function (e) {
+  function leaving(oldH, h) {
     try { Stuck.route(); } catch (er) { /* */ }
-    var oldH = '#' + (e.oldURL.split('#')[1] || '/'), h = curHash();
-    if (!navProg && sheetOpen()) { closeAnySheet(); history.pushState(null, '', oldH); return; } // (endereço trocado à mão com folha aberta)
-    scrollMem[oldH] = window.scrollY;
     var em = oldH.match(/^#\/editar\/(\w+)/), dd = em && !/^#\/editar\//.test(h) && getDoc(em[1]);
-    if (dd && dd.isNew && (dd.lines.length || dd.client.nick)) toast('ok', t('t_draft', { n: dd.num })); // [M2.8-4]
-    var back = !navProg;
-    if (back) { if (navStack.length > 1 && navStack[navStack.length - 2] === h) navStack.pop(); else navStack = navStack.slice(0, -1).concat([h]); }
-    else navStack.push(h);
-    navProg = false;
-    route(back ? scrollMem[h] || 0 : 0);
+    if (dd && dd.isNew && hasInk(dd)) toast('ok', t('t_draft', { n: dd.num })); // [M2.8-4]
+  }
+  function showHash(h) { var o = curHash(); history.replaceState(history.state, '', h); leaving(o, h); route(0); } // kit 가 부름(뒤로·앞으로). 굴린 자리는 kit 가 되살림
+  function navInit() {
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* [M2.8] */ }
+    if (!location.hash) history.replaceState(history.state, '', '#/');
+    var k = KN(); if (k) k.navReplace(curHash(), '#/'); // 링크로 다른 화면에서 시작해도 밑에 첫 화면
+  }
+  window.addEventListener('hashchange', function (e) { // 주소를 손으로 바꿨을 때만 옴
+    var h = curHash(), k = KN(), st = k && history.state && history.state.dkG !== undefined ? k.navState() : null;
+    if (st) { if (st.st[st.i] !== h) history.replaceState(history.state, '', st.st[st.i]); return; } // kit 가 뒤로 가기를 잡으며 기록 칸을 오간 것(아이폰) — 주소만 지금 화면에 맞춤
+    closeAnySheet(); leaving('#' + (e.oldURL.split('#')[1] || '/'), h); if (k) k.navTab(h); route(0);
   });
   document.addEventListener('click', function (e) {
-    var bk = e.target.closest('a[data-back]');
-    if (bk) { e.preventDefault(); if (navStack.length > 1) history.back(); else go(bk.getAttribute('href')); return; }
-    var a = e.target.closest('a[href^="#/"]'); if (a) { if (a.closest('nav.nav') && goRoot(a.getAttribute('href'))) { e.preventDefault(); return; } navProg = true; closeAnySheet(); }
+    var bk = e.target.closest('a[data-back]'), k = KN();
+    if (bk) { e.preventDefault(); if (k && k.navState().i > 0) k.back(); else go(bk.getAttribute('href')); return; }
+    var a = e.target.closest('a[href^="#/"]'); if (a) { e.preventDefault(); if (a.getAttribute('href') === curHash()) closeAnySheet(); else go(a.getAttribute('href')); }
   }, true);
 
   /** aviso de baixo com botão (ex.: "Item removido · Desfazer"), some em 5 s */
@@ -2126,7 +2116,7 @@
 
   // Início: rascunho em andamento sempre à vista
   function draftBar() {
-    var dr = S.docs.filter(function (d) { return d.isNew && (d.client.nick || d.lines.length); }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
+    var dr = S.docs.filter(function (d) { return d.isNew && hasInk(d); }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
     if (!dr) return '';
     return '<a class="draft-bar" href="#/editar/' + dr.id + '"><span class="dr-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><span><b>' + esc(t('continue_draft', { n: dr.num })) + '</b><small>' + esc([dr.client.nick, brl(totals(dr).total)].filter(Boolean).join(' · ')) + '</small></span><span>›</span></a>';
   }
@@ -2794,7 +2784,7 @@
     var nCh = 0; mine = mine.filter(function (m) { if (!m.x.now.chase || ++nCh <= 3) return true; wait.push(m); return false; }); // [1223] 답 없는 견적 카드는 3장까지, 나머지는 기다림 줄
     wait.sort(function (a, c) { return (c.d.updatedAt || 0) - (a.d.updatedAt || 0); });
     wait.forEach(function (m) { lastWho[m.d.id] = m.x.now.who; }); // [M2.16-1] para saber quando vira "minha vez"
-    var dr = S.docs.filter(function (d) { return d.isNew && (d.client.nick || d.lines.length); }).sort(function (a, c) { return (c.updatedAt || 0) - (a.updatedAt || 0); })[0];
+    var dr = S.docs.filter(function (d) { return d.isNew && hasInk(d); }).sort(function (a, c) { return (c.updatedAt || 0) - (a.updatedAt || 0); })[0];
     var nMine = mine.length + (dr ? 1 : 0);
     var head = function (d) { return '<div class="row-b hm-h"><b>' + esc(d.client.nick || '—') + ' · ' + brl(totals(d).total) + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span class="mut sm">' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(ago(d.updatedAt || d.createdAt)) + '</span></div>'; };
     var newBtn = profsOf().length > 1 ? '<button type="button" class="fab hm-new" data-act="newq">' + ICON.plus + esc(t('hm_new')) + '</button>' : '<a class="fab hm-new" href="#/novo">' + ICON.plus + esc(t('hm_new')) + '</a>';
@@ -3007,8 +2997,8 @@
     // [M2.22] 상호·WhatsApp 칸(옛 화면엔 칸이 없어 "먼저 내 업체에 WhatsApp 을 넣으세요"만 나왔음). 내 업체와 같은 자료(setBiz)
     var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 400); }; };
     $('.pub-reg').addEventListener('input', function () { this.querySelectorAll('.err').forEach(function (x) { x.remove(); }); });
-    $('#pubName').addEventListener('input', deb(function () { var v = $('#pubName').value.trim(); if (v.length >= 2) setBiz({ name: v }); var lg = $('#pubLg'); if (lg && !biz().logo) lg.textContent = initials(v || '?'); }));
-    $('#pubCall').addEventListener('input', deb(function () { setBiz({ call: $('#pubCall').value.trim() }); })); // [M2.25-3]
+    var pn = $('#pubName'), pc2 = $('#pubCall'); pn.addEventListener('input', deb(function () { var v = pn.value.trim(); if (v.length >= 2) setBiz({ name: v }); var lg = $('#pubLg'); if (lg && !biz().logo) lg.textContent = initials(v || '?'); }));
+    pc2.addEventListener('input', deb(function () { setBiz({ call: pc2.value.trim() }); })); // [M2.25-3]
     var pw = $('#pubWa'); Inp.phoneMask(pw, function (v) { phoneHint($('#pubWh'), v); }); pw.addEventListener('input', deb(function () { var e = Inp.phoneE164(pw.value); if (e) setBiz({ wa: e }); }));
     hoodWire('hoodIn', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city }; }, function (v) { save({ hoods: v }); },
       function (ct, uf) { save({ city: ct, uf: uf }); cityLabel('#pubCity', ct, uf); });
@@ -3122,11 +3112,11 @@
     // src 꼬리표로 길을 정하는 건 첫 화면일 때만(새로 고침해도 같은 첫 화면, 쓰던 화면에서 새로 고치면 그 화면 그대로)
     var goReg = q.get('go') === 'reg' || (REG_SRC.indexOf(src) >= 0 && (first || srcNew)) || h.indexOf('#/pagina') === 0;
     if (srcNew) { gaEv('entry', S.set.prof, { src: src }); if (!S.set.entrySrc) setv('entrySrc', src); try { sessionStorage.setItem('orcapix.entry', src); } catch (e) { /* nada */ } }
-    if (location.search) history.replaceState(null, '', location.pathname + (location.hash || '')); // ?go·?ref 같은 앱 꼬리표도 지워 새로고침해도 다시 안 함
+    if (location.search) history.replaceState(history.state, '', location.pathname + (location.hash || '')); // ?go·?ref 같은 앱 꼬리표도 지워 새로고침해도 다시 안 함
     if (!goReg) return;
     regFrom = 'link';
     var to = bizPub() ? '#/negocio' : S.set.prof ? '#/pagina' : '#/registro/1';
-    history.replaceState(null, '', location.pathname + to);
+    history.replaceState(history.state, '', location.pathname + to);
   }
   /** 처음 연 사람(직업도 안 고름): 두 카드 */
   /** [M2.34-1] 무엇을 할까요? — 견적(손님이 승낙한 뒤 일) / 바로 Pix 로 받기(QR 링크) / 영수증만(이미 받은 돈). 처음 쓰는 사람이 '돈 받기'를 하려다 견적 길로 들어가지 않게. */
@@ -3385,8 +3375,8 @@
     $('main.rg').addEventListener('input', function () { this.querySelectorAll('.err').forEach(function (x) { x.remove(); }); }); // 고쳐 쓰기 시작하면 칸 아래 안내를 지움
     var deb = function (fn) { var h2; return function () { clearTimeout(h2); h2 = setTimeout(fn, 400); }; };
     if (n === 2) {
-      $('#rgCall').addEventListener('input', deb(function () { setBiz({ call: $('#rgCall').value.trim() }); })); // [M2.25-3]
-      $('#rgName').addEventListener('input', deb(function () { setBiz({ name: $('#rgName').value.trim() }); var lg = $('#rgLg'); if (lg && !biz().logo) lg.textContent = initials($('#rgName').value || '?'); }));
+      var rc = $('#rgCall'), rn = $('#rgName'); rc.addEventListener('input', deb(function () { setBiz({ call: rc.value.trim() }); })); // [M2.25-3]
+      rn.addEventListener('input', deb(function () { setBiz({ name: rn.value.trim() }); var lg = $('#rgLg'); if (lg && !biz().logo) lg.textContent = initials(rn.value || '?'); }));
       $('#rgLgf').addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { setBiz({ logo: url }).then(function () { vReg(2); }); }); });
     }
     if (n === 3) hoodWire('rgHood', function () { var dd = pubDraft(); return { uf: dd.uf, city: dd.city }; }, function (v) { setv('pubDraft', Object.assign(pubDraft(), { hoods: v })); },
@@ -3429,10 +3419,10 @@
   });
 
   // ---------- rotas ----------
-  function go(h) { closeAnySheet(); if (location.hash === h) route(); else { navProg = true; location.hash = h; } }
+  function go(h) { closeAnySheet(); if (curHash() === h) { route(); return; } var o = curHash(), k = KN(); if (k) k.navTab(h); history.replaceState(history.state, '', h); leaving(o, h); route(0); }
   function route(scrollY) {
     if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
-    closeSheet(); lastHash = curHash();
+    closeSheet();
     if (updOn) setTimeout(updPaint, 0); // [M2.23-2] × 로 닫았어도 다음 화면에서 다시
     var h = location.hash || '#/', m;
     if ((m = h.match(/^#\/registro\/([1-5])/))) return vReg(+m[1]); // [M2.21] 등록 4단계 + 끝
@@ -3446,7 +3436,7 @@
       if (q.get('prof') && profOf(q.get('prof'))) { E.prof = q.get('prof'); E.profChosen = true; setv('prof', E.prof); }
       if (q.get('c')) E.client = { nick: q.get('c'), phone: q.get('p') || '' }; // só nome e telefone; itens vazios
       if (E.kind !== 'orc') initKind(E);
-      history.replaceState(null, '', '#/editar/' + E.id); if (navStack.length) navStack[navStack.length - 1] = '#/editar/' + E.id;
+      history.replaceState(history.state, '', '#/editar/' + E.id); if (KN()) KN().navReplace('#/editar/' + E.id);
       vEdit(E.id);
       h = '#/editar/' + E.id;
     }
@@ -3828,5 +3818,5 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) { updOn = true; updPaint(); } });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data === 'sync') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync(false); }); });
   }
-  window.__orcapix = { S: S, sync: sync, route: route, updCheck: updCheck, get E() { return E; }, navStack: function () { return navStack.slice(); }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); }, payload: function (d) { return payload(d); }, bizSheet: function () { bizSheet(); } }; // para testes
+  window.__orcapix = { S: S, sync: sync, route: route, updCheck: updCheck, get E() { return E; }, navStack: function () { return KN() ? KN().navState().st : []; }, toasts: function () { return toast.log || []; }, unread: function () { return unreadN(); }, payload: function (d) { return payload(d); }, bizSheet: function () { bizSheet(); } }; // para testes
 })();

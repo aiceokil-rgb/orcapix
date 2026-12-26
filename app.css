@@ -850,3 +850,6 @@ img.logo{display:block;flex:none;object-fit:cover;background:none}
 .push-hide{margin-top:12px}
 .push-hide span b,.push-hide span small{display:block}
 .push-hide span small{color:var(--muted,#5F6B66);margin-top:2px}
+/* [1225] 좁은 화면·큰 글자(폭 320쯤): 문서 줄에서 금액·상태가 길면 아랫줄로(전에는 손님 이름이 낱말 중간에서 끊김) · 머리줄 ‹ › 옆 로고는 잘려서 숨김 */
+.doc-w>.doc{flex-wrap:wrap}.doc-w>.doc>div:first-child{flex:1 1 7.5em}.doc-w>.doc>.r{margin-left:auto}
+@media (max-width:345px){.bar-l>#dk-nv~*{display:none!important}.stats{gap:6px}.stats div{padding:10px 8px}.stats span{letter-spacing:-.02em}}

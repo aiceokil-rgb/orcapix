@@ -97,6 +97,48 @@
     var k = d.kind === 'rec' || (d.kind === 'cob' && paid) ? 'ttlRec' : d.kind === 'cob' ? 'ttlCob' : d.kind === 'os' ? 'ttlOs' : !st.canceled && s === 3 ? 'ttlCt' : 'ttlOrc';
     return '<div class="o-ttl"><h1>' + esc(P(k)) + '</h1><span>' + esc(D().no) + ' ' + esc(d.num) + (verV() ? ' · ' + esc(P('version', { v: st.v })) : '') + '</span></div>';
   }
+  /* [1225] 뒤로 가기 = 창이나 답하기 칸만 닫힘(페이지를 나가지 않음) + 적던 글은 이 탭에 남겨 두어 나갔다 와도 그대로.
+   * 서명 그림은 남기지 않는다. 보내면 지운다. 여는 것마다 기록 한 칸(history.state.oc), 닫으면 그 칸도 뺀다. */
+  var vals = {}, DK = 'orcapix.typing.' + T, going = false;
+  function fKey() { return form ? form.type || (form.ask ? 'ask' : form.alt ? 'alt' : 'sign') : 'sign'; }
+  function grab() {
+    var v = vals[fKey()] = vals[fKey()] || {};
+    ['note', 'want', 'code', 'an', 'ad', 'at', 'nm', 'cpf', 'addr'].forEach(function (id) { var e = document.getElementById(id); if (e) { v[id] = e.value; if (form && form[id] != null && /^(nm|cpf|addr)$/.test(id)) form[id] = e.value; } });
+    var ck = document.querySelectorAll('.ans .chk input'); if (ck.length) v.rm = [].filter.call(ck, function (x) { return x.checked; }).map(function (x) { return x.value; });
+    var rt = document.getElementById('rvText'); if (rt && rv) { rv.text = rt.value; vals.rv = rv; }
+    try { if (st) sessionStorage.setItem(DK, JSON.stringify({ v: st.v, s: stage(), form: form, vals: vals })); } catch (x) { /* 저장 못 하면 이 화면에서만 */ }
+  }
+  function fill() {
+    var v = vals[fKey()]; if (!v) return;
+    ['note', 'want', 'code', 'an', 'ad', 'at', 'nm', 'cpf', 'addr'].forEach(function (id) { var e = document.getElementById(id); if (!e || v[id] == null || e.value === v[id]) return; if ((id === 'nm' || id === 'cpf' || id === 'addr') && form && form[id] != null) return; e.value = v[id]; if (id === 'want') e.dataset.cents = Pix.parseMoney(v[id]) || 0; });
+    if (v.rm) [].forEach.call(document.querySelectorAll('.ans .chk input'), function (x) { x.checked = v.rm.indexOf(x.value) >= 0; });
+    ['ad', 'at'].forEach(function (id) { if (v[id] && document.getElementById(id)) [].forEach.call(document.querySelectorAll('[data-pv=' + id + ']'), function (x) { x.classList.toggle('on', x.dataset.v === v[id]); }); });
+  }
+  function reload() { // 다시 연 페이지: 같은 판·같은 단계일 때만 되살림
+    var d = null; try { d = JSON.parse(sessionStorage.getItem(DK) || 'null'); } catch (x) { /* */ }
+    if (!d || !st || d.v !== st.v || d.s !== stage()) return;
+    vals = d.vals || {}; form = d.form || null; if (vals.rv && !st.review) rv = vals.rv;
+  }
+  function sent() { form = null; vals = vals.rv ? { rv: vals.rv } : {}; try { sessionStorage.removeItem(DK); } catch (x) { /* */ } }
+  function sheetEl() { return document.querySelector('.sheet-w'); }
+  function depth() { return (sheetEl() ? 1 : 0) + (form && (form.type || form.alt || form.ask) ? 1 : 0); }
+  function lsync() {
+    if (going) return;
+    var c = (history.state && history.state.oc) || 0, d = depth();
+    if (d > c) for (var i = c + 1; i <= d; i++) history.pushState({ oc: i }, '');
+    else if (d < c) { going = true; history.go(d - c); setTimeout(function () { going = false; }, 600); }
+  }
+  window.addEventListener('popstate', function (e) {
+    var to = (e.state && e.state.oc) || 0;
+    if (going) { going = false; if (to !== depth()) lsync(); return; }
+    if (depth() < to) return lsync(); // 앞으로: 닫힌 것은 다시 열지 않음
+    if (depth() > to && sheetEl()) sheetEl().remove();
+    if (depth() > to) { grab(); if (form.ask) form.ask = false; else form = null; render(); grab(); }
+  });
+  app.addEventListener('input', function () { grab(); });
+  app.addEventListener('change', function (e) { if (e.target.id !== 'olang') grab(); });
+  app.addEventListener('click', function () { setTimeout(function () { if (st) grab(); }, 0); });
+
   function render() {
     if (!st) return;
     var d = st.doc, b = d.biz, t = Calc.docTotals(d), s = stage(), lr = st.lastReply, K = D();
@@ -145,7 +187,7 @@
     var pad = document.getElementById('pad'); if (pad) { initPad(pad); if (keepSig) { var im = new Image(); im.onload = function () { pad.getContext('2d').drawImage(im, 0, 0, pad.width, pad.height); padOk = true; }; im.src = keepSig; } }
     var cpf = document.getElementById('cpf'); if (cpf) Inp.maskWith(cpf, form && form.pj ? Inp.cnpjText : (form && form.pj === false ? Inp.cpfText : (st.schedule && st.schedule.prefill && st.schedule.prefill.doc && st.schedule.prefill.doc.length === 14 ? Inp.cnpjText : Inp.cpfText)));
     var w = document.getElementById('want'); if (w) Inp.moneyMask(w);
-    mountPdf();
+    fill(); mountPdf(); lsync();
     newsMark(); pushKeep(); adBand();
   }
   // ---- [M2.24-5] 맨 아래 고정 띠(업체 앱 아래 띠와 같은 모양): OrçaPix 소개 → 홈. 닫으면 이번 화면만(다시 열면 또). 바깥 광고 없음 ----
@@ -503,7 +545,7 @@
     w.innerHTML = '<div class="sheet"><div class="sh-h"><b>' + esc(P('myQuotesTitle')) + '</b><button type="button" class="x" data-x>×</button></div><p class="mut sm">' + esc(P('myQuotesSub')) + '</p>' +
       '<label class="search"><input id="mq" placeholder="' + esc(P('search')) + '"></label><div class="list" id="ml">' + rows('') + '</div><div id="mf">' + foot() + '</div></div>';
     w.addEventListener('click', function (e) {
-      if (e.target === w || e.target.closest('[data-x]')) return w.remove();
+      if (e.target === w || e.target.closest('[data-x]')) { w.remove(); return lsync(); }
       var dl = e.target.closest('[data-mydel]');
       if (dl) {
         var l = list(), i = l.findIndex(function (x) { return x.t === dl.dataset.mydel; }); if (i < 0) return;
@@ -516,7 +558,7 @@
         undoBar(P('myRemoved'), function () { put(all); });
       }
     });
-    document.body.appendChild(w);
+    document.body.appendChild(w); lsync();
     w.querySelector('#mq').addEventListener('input', function () { w.querySelector('#ml').innerHTML = rows(this.value); });
   }
 
@@ -541,7 +583,7 @@
       rv.text = document.getElementById('rvText').value.trim();
       if (!rv.stars) return fieldErr('rvs', P('rvNeedStar'));
       el.disabled = true;
-      return Api.review(T, { stars: rv.stars, chips: rv.chips, text: rv.text }).then(function (j) { st.review = j.review; rv = null; render(); toast('ok', P('rvSaved')); }, function (x) { el.disabled = false; err(x, function () { el.click(); }); });
+      return Api.review(T, { stars: rv.stars, chips: rv.chips, text: rv.text }).then(function (j) { st.review = j.review; rv = null; delete vals.rv; render(); toast('ok', P('rvSaved')); }, function (x) { el.disabled = false; err(x, function () { el.click(); }); });
     }
     if (a === 'cpush') return pushOn(el);
     if (a === 'cpushOff') return pushOff();
@@ -565,7 +607,7 @@
       var qty = {}, rmv = Object.keys(form.rm);
       st.doc.lines.forEach(function (l) { if (form.qty[l.id] != null && form.qty[l.id] !== l.qty && !form.rm[l.id]) qty[l.id] = form.qty[l.id]; });
       el.disabled = true;
-      return Api.reply(T, { type: 'mudar', qty: qty, remove: rmv, want: form.want || null, note: form.note || '' }).then(function () { form = null; return load(); })
+      return Api.reply(T, { type: 'mudar', qty: qty, remove: rmv, want: form.want || null, note: form.note || '' }).then(function () { sent(); return load(); })
         .then(function () { toast('ok', P('changeSent', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
     }
     if (a === 'askOpen') { saveForm(); form = Object.assign(form || {}, { ask: true }); return render(); }
@@ -575,7 +617,7 @@
       var wh = Object.keys(form.what || {}).filter(function (k) { return form.what[k]; }), nt = document.getElementById('note').value.trim();
       if (!wh.length && !nt) return fieldErr('what', P('needWhat'));
       el.disabled = true;
-      return Api.reply(T, { type: 'contrato', what: wh, note: nt }).then(function () { form.ask = false; form.what = {}; return load(); })
+      return Api.reply(T, { type: 'contrato', what: wh, note: nt }).then(function () { form.ask = false; form.what = {}; form.note = ''; delete vals.ask; return load(); })
         .then(function () { toast('ok', P('askSent', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
     }
     if (a === 'ipaid') { // [M2.9-7] só um aviso — quem marca pago é o profissional
@@ -587,13 +629,13 @@
       var code = (document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
       if (!code) { toast('warn', P('needCode')); return document.getElementById('code').focus(); }
       el.disabled = true;
-      Api.reply(T, { type: 'cupom', code: code }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('gotCoupon', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
+      Api.reply(T, { type: 'cupom', code: code }).then(function () { sent(); return load(); }).then(function () { toast('ok', P('gotCoupon', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
     if (a === 'sendForm') {
       var want = document.getElementById('want'), rm = Array.prototype.map.call(document.querySelectorAll('.chk input:checked'), function (x) { return x.value; });
       el.disabled = true;
-      Api.reply(T, { type: form.type, want: want && +want.dataset.cents ? +want.dataset.cents : null, remove: rm, note: document.getElementById('note').value }).then(function () { form = null; return load(); })
+      Api.reply(T, { type: form.type, want: want && +want.dataset.cents ? +want.dataset.cents : null, remove: rm, note: document.getElementById('note').value }).then(function () { sent(); return load(); })
         .then(function () { toast('ok', P(want && +want.dataset.cents ? 'sentWant' : 'willAnswer', { b: who(b) })); }, function (x) { el.disabled = false; err(x); });
       return;
     }
@@ -603,7 +645,7 @@
     if (a === 'showAlt') { form = { alt: true }; return render(); }
     if (a === 'dateAlt') {
       var dd = document.getElementById('ad').value; if (!dd) return toast('warn', P('pickDay'));
-      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('altSent', { b: who(b) })); }, function (x) { err(x); });
+      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { sent(); return load(); }).then(function () { toast('ok', P('altSent', { b: who(b) })); }, function (x) { err(x); });
     }
     // [M2.7-4] antes: "Ler contrato" redesenhava a tela e apagava a assinatura desenhada; erros só num aviso de 2 s no alto
     // (CNPJ no campo de CPF, nome sem sobrenome) — parecia que a tela "voltava" para nome/CPF. Agora tudo fica e o erro aparece no campo.
@@ -628,7 +670,7 @@
       if (!sig) return fieldErr('sig', P('needSign'));
       el.disabled = true;
       (function run() {
-        Api.clientSign(T, { name: nm, cpf: cpf || null, addr: addr || null, sig: sig }).then(function () { form = null; padOk = false; keepSig = null; ls('orcapix.signed.' + T, st.v); return load(); })
+        Api.clientSign(T, { name: nm, cpf: cpf || null, addr: addr || null, sig: sig }).then(function () { sent(); padOk = false; keepSig = null; ls('orcapix.signed.' + T, st.v); return load(); })
           .then(function () { toast('ok', P('signed')); showNext(); }, function (x) { el.disabled = false; err(x, run); });
       })();
       return;
@@ -651,7 +693,7 @@
     if (L === 'ko' || L === 'zh') PdfDoc.ready(L, '../').catch(function () {});
   }
   function load() {
-    return Api.get(T).then(function (j) { st = j; if (!L) setLang(j.doc.lang); remember(); render(); }, function (e) {
+    return Api.get(T).then(function (j) { var f0 = !st; st = j; if (!L) setLang(j.doc.lang); if (f0) reload(); remember(); render(); }, function (e) {
       if (!L) setLang((navigator.language || 'pt').slice(0, 2));
       if (e.status === 404) app.innerHTML = langBar() + '<main class="scroll"><section class="card"><h2>' + esc(P('notFound')) + '</h2><p class="mut">' + esc(P('notFoundSub')) + '</p></section></main><footer class="o-foot"><a href="../">OrçaPix</a></footer>';
       else if (!st) app.innerHTML = '<main class="scroll"><section class="card"><h2>' + esc(P('offline')) + '</h2><p class="mut">' + esc(P('offlineSub')) + '</p><button class="btn" onclick="location.reload()">' + esc(P('retry')) + '</button></section></main>';
