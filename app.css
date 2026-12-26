@@ -853,3 +853,12 @@ img.logo{display:block;flex:none;object-fit:cover;background:none}
 /* [1225] 좁은 화면·큰 글자(폭 320쯤): 문서 줄에서 금액·상태가 길면 아랫줄로(전에는 손님 이름이 낱말 중간에서 끊김) · 머리줄 ‹ › 옆 로고는 잘려서 숨김 */
 .doc-w>.doc{flex-wrap:wrap}.doc-w>.doc>div:first-child{flex:1 1 7.5em}.doc-w>.doc>.r{margin-left:auto}
 @media (max-width:345px){.bar-l>#dk-nv~*{display:none!important}.stats{gap:6px}.stats div{padding:10px 8px}.stats span{letter-spacing:-.02em}}
+/* [1225] ‹ › 는 머리줄에만(아래에 떠 있으면 큰 버튼 글을 가림). 앞뒤로 갈 곳이 없으면 숨김, 탭 화면에서는 로고 자리에 */
+#dk-nv.dk-nv-solo,#dk-nv-sp{display:none!important}
+.arr-h:not(.arr-on)>#dk-nv{display:none}
+.top-r.arr-on>.logo,h1.arr-on>.logo,.brand.arr-on>.logo{display:none}
+.top-r>#dk-nv{margin-right:auto}h1>#dk-nv{margin:0 -4px 0 -8px}
+/* [1225] 키보드가 뜬 창: 확인 버튼은 얇게, 치는 칸이 그 버튼에 가리지 않게 */
+.sheet{scroll-padding:12px 0 92px}
+.sheet-w.kb .sheet{scroll-padding:8px 0 64px;gap:8px}.sheet-w.kb .sh-f{padding:6px 16px 8px}.sheet-w.kb .sh-f .btn{min-height:44px;height:44px}
+.hm-sum:not([open]){display:block}

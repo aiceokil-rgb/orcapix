@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.2';
+  var VERSION = '1.3.3';
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -164,7 +164,7 @@
   /** [1223] 잠금 화면에 금액 숨기기 — 알림을 켠 휴대폰에만 보임(더 보기) */
   function pushHideRow() { return S.set.pushOn ? '<label class="check big push-hide"><input type="checkbox" id="pushHide"' + (S.set.pushHide ? ' checked' : '') + '><span><b>' + esc(t('push_hide')) + '</b><small>' + esc(t('push_hide_s')) + '</small></span></label>' : ''; }
   document.addEventListener('change', function (e) { if (e.target.id === 'pushHide') { setv('pushHide', e.target.checked); toast('ok', t(e.target.checked ? 't_push_hide' : 't_push_show')); } });
-  function setv(k, v) { S.set[k] = v; return DB.put('kv', v, k); }
+  function setv(k, v) { if (k === 'biz' && S.set.bizDraft) setv('bizDraft', null); S.set[k] = v; return DB.put('kv', v, k); }
   function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; remSoon(); return DB.put('docs', d); }
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
   function biz() { return S.set.biz || {}; }
@@ -629,7 +629,7 @@
       w.classList.toggle('kb', kb);
       w.style.top = kb ? v.offsetTop + 'px' : ''; w.style.bottom = kb ? 'auto' : ''; w.style.height = kb ? v.height + 'px' : '';
       w.firstChild.style.maxHeight = kb ? (v.height - 10) + 'px' : '';
-      var f = document.activeElement; if (kb && !was && f && w.contains(f) && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' });
+      var f = document.activeElement; if (kb && f && w.contains(f) && f.scrollIntoView && w._kh !== v.height) f.scrollIntoView({ block: 'center' }); w._kh = kb ? v.height : 0; // [1225] 'nearest' 는 아래 붙은 확인 버튼에 가려진 칸을 보이는 것으로 침(회사폰에서 이름 칸이 안 보였음)
     });
   }
   if (window.visualViewport) { visualViewport.addEventListener('resize', sheetFit); visualViewport.addEventListener('scroll', sheetFit); }
@@ -640,7 +640,7 @@
     document.body.appendChild(w);
     requestAnimationFrame(function () { w.classList.add('on'); });
     if (onOpen) onOpen(w.firstChild);
-    typedBack(w);
+    typedBack(w); w.addEventListener('input', function () { typedKeep(w, 'live'); });
     w.addEventListener('keydown', function (e) { // [실기기 1210] 키보드 '다음/이동' — 다음 칸, 마지막 칸이면 확인(키보드가 확인 버튼을 가림)
       if (e.key !== 'Enter' || e.defaultPrevented || !w.isConnected) return;
       var x = e.target; if (!x || x.tagName !== 'INPUT' || /^(checkbox|radio|file)$/.test(x.type) || x.closest('.search')) return;
@@ -654,19 +654,22 @@
     return w.firstChild;
   }
   /** [1225] 창에 적던 글: 뒤로 가기나 창 밖을 눌러 닫혔으면 기억했다가 같은 창을 다시 열 때 한 번 되살림. ×·확인으로 닫으면 기억하지 않음 */
-  var typed = {};
+  var typed = {}; // 치는 즉시 sessionStorage 에도 — 휴대폰이 탭을 다시 열거나 새로 고쳐도 남게(회사폰 1225: 상호를 치다 새로 고치면 사라졌음)
+  try { typed = JSON.parse(sessionStorage.getItem('orcapix.typed') || '{}') || {}; } catch (e) { /* nada */ }
+  function typedSave() { try { sessionStorage.setItem('orcapix.typed', JSON.stringify(typed)); } catch (e) { /* nada */ } }
   function typedKey(w) { var b = w.querySelector('.sh-h b'); return b ? curHash() + '|' + b.textContent : ''; }
   function typedFields(w) { return $$('input[id],textarea[id]', w).filter(function (x) { return !/^(checkbox|radio|file|hidden)$/.test(x.type) && !x.readOnly && x.id !== 'kv' && !x.closest('.search'); }); }
   function typedBack(w) {
     var k = w._tk = typedKey(w), o = typed[k]; delete typed[k]; // 이름은 열 때 정함 — 뒤로 가기 순간에는 주소가 잠깐 다름
     typedFields(w).forEach(function (x) { x._v0 = x.value; if (o && o[x.id] && o[x.id][0] === x.value) { x.value = o[x.id][1]; x.dispatchEvent(new Event('input', { bubbles: true })); } });
   }
-  function typedKeep(w) {
-    var k = w._tk, o = {}, n = 0; if (!k) return;
+  function typedKeep(w, stay) {
+    var k = w._tk, o = {}, n = 0; if (!k) return; if (stay !== 'live') w._keep = true;
     typedFields(w).forEach(function (x) { if (x._v0 !== undefined && x.value !== x._v0) { o[x.id] = [x._v0, x.value]; n++; } });
-    if (n) typed[k] = o;
+    if (n) typed[k] = o; else delete typed[k];
+    typedSave();
   }
-  function closeSheet() { $$('.sheet-w:not(.gd-w)').forEach(function (x) { x.remove(); }); } // [M2.15] o balão do guia não é folha
+  function closeSheet() { $$('.sheet-w:not(.gd-w)').forEach(function (x) { if (x._tk && !x._keep && typed[x._tk]) { delete typed[x._tk]; typedSave(); } x.remove(); }); } // [M2.15] o balão do guia não é folha
   /** [M2.8-1] confirmação na própria tela (o "voltar" do celular = Cancelar), no lugar do confirm() do navegador */
   function ask(msg, okLabel, danger) {
     return new Promise(function (res) {
@@ -887,7 +890,7 @@
   /** dados do negócio — só na primeira vez que for enviar (SPEC §2). Pix e cidade abrem as próprias folhas e voltam aqui. */
   var B = null;
   function bizSheet(after, keep) {
-    if (!keep || !B) B = copy(biz());
+    if (!keep || !B) B = copy(S.set.bizDraft || biz()); // [1225] 저장 전에 닫히거나 다시 열려도 적던 상호·Pix 키·로고를 이어 씀
     var b = B, askCity = !after || !!b.city; // [M2.35-2] 보내는 길에서는 도시·동네를 묻지 않음
     sheet(sheetHead(t('your_data')) + '<p class="mut sm">' + esc(t('your_data_sub')) + '</p>' +
       '<div class="logo-row"><span class="p-logo lg" id="lg">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(initials(b.name || 'O'))) + '</span><div><button type="button" class="pill gray" id="lgb">' + esc(b.logo ? t('change_logo') : t('add_logo')) + '</button>' + (b.logo ? ' <button type="button" class="pill gray" id="lgx">' + esc(t('remove')) + '</button>' : '') + '<p class="mut sm">' + esc(t('logo_note')) + '</p></div><input type="file" id="lgf" accept="image/*" hidden></div>' +
@@ -900,15 +903,18 @@
       sheetFoot(t('save')), function (el) {
       Inp.phoneMask($('#bw', el), function (v) { phoneHint($('#wh', el), v); });
       Inp.maskWith($('#bd', el), Inp.docText);
+      function hold() { keep2(); setv('bizDraft', b); }
+      el.addEventListener('input', hold);
       function keep2() { b.name = $('#bn', el).value.trim(); b.call = $('#bcall', el).value.trim(); b.wa = Inp.phoneE164($('#bw', el).value) || $('#bw', el).value; b.docid = $('#bd', el).value.trim(); }
-      $('#lgf', el).addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { b.logo = url; $('#lg', el).innerHTML = '<img src="' + url + '" alt="">'; }); });
+      $('#lgf', el).addEventListener('change', function () { var f = this.files[0]; if (f) cropLogo(f, function (url) { b.logo = url; setv('bizDraft', b); $('#lg', el).innerHTML = '<img src="' + url + '" alt="">'; }); });
       hoodWire('bzHood', function () { return { uf: b.uf, city: b.city }; }, null,
         function (ct, uf) { b.city = ct; b.uf = uf; hoodCity(ct, uf); cityLabel('.sheet #bc', ct, uf); });
       el.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close]')) setv('bizDraft', null);
         if (e.target.id === 'lgb') $('#lgf', el).click();
-        if (e.target.id === 'lgx') { b.logo = null; $('#lg', el).textContent = initials($('#bn', el).value || 'O'); }
-        if (e.target.closest('#bk')) { keep2(); return pixSheet(b.pix, b.wa, function (k) { b.pix = k; bizSheet(after, true); }); }
-        if (e.target.closest('#bc')) { keep2(); return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { b.city = c; b.uf = uf; hoodCity(c, uf); bizSheet(after, true); }); }
+        if (e.target.id === 'lgx') { b.logo = null; hold(); $('#lg', el).textContent = initials($('#bn', el).value || 'O'); }
+        if (e.target.closest('#bk')) { keep2(); return pixSheet(b.pix, b.wa, function (k) { b.pix = k; setv('bizDraft', b); bizSheet(after, true); }); }
+        if (e.target.closest('#bc')) { keep2(); return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { b.city = c; b.uf = uf; hoodCity(c, uf); setv('bizDraft', b); bizSheet(after, true); }); }
         if (e.target.id === 'ok') {
           keep2();
           // [실기기 1210] 빠진 칸을 한 번에 모두 빨간 글로(전에는 하나 고치면 다음 것이 나와 '저장'을 세 번 눌렀음), 맨 위 빠진 칸으로 스크롤
@@ -1178,14 +1184,16 @@
     try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* sem Badging API */ }
   }
   /** [M2.27-4] 화면 위 막대: 뒤로(왼쪽) · 화면 이름(가운데 크게) · 버튼들(오른쪽). 양쪽을 같은 폭으로 둬야 이름이 정말 가운데 */
-  /** [1225] ‹ › 자리: 탭 화면은 아래(kit 기본), 위에 ‹ 가 있는 하위 화면(견적 쓰기·문서…)은 그 자리에 ‹ › — 아래에 떠 있으면 '추가 옵션' 같은 줄을 가림. ‹ 가 둘이 되지 않게 앱 것은 숨김 */
-  var arrAt = 'bottom';
+  /** [1225] ‹ › 자리 = 모든 화면 머리줄 맨 왼쪽(kit 의 arrowsHead). 아래에 떠 있으면 '견적 없이 바로 돈 받기'·'추가 옵션' 글을 가림(회사폰 실측).
+   *  앱의 ‹ 는 kit 의 ‹ 가 눌리는 동안 숨김(둘이 되지 않게). 갈 곳이 없으면 app.css 가 ‹ › 를 숨김 */
   function arrFix() {
-    var k = KN(); if (!k || !k.arrows) return false;
-    var a = app.querySelector('header.bar a[data-back]'), l = a && a.closest('.bar-l'), w = l && k.navState().i > 0 ? 'head' : 'bottom';
-    if (a) a.style.display = w === 'head' ? 'none' : '';
-    if (w === arrAt && !(w === 'head' && !l.querySelector('#dk-nv'))) return false;
-    arrAt = w; k.arrows(w); return true;
+    var k = KN(), n = $('#dk-nv'); if (!k || !k.arrows) return false;
+    var h = app.querySelector('header.bar .bar-l') || app.querySelector('header .top-r') || app.querySelector('header.hd h1') || app.querySelector('header.top .brand'); if (!h) return false;
+    var st = k.navState(), on = st.i > 0 || st.i < st.st.length - 1, was = h.classList.contains('arr-on');
+    var a = app.querySelector('header a[data-back]'); if (a && !a.closest('.top-r')) a.style.display = st.i > 0 ? 'none' : '';
+    h.classList.add('arr-h'); h.classList.toggle('arr-on', on);
+    if (n && n.parentNode === h) return was !== on;
+    k.arrows('head'); return true;
   }
   function barFix() {
     $$('header.bar, header.hd > .row-b').forEach(function (hd) {
@@ -1992,7 +2000,7 @@
     if (!DK_IN) { DK_IN = document.createElement('div'); DK_IN.id = 'dkInstall'; }
     // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
     // continuam com o voltar do app (pilha, rolagem, rascunho); o kit só fecha as janelas dele.
-    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa', nav: { home: '#/', hist: true, arrowsAd: '#ad', arrowsHead: 'header.bar .bar-l', tab: curHash(), showTab: showHash } }); kitReady = true; } catch (e) {}
+    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', stripMount: null, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa', nav: { home: '#/', hist: true, arrows: 'head', arrowsHead: '.arr-h', tab: curHash(), showTab: showHash } }); kitReady = true; } catch (e) {}
     // [kit 1.4.9] 머리 단추(mountHead)는 mountMais 의 lang·theme 을 보므로 시작 때 한 번 넘겨 둠(더 보기 칸은 아직 없음 — vMore 가 다시 부름)
     if (kitReady) try { DuriupKit.mountMais(KIT_MAIS); } catch (e) { /* nada */ }
     return kitReady;
@@ -2789,7 +2797,7 @@
     var head = function (d) { return '<div class="row-b hm-h"><b>' + esc(d.client.nick || '—') + ' · ' + brl(totals(d).total) + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span class="mut sm">' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(ago(d.updatedAt || d.createdAt)) + '</span></div>'; };
     var newBtn = profsOf().length > 1 ? '<button type="button" class="fab hm-new" data-act="newq">' + ICON.plus + esc(t('hm_new')) + '</button>' : '<a class="fab hm-new" href="#/novo">' + ICON.plus + esc(t('hm_new')) + '</a>';
     app.innerHTML =
-      '<header class="top"><div class="brand hm-brand">' + logoImg() + '<div><span>' + esc(t('hm_hello', { b: b.name || 'OrçaPix' })) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
+      '<header class="top"><div class="brand hm-brand">' + logoImg() + '<div><span>' + esc(b.name ? t('hm_hello', { b: b.name }) : t('tagline')) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
       '<div class="top-r">' + logoImg() + '<a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
       '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : b.name ? esc(initials(b.name)) : svgIc(PROF_PATH._biz, 22)) + '</a></div></header>' +
       '<main class="scroll hm">' + DK_SLOT +
@@ -3426,7 +3434,7 @@
     if (updOn) setTimeout(updPaint, 0); // [M2.23-2] × 로 닫았어도 다음 화면에서 다시
     var h = location.hash || '#/', m;
     if ((m = h.match(/^#\/registro\/([1-5])/))) return vReg(+m[1]); // [M2.21] 등록 4단계 + 끝
-    if (!S.set.prof && h === '#/prof') return vOnboard(); // [M2.21] "견적 보내기" 카드 → 직업 고르기
+    if (h === '#/prof') return vOnboard(); // [1225] 고른 뒤 뒤로 오면 다시 고르기(전에는 첫 화면이 두 번 나왔음) // [M2.21] "견적 보내기" 카드 → 직업 고르기
     if (!S.set.prof && h.indexOf('#/mais') !== 0 && h.indexOf('#/negocio') !== 0) return vWelcome(); // [M2.21] 처음: 두 카드
     if (h === '#/' || h === '') vHome();
     else if (h.indexOf('#/novo') === 0) {
