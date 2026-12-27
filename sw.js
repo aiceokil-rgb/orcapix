@@ -1,26 +1,24 @@
-/* OrçaPix — service worker: funciona sem internet (orçamento offline) e mostra avisos de resposta do cliente.
- * Ao publicar mudança, aumente VERSION para os aparelhos pegarem os arquivos novos. */
-var VERSION = 'orcapix-v1.3.8-1';
-var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'i18n.js', 'i18n-ajuda.js', 'pix.js', 'calc.js', 'steps.js', 'lembra.js', 'inputs.js', 'doc-i18n.js', 'ev.js', 'contract.js', 'kit/duriup-kit.js', 'db.js', 'api.js', 'pdfdoc.js', 'typo.js', 'inapp.js',
-  'vendor/qrcode.js', 'vendor/jspdf.umd.min.js', 'data/catalog.json', 'data/cidades.json', 'manifest.json', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/badge-96.png'];
-importScripts('db.js', 'api.js', 'ev.js');
-
-self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
-});
-self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
-});
+/* OrçaPix — service worker: funciona sem internet (orçamento offline) e mostra avisos de resposta do cliente. */
+// 고칠 때마다 판을 올린다: 아래 VERSION 과 dkSW 의 v, app.js 의 VERSION, novidades.json 맨 앞 판을 함께. 같은 판으로 다시 올리면 누르기 전에 화면이 섞임.
+// VERSION 글자(orcapix-vX.Y.Z-n)는 손님 화면(o/o.js)의 새 버전 띠가 읽으므로 지우지 않는다.
+// 업체 앱 화면 파일은 kit 공용 워커(dk-sw)가 "꽂힌 판"에서 꺼낸다 — 새 판은 [업데이트]를 누를 때 들어간다 [KIL 1227]
+var VERSION = 'orcapix-v1.3.9-1';
+var GUEST = /^\/(o|p|buscar)\//, guest = {};
+// 손님·업체 찾기 화면은 지금처럼 늘 인터넷에서: 그 화면이 부르는 공용 파일(app.css·api.js 등)도 앱의 꽂힌 옛 판을 주지 않게 여기서 멈춤(dkSW 보다 먼저 등록)
 self.addEventListener('fetch', function (e) {
-  var u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || /^\/(o|p|buscar)\//.test(u.pathname)) return; // API, fontes, página do cliente e do profissional [M2.18]: rede
-  // rede primeiro (pega versão nova), cache se estiver sem internet
-  // [M2.23-2] 브라우저 HTTP 캐시(10분)에서 옛 app.js 를 받지 않게 늘 서버에 한 번 물어봄(no-cache = 바뀐 게 없으면 304, 가벼움)
-  var rq = e.request; if (rq.mode !== 'navigate') { try { rq = new Request(e.request, { cache: 'no-cache' }); } catch (x) { rq = e.request; } }
-  e.respondWith(fetch(rq).then(function (r) {
-    if (r.ok) { var cp = r.clone(); caches.open(VERSION).then(function (c) { c.put(e.request, cp); }); }
-    return r;
-  }).catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (m) { return m || caches.match('index.html'); }); }));
+  if (e.request.mode === 'navigate') { if (GUEST.test(new URL(e.request.url).pathname) && e.resultingClientId) guest[e.resultingClientId] = 1; return; }
+  var from = ''; try { from = new URL(e.request.referrer).pathname; } catch (x) { /* sem referrer */ }
+  if (guest[e.clientId] || GUEST.test(from)) e.stopImmediatePropagation();
+});
+importScripts('/kit/dk-sw.js?v=1500', '/db.js', '/api.js', '/ev.js');
+dkSW({
+  app: 'orcapix', v: '1.3.9',
+  // 페이지가 실제로 부르는 주소 그대로(?v 포함). js·css 는 빠짐없이
+  shell: ['/', '/index.html', '/app.css', '/typo.js', '/vendor/qrcode.js', '/vendor/jspdf.umd.min.js', '/pix.js', '/calc.js', '/steps.js', '/inputs.js', '/doc-i18n.js', '/ev.js', '/contract.js',
+    '/i18n.js', '/i18n-ajuda.js', '/lembra.js', '/db.js', '/api.js', '/pdfdoc.js', '/kit/duriup-kit.js?v=1500', '/app.js', '/inapp.js',
+    '/data/catalog.json', '/data/cidades.json', '/manifest.json', '/icons/icon-192.png', '/icons/favicon-48.png', '/icons/badge-96.png'],
+  old: function (k) { return /^orcapix-v/.test(k); },   // 옛 셸 캐시
+  live: function (u) { return GUEST.test(u.pathname); }  // 손님 화면·업체 찾기·업체 페이지는 늘 인터넷
 });
 
 // [M2.8-5] aviso sem conteúdo → busca novidades, grava no sino (kv inbox), põe o número no ícone e mostra

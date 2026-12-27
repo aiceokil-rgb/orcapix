@@ -48,12 +48,14 @@ h1,h2,b.huge,.huge,.tot{font-family:"Inter Tight",Inter,system-ui,sans-serif}
 .tip{flex-direction:row;align-items:center;position:relative}.tip p{margin:0;font-size:14px;flex:1}.tip-art{display:flex;align-items:center;gap:4px;color:var(--teal);flex:none}
 .x{border:0;background:none;font-size:22px;color:var(--muted);line-height:1;padding:4px 8px}
 /* anúncio e navegação */
+/* .ad = 손님 화면(o/o.js adBand) 전용. 업체 앱의 홍보 띠는 kit 가 그림 [kit 1.5] */
 .ad{margin:0 16px 8px;height:56px;border-radius:16px;background:var(--card);display:flex;align-items:center;gap:12px;padding:0 14px;flex:none}
-.ad img,.ad-ic{width:36px;height:36px;border-radius:10px;background:var(--bg);flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font:700 11px Inter,sans-serif;color:var(--muted)}
+.ad img{width:36px;height:36px;border-radius:10px;background:var(--bg);flex:none;object-fit:cover}
 .ad-t{flex:1;min-width:0;display:flex;flex-direction:column}.ad-t b{font-size:13px}.ad-t span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ad-l{font-size:11px;color:var(--muted)}
-.nav{height:72px;background:var(--card);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);position:sticky;bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:4}
-.nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font:500 12px Inter,sans-serif}
+.nav{height:calc(56px + env(safe-area-inset-bottom));background:var(--card);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);z-index:4}
+/* 탭·띠가 떠 있는 만큼 본문 끝에 빈 자리(+60 = 떠 있는 ‹ ›) */
+.nav-sp{flex:none;height:calc(var(--dk-bottom,56px) + 60px)}
+.nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font:500 11px Inter,sans-serif}
 .nav a.on{color:var(--teal);font-weight:600}
 /* primeira vez */
 .profs{display:flex;flex-wrap:wrap;gap:8px}
@@ -154,7 +156,7 @@ input:focus,textarea:focus{border-color:var(--teal)}
 .hint{font-size:13px;color:var(--muted);min-height:1em;margin-top:-6px}.hint.ok{color:var(--teal)}.hint.bad{color:#B42318}
 .warn-box{margin:0;background:var(--orange-soft);color:var(--orange);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
 .logo-row{display:flex;gap:12px;align-items:center}.logo-row p{margin:4px 0 0}
-#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:14px;font-size:14px;z-index:80;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;width:max-content;max-width:min(92vw,460px);display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;bottom:96px;bottom:max(96px,calc(var(--dk-bottom,56px) + 10px));transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:14px;font-size:14px;z-index:80;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;width:max-content;max-width:min(92vw,460px);display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #toast svg{flex:none}#toast span{flex:1;line-height:1.3}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.on.act{pointer-events:auto;cursor:pointer}
 #toast.t-err{background:#B42318;color:#fff}#toast.t-err svg circle{fill:#fff}#toast.t-err svg path{stroke:#B42318}
@@ -273,7 +275,7 @@ label.chip-s.other input{border:0!important;background:transparent!important}
 .line .trash{width:44px;height:44px;flex:none;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:12px;margin-right:-8px}
 .line .trash:active{background:#FDECEC;color:#B42318}
 .line .ln-a{width:64px}
-.undo{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;z-index:45;max-width:92%;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.undo{position:fixed;left:50%;bottom:100px;bottom:max(100px,calc(var(--dk-bottom,56px) + 10px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;z-index:45;max-width:92%;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .undo span{font-size:14px}.undo button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#5EEAD4;font-weight:700;font-size:14px}
 .draft-bar{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border-radius:18px;background:var(--orange-soft);color:var(--orange);border:1.5px solid var(--orange);border:1.5px solid color-mix(in srgb,var(--orange) 40%,transparent)}
 .draft-bar .dr-ic{font-size:22px}.draft-bar span:nth-child(2){flex:1;display:flex;flex-direction:column}.draft-bar b{font-size:15px}.draft-bar small{font-size:12.5px;opacity:.85}
@@ -632,7 +634,7 @@ x-nw{white-space:nowrap}x-nb{display:inline}
 .av-i.new{box-shadow:inset 3px 0 0 var(--news-bd)}
 .hm-row:not(.news){background:var(--wait-bg)}
 .ok-big{background:var(--done-bg);color:var(--done-ink)}
-/* [M2.23-2] 새 버전 띠: 화면 아래(탭 바로 위) 폭 꽉 참, 진한 바탕 + 흰 글 + 주황 큰 버튼 */
+/* 손님 화면(o/o.js) 새 버전 띠 — 업체 앱은 kit 업데이트 창 [kit 1.5]. [M2.23-2] 화면 아래 폭 꽉 참, 진한 바탕 + 흰 글 + 주황 큰 버튼 */
 .upd-band{position:fixed;left:0;right:0;bottom:0;z-index:60;min-height:60px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:#0B3B36;color:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.25);padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .upd-band .upd-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.25}.upd-band .upd-t b{font-size:15px}.upd-band .upd-t span{font-size:13px;opacity:.85}
 .upd-band .upd-go{flex:none;min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#FB923C;color:#1C0A00;font:700 15px Inter,sans-serif;white-space:nowrap;cursor:pointer}
@@ -850,14 +852,9 @@ img.logo{display:block;flex:none;object-fit:cover;background:none}
 .push-hide{margin-top:12px}
 .push-hide span b,.push-hide span small{display:block}
 .push-hide span small{color:var(--muted,#5F6B66);margin-top:2px}
-/* [1225] 좁은 화면·큰 글자(폭 320쯤): 문서 줄에서 금액·상태가 길면 아랫줄로(전에는 손님 이름이 낱말 중간에서 끊김) · 머리줄 ‹ › 옆 로고는 잘려서 숨김 */
+/* [1225] 좁은 화면·큰 글자(폭 320쯤): 문서 줄에서 금액·상태가 길면 아랫줄로(전에는 손님 이름이 낱말 중간에서 끊김) · 좁은 화면 통계 칸 */
 .doc-w>.doc{flex-wrap:wrap}.doc-w>.doc>div:first-child{flex:1 1 7.5em}.doc-w>.doc>.r{margin-left:auto}
-@media (max-width:345px){.bar-l>#dk-nv~*{display:none!important}.stats{gap:6px}.stats div{padding:10px 8px}.stats span{letter-spacing:-.02em}}
-/* [1225] ‹ › 는 머리줄에만(아래에 떠 있으면 큰 버튼 글을 가림). 앞뒤로 갈 곳이 없으면 숨김, 탭 화면에서는 로고 자리에 */
-#dk-nv.dk-nv-solo,#dk-nv-sp{display:none!important}
-.arr-h:not(.arr-on)>#dk-nv{display:none}
-.top-r.arr-on>.logo,h1.arr-on>.logo,.brand.arr-on>.logo{display:none}
-.top-r>#dk-nv{margin-right:auto}h1>#dk-nv{margin:0 -4px 0 -8px}
+@media (max-width:345px){.stats{gap:6px}.stats div{padding:10px 8px}.stats span{letter-spacing:-.02em}}
 /* [1225] 키보드가 뜬 창: 확인 버튼은 얇게, 치는 칸이 그 버튼에 가리지 않게 */
 .sheet{scroll-padding:12px 0 92px}
 .sheet-w.kb .sheet{scroll-padding:8px 0 64px;gap:8px}.sheet-w.kb .sh-f{padding:6px 16px 8px}.sheet-w.kb .sh-f .btn{min-height:44px;height:44px}
@@ -866,6 +863,5 @@ img.logo{display:block;flex:none;object-fit:cover;background:none}
 .ans label.chk:not(.big){flex-direction:row;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}.ans label.chk:not(.big) input{width:22px;height:22px;flex:none}
 /* [1225] 브라우저 기본 테두리(2px outset)가 비치던 단추: 직업이 둘 이상일 때 '새 견적 만들기', 로고 단추 */
 button.fab,button.p-logo{border:0}button.p-logo{padding:0}
-/* [1226] ‹ › 는 늘 가로로(직업 고르기 화면의 .brand 안에서 위아래로 쌓였음) · 버린 견적으로는 앞으로 못 감 */
-#dk-nv{flex-direction:row!important;flex-wrap:nowrap}
+/* [1226] 버린 견적으로는 앞으로 못 감 */
 .fwd-off #dk-nv [data-dk-nv=f]{opacity:.25;pointer-events:none}
