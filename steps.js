@@ -37,8 +37,14 @@
     var s = (d.remote || {}).schedule, m = s && /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(s.start || ''); if (!m) return null;
     var x = new Date(at || Date.now()), t = dayNo(x), a = dayNo(new Date(+m[1], m[2] - 1, +m[3], 12)), z = a + Math.max(1, s.days || 1) - 1;
     var k = t > z || (t === z && x.getHours() >= 18) ? 'end' : t >= a ? 'td' : t === a - 1 ? 'tm' : '';
-    return k ? { k: k, h: m[4] ? m[4] + ':' + m[5] : '' } : null;
+    return k ? { k: k, h: m[4] && m[4] + m[5] !== '2359' ? m[4] + ':' + m[5] : '' } : null;
   }
+  /** [1228] 물건을 만들어 주거나 파는 약속(schedule.mode 'make'|'sale') — start 는 '이 날까지 보냄'(시각 23:59 = 날짜만) */
+  function goods(d) { var r = d.remote || {}, s = r.schedule; return !!s && !r.noContract && (s.mode === 'make' || s.mode === 'sale'); }
+  /** 보내기 전에 모두 받기로 한 약속 */
+  function prepay(d) { return goods(d) && d.remote.schedule.pw === 'pre'; }
+  /** [1228] 손님이 "냈어요"(선금 말고 나머지·전체)를 눌렀는데 아직 확인 안 함. 잔금 요청을 안 보냈어도 냈다고 하면 확인할 차례 */
+  function restClaimed(d) { var p = (d.remote || {}).lastPago; return !!p && !d.paidAll && p.at > (d.restAskedAt || 0) && p.part !== 'deposit'; }
   /** passos que aparecem na barra, conforme o tipo e o caminho do documento */
   function stepsOf(d, tt) {
     var r = d.remote || {};
@@ -48,7 +54,7 @@
     var early = !!(r.schedule && r.schedule.early && !r.noContract);
     var out = early ? ['qc', 'sign'] : r.noContract ? ['send', 'reply'] : ['send', 'reply', 'deal'];
     if (tt.deposit > 0 || d.paidDeposit) out.push('dep');
-    return out.concat(['work', 'rest']);
+    return out.concat(prepay(d) ? ['rest', 'ship'] : goods(d) ? ['ship', 'rest'] : ['work', 'rest']);
   }
   /**
    * → { st, steps: [{k, s:'done'|'now'|'todo'}], now: { k, who:'me'|'client'|'done'|'none', title, body, btn, act, alt, altAct, v } }
@@ -59,7 +65,7 @@
     var steps = stepsOf(d, tt), early = !!(r.schedule && r.schedule.early && !r.noContract);
     var ch, v = { c: c }, now = { k: steps[0] || 'rec', who: 'me', v: v };
     var set = function (k, who, title, body, btn, act, alt, altAct) { now = { k: k, who: who, title: title, body: body, btn: btn || null, act: act || null, alt: alt || null, altAct: altAct || null, v: v }; };
-    var restDue = function () { return d.paidDeposit ? tt.balance : tt.total; };
+    var gd = goods(d), pre = prepay(d), restDue = function () { return d.paidDeposit ? tt.balance : tt.total; };
     if (st === 'canceled') set(steps[0] || 'rec', 'none', 'ns_canceled_t', 'ns_canceled_b');
     else if (d.kind === 'rec') { if (st === 'paid' && d.sentAt) set('rec', 'done', 'ns_rec_sent_t', 'ns_rec_sent_b'); else set('rec', 'me', 'ns_rec_t', 'ns_rec_b', 'ns_rec_btn', d.lines.length && c ? 'send' : 'edit'); }
     else if (d.kind === 'cob') {
@@ -85,25 +91,29 @@
       else if (sg.client && !sg.owner) { set(k, 'me', 'ns_csigned_t', 'ns_csigned_b', 'ns_sign_btn', 'sign'); now.red = true; } // [M2.27-2] 급한 일 = 빨강
       else if (sg.owner && !sg.client) set(k, 'client', 'ns_wait_t', 'ns_sign_wait_b', null, null, 'ns_remind', 'remindSign');
       else set(k, 'me', 'ns_sign_t', 'ns_sign_b', 'ns_sign_first_btn', 'sign');
-    } else if (st === 'deposit' && tt.deposit > 0) {
+    } else if ((st === 'deposit' || st === 'working') && restClaimed(d)) { // [1228] 선금을 건너뛰고 전부 냈다고 해도 여기로
+      v.v = restDue(); set('rest', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'allPaid', 'ns_notyet', 'chargeRest'); now.claimed = true;
+    } else if (st === 'deposit' && tt.deposit > 0 && !d.paidDeposit) {
       v.v = tt.deposit;
       if (r.lastPago && r.lastPago.part !== 'rest') set('dep', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'depositPaid');
       else set('dep', 'client', 'ns_wait_t', 'ns_dep_wait_b', null, null, 'ns_dep_again', 'chargeDeposit');
     } else if (st === 'deposit' || st === 'working') {
       v.v = restDue();
-      var asked = d.restAskedAt || 0, claimed = r.lastPago && r.lastPago.at > asked && (r.lastPago.part === 'rest' || r.lastPago.part === 'all' || !tt.deposit || d.paidDeposit);
-      if (claimed && asked) set('rest', 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', 'allPaid');
+      var asked = d.restAskedAt || 0;
+      if (pre && !asked) set('rest', 'client', 'ns_wait_t', 'ns_pre_wait_b', null, null, 'ns_remind', 'chargeRest'); // 손님 화면에 이미 Pix 가 나와 있음
       else if (asked) set('rest', 'client', 'ns_wait_t', 'ns_rest_wait_b', null, null, 'ns_remind', 'chargeRest');
       else {
         var jb = jobDay(d, at); if (jb) v.h = jb.h; // [1223] 전날·당일·끝난 뒤는 제목이 바뀜(알림이 없는 휴대폰도 여기서 봄)
-        set('work', 'me', jb ? 'ns_job_' + jb.k + '_t' : 'ns_work_t', jb && jb.k !== 'end' ? 'ns_job_b' : 'ns_work_b', 'ns_work_btn', 'chargeRest', 'ns_got_alt', 'allPaid');
+        if (gd) set('ship', 'me', jb ? 'ns_gd_' + jb.k + '_t' : 'ns_gd_t', 'ns_gd_b', 'ns_gd_btn', 'chargeRest', 'ns_got_alt', 'allPaid');
+        else set('work', 'me', jb ? 'ns_job_' + jb.k + '_t' : 'ns_work_t', jb && jb.k !== 'end' ? 'ns_job_b' : 'ns_work_b', 'ns_work_btn', 'chargeRest', 'ns_got_alt', 'allPaid');
         if (jb) now.job = jb.k;
       }
-    } else if (st === 'paid') set(steps[steps.length - 1] || 'rest', 'done', 'ns_all_t', 'ns_all_b', null, null, d.recId ? 'ns_see_rec' : 'ns_mk_rec', d.recId ? 'seeRec' : 'mkRec'); // [M2.29-2] 영수증은 고를 수 있는 다음 일
+    } else if (st === 'paid' && pre && !d.shippedAt) set('ship', 'me', 'ns_ship_t', 'ns_ship_b', 'ns_ship_btn', 'shipped', 'ns_ship_done', 'shipDone');
+    else if (st === 'paid') set(steps[steps.length - 1] || 'rest', 'done', 'ns_all_t', 'ns_all_b', null, null, d.recId ? 'ns_see_rec' : 'ns_mk_rec', d.recId ? 'seeRec' : 'mkRec'); // [M2.29-2] 영수증은 고를 수 있는 다음 일
     var i = steps.indexOf(now.k), all = now.who === 'done';
     return { st: st, now: now, steps: steps.map(function (k, j) { return { k: k, s: all || j < i ? 'done' : j === i ? 'now' : 'todo' }; }) };
   }
-  var api = { status: status, nextStep: nextStep, stepsOf: stepsOf, chase: chase, jobDay: jobDay, dayNo: dayNo };
+  var api = { status: status, nextStep: nextStep, stepsOf: stepsOf, chase: chase, jobDay: jobDay, goods: goods, prepay: prepay, restClaimed: restClaimed, dayNo: dayNo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Steps = api;
 })(typeof self !== 'undefined' ? self : this);

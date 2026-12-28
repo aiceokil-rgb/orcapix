@@ -19,16 +19,20 @@
     if (!s) return '___/___/____';
     var t = T(lang || 'pt'), p = s.split('T'), d = new Date(p[0] + 'T12:00');
     var day = isNaN(d) ? p[0] : d.toLocaleDateString(t.loc || 'pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    return day + (p[1] ? ' ' + (t.date ? t.date.at : 'às') + ' ' + p[1].slice(0, 5) : '');
+    return day + (p[1] && p[1].slice(0, 5) !== '23:59' /* [1228] 23:59 = 날짜만(판매·주문 제작 기한) */ ? ' ' + (t.date ? t.date.at : 'às') + ' ' + p[1].slice(0, 5) : '');
   }
   function noNum(h) { return String(h || '').replace(/^\s*\d+\.\s*/, ''); }
   function paras(s) { return String(s || '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); }
   /** contrato que vale para este documento: o da versão do contrato (schedule.ct) senão o do orçamento (doc.ct) */
   function ctOf(o) { return o.ct !== undefined ? o.ct : (o.schedule && o.schedule.ct) || (o.doc && o.doc.ct) || null; }
 
+  /** [1228] 판매·주문 제작이면 'sale'|'make', 아니면 ''. 날짜를 정하기 전(미리 보기)에는 견적의 mode */
+  function goodsMode(o) { var d = o.doc || {}, m = o.schedule ? o.schedule.mode : d.mode; return d.profId !== 'criador' && (m === 'make' || m === 'sale') ? m : ''; }
   /** pedaços do contrato: {head, clauses (todas, com on), tail, own} — o editor do app usa isto; build() junta */
   function parts(o) {
     var doc = o.doc, prof = doc && doc.profId, lang = o.lang || (doc && doc.lang) || 'pt', t = T(lang, prof), c = t.contract;
+    var gm = goodsMode(o), G = gm && root.DocGoods ? root.DocGoods(lang).c : null; if (G) c = Object.assign({}, c, G, { title: gm === 'sale' ? G.titleSale : G.titleMake, cancel1: gm === 'sale' ? G.cancelSale : G.cancelMake });
+    var pre = G && ((o.schedule || {}).pw ? o.schedule.pw === 'pre' : gm === 'sale');
     var tt = o.totals, s = o.schedule || {}, brl = o.brl, publi = tpl(prof) === 'publi', pb = s.publi || {};
     var biz = doc.biz || {}, cli = o.clientName || '________________________';
     var nameOf = root.PdfDoc ? function (l) { return PdfDoc.lineName(l, lang); } : function (l) { return l.name; };
@@ -49,9 +53,9 @@
       // [M2.13-B] resumo fixo: valor, sinal, resto e data — mesmo se o profissional trocar todas as cláusulas
       { k: 'sum', h: c.sumH || 'Resumo', p: [
         fill(c.total, { t: brl(tt.total), d: (tt.discount || tt.coupon) ? fill(c.withDiscount, { x: brl((tt.discount || 0) + (tt.coupon || 0)) }) : '' }),
-        tt.deposit > 0 ? fill(c.deposit, { v: brl(tt.deposit), m: publi ? '' : tt.materials ? fill(c.depMat, { x: brl(Math.min(tt.materials, tt.deposit)) }) : c.depLab }) : c.noDeposit,
-        fill(c.rest, { v: brl(tt.balance), p: (c.pay && c.pay[s.pay]) || s.pay || 'Pix', w: when === 'entrega' ? c.whenEntrega : fill(c.whenD, { n: when }) }),
-        publi ? fill(c.pubDate, { d: fmtDate(s.start, lang) }) : fill(c.start, { d: fmtDate(s.start, lang), n: days + ' ' + (days === 1 ? t.date.day : t.date.days) })
+        tt.deposit > 0 ? fill(c.deposit, { v: brl(tt.deposit), m: publi ? '' : tt.materials ? fill(c.depMat, { x: brl(Math.min(tt.materials, tt.deposit)) }) : G ? '' : c.depLab }) : pre ? c.noDepositPre : c.noDeposit,
+        fill(pre ? c.restPre : c.rest, { v: brl(tt.balance), p: (c.pay && c.pay[s.pay]) || s.pay || 'Pix', w: when === 'entrega' ? c.whenEntrega : fill(c.whenD, { n: when }) }),
+        publi ? fill(c.pubDate, { d: fmtDate(s.start, lang) }) : G ? fill(c.due, { d: fmtDate(s.start, lang), w: c['w_' + (s.dlv || 'ship')] }) : fill(c.start, { d: fmtDate(s.start, lang), n: days + ' ' + (days === 1 ? t.date.day : t.date.days) })
       ].concat(doc.notes ? [fill(c.conditions, { x: doc.notes })] : []).concat(s.terms ? [fill(c.terms || '{x}', { x: s.terms })] : []) }
     ];
     var base = publi ? {
@@ -107,7 +111,7 @@
   }
   /** modelo OrçaPix (sem mudanças) para a profissão — o editor começa daqui */
   function defaultCt(prof) { return { mode: 'model', items: KEYS[tpl(prof)].map(function (k) { return { k: k, on: true }; }) }; }
-  var api = { build: build, parts: parts, fmtDate: fmtDate, PAY: PAY, KEYS: KEYS, IMPORTANT: IMPORTANT, defaultCt: defaultCt, tpl: tpl, ctOf: ctOf };
+  var api = { build: build, parts: parts, fmtDate: fmtDate, PAY: PAY, KEYS: KEYS, IMPORTANT: IMPORTANT, defaultCt: defaultCt, tpl: tpl, ctOf: ctOf, goodsMode: goodsMode };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Contract = api;
 })(this);

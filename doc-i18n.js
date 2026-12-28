@@ -891,3 +891,102 @@ zh: {
 })();
 /* [1226] 공개 페이지: 하나일 때 글 */
 Object.assign(DOC_T.pt.page, { pfQuotes1: '1 orçamento no OrçaPix', pfDay1: '1 dia' }); Object.assign(DOC_T.en.page, { pfQuotes1: '1 quote on OrçaPix', pfDay1: '1 day' }); Object.assign(DOC_T.es.page, { pfQuotes1: '1 presupuesto en OrçaPix', pfDay1: '1 día' });
+
+/* [1228 KIL] 판매·주문 제작용 계약 글 + WhatsApp 머리줄(몇 번째·무엇·언제).
+ * schedule.mode: 'svc'(가서 하는 일, 없으면 이것) · 'make'(주문받아 만듦) · 'sale'(있는 물건 팖). start = 이 날까지 보냄, dlv = ship|hand|pick, pw = pre(보내기 전 모두)|end(받을 때).
+ * DocGoods(언어) → { c: 계약서, p: 손님 화면, m: 메시지 } — 판매·주문 제작일 때만 덮어씀. 원문 docs/legal/contrato-venda-pt.md */
+(function (root) {
+  var G = {
+    pt: {
+      c: { titleMake: 'CONTRATO DE ENCOMENDA', titleSale: 'CONTRATO DE VENDA', h2: '2. O que será entregue', service: 'O Profissional vai entregar ao Cliente os produtos abaixo, como no orçamento aprovado:',
+        noDeposit: 'Não tem sinal: nada é pago antes da entrega.', noDepositPre: 'Não tem sinal: o valor é pago de uma vez.', rest: 'Valor a pagar: {v}, por {p}, na entrega.', restPre: 'Valor a pagar: {v}, por {p}, antes do envio ou da entrega.',
+        due: 'Prazo: até {d}. Entrega: {w}.', w_ship: 'por envio (Correios, transportadora ou entregador)', w_hand: 'em mãos', w_pick: 'o Cliente retira no local',
+        h4: '4. Prazo de entrega', delays: 'Se não der para cumprir o prazo, o Profissional avisa o Cliente e os dois combinam uma nova data. Se o Cliente não quiser esperar, recebe de volta o que pagou.',
+        changes: 'Produto, cor, tamanho ou quantidade que não está neste contrato é combinado à parte e só vale se o Cliente aceitar.',
+        cancelMake: 'Se o Cliente desistir antes de a produção começar, recebe de volta o que pagou em até 7 dias. Depois disso, os dois combinam o que já foi gasto com o pedido, respeitando os direitos do consumidor.',
+        cancelSale: 'Em compra feita à distância (internet ou WhatsApp), o Cliente pode desistir em até 7 dias depois de receber e tem o dinheiro de volta (Lei 8.078/1990, art. 49).',
+        cancel2: 'Se o Profissional não puder entregar, devolve tudo o que recebeu em até 7 dias.', warranty: 'Se o produto chegar com defeito, o Profissional conserta, troca ou devolve o dinheiro, como manda o Código de Defesa do Consumidor (Lei 8.078/1990).' },
+      p: { start: 'Entrega até', proposed: 'Prazo de entrega', agreed: 'Prazo combinado', confirmDate: 'Confirmar o prazo', contract: 'Contrato', restEnd: 'Pagar na entrega', cData: 'Prazo de entrega', cPrazo: 'Forma de entrega', restLaterSub: 'Pague na entrega (ou antes, se quiser).', restLater: 'Restante ({v}) na entrega.', noDepositPay: 'Sem sinal. Você paga {v} na entrega.' },
+      m: { date: 'Olá {n}, que bom que aceitou! Entrego até {d}. Confirme ou peça outra data aqui:', restLink: 'Olá {n}! Pague {v} do pedido nº {num} aqui (QR e código Pix):' } },
+    en: {
+      c: { titleMake: 'ORDER CONTRACT', titleSale: 'SALES CONTRACT', h2: '2. What will be delivered', service: 'The Professional will deliver to the Client the products below, as in the approved quote:',
+        noDeposit: 'No deposit: nothing is paid before delivery.', noDepositPre: 'No deposit: the full amount is paid at once.', rest: 'Amount to pay: {v}, by {p}, on delivery.', restPre: 'Amount to pay: {v}, by {p}, before shipping or delivery.',
+        due: 'Deadline: by {d}. Delivery: {w}.', w_ship: 'shipped (post, carrier or courier)', w_hand: 'handed over in person', w_pick: 'the Client picks it up',
+        h4: '4. Delivery deadline', delays: 'If the deadline cannot be met, the Professional tells the Client and both agree on a new date. If the Client does not want to wait, the money paid is returned.',
+        changes: 'A product, color, size or quantity not in this contract is agreed separately and only counts if the Client accepts.',
+        cancelMake: 'If the Client gives up before production starts, the money paid is returned within 7 days. After that, both agree on what was already spent on the order, respecting consumer rights.',
+        cancelSale: 'For purchases made at a distance (internet or WhatsApp), the Client can give up within 7 days after receiving and gets the money back (Lei 8.078/1990, art. 49).',
+        cancel2: 'If the Professional cannot deliver, everything received is returned within 7 days.', warranty: 'If the product arrives with a defect, the Professional repairs it, replaces it or returns the money, as required by the Brazilian Consumer Defense Code (Lei 8.078/1990).' },
+      p: { start: 'Delivered by', proposed: 'Delivery deadline', agreed: 'Agreed deadline', confirmDate: 'Confirm the deadline', contract: 'Contract', restEnd: 'Pay on delivery', cData: 'Delivery deadline', cPrazo: 'Delivery method', restLaterSub: 'Pay on delivery (or before, if you like).', restLater: 'The rest ({v}) on delivery.', noDepositPay: 'No deposit. You pay {v} on delivery.' },
+      m: { date: 'Hi {n}, glad you accepted! I will deliver by {d}. Confirm or ask for another date here:', restLink: 'Hi {n}! Pay {v} for order no. {num} here (QR and Pix code):' } },
+    es: {
+      c: { titleMake: 'CONTRATO DE ENCARGO', titleSale: 'CONTRATO DE VENTA', h2: '2. Qué se entregará', service: 'El Profesional entregará al Cliente los productos de abajo, como en el presupuesto aprobado:',
+        noDeposit: 'No hay anticipo: no se paga nada antes de la entrega.', noDepositPre: 'No hay anticipo: el valor se paga de una vez.', rest: 'Valor a pagar: {v}, por {p}, en la entrega.', restPre: 'Valor a pagar: {v}, por {p}, antes del envío o de la entrega.',
+        due: 'Plazo: hasta el {d}. Entrega: {w}.', w_ship: 'por envío (correo, transportista o repartidor)', w_hand: 'en mano', w_pick: 'el Cliente lo retira',
+        h4: '4. Plazo de entrega', delays: 'Si no se puede cumplir el plazo, el Profesional avisa al Cliente y los dos acuerdan una nueva fecha. Si el Cliente no quiere esperar, recibe de vuelta lo que pagó.',
+        changes: 'Un producto, color, tamaño o cantidad que no está en este contrato se acuerda aparte y solo vale si el Cliente acepta.',
+        cancelMake: 'Si el Cliente desiste antes de empezar la producción, recibe de vuelta lo que pagó en hasta 7 días. Después, los dos acuerdan lo ya gastado en el pedido, respetando los derechos del consumidor.',
+        cancelSale: 'En compras a distancia (internet o WhatsApp), el Cliente puede desistir en hasta 7 días después de recibir y recupera su dinero (Lei 8.078/1990, art. 49).',
+        cancel2: 'Si el Profesional no puede entregar, devuelve todo lo recibido en hasta 7 días.', warranty: 'Si el producto llega con defecto, el Profesional lo repara, lo cambia o devuelve el dinero, como manda el Código de Defensa del Consumidor de Brasil (Lei 8.078/1990).' },
+      p: { start: 'Entrega hasta', proposed: 'Plazo de entrega', agreed: 'Plazo acordado', confirmDate: 'Confirmar el plazo', contract: 'Contrato', restEnd: 'Pagar en la entrega', cData: 'Plazo de entrega', cPrazo: 'Forma de entrega', restLaterSub: 'Paga en la entrega (o antes, si quieres).', restLater: 'El resto ({v}) en la entrega.', noDepositPay: 'Sin anticipo. Pagas {v} en la entrega.' },
+      m: { date: '¡Hola {n}, qué bueno que aceptaste! Entrego hasta el {d}. Confirma o pide otra fecha aquí:', restLink: '¡Hola {n}! Paga {v} del pedido n.º {num} aquí (QR y código Pix):' } },
+    ko: {
+      c: { titleMake: '주문 제작 계약서', titleSale: '판매 계약서', h2: '2. 무엇을 보내 드리나요', service: '업체는 손님이 승인한 견적서대로 아래 물건을 보내 드립니다:',
+        noDeposit: '선금은 없습니다. 물건을 받기 전에는 아무것도 내지 않습니다.', noDepositPre: '선금은 따로 없고 한 번에 모두 냅니다.', rest: '낼 금액: {v}, 물건을 받을 때 {p}(으)로 냅니다.', restPre: '낼 금액: {v}, 물건을 보내기 전에 {p}(으)로 냅니다.',
+        due: '기한: {d}까지. 전하는 방법: {w}.', w_ship: '택배·배송', w_hand: '직접 전달', w_pick: '손님이 가지러 옴',
+        h4: '4. 언제까지 보내 드리나요', delays: '기한을 지키기 어려우면 업체가 손님에게 미리 알리고, 두 사람이 새 날짜를 정합니다. 손님이 기다리지 않겠다고 하면 낸 돈을 돌려줍니다.',
+        changes: '이 계약서에 없는 물건·색·크기·수량은 따로 정하고, 손님이 받아들일 때만 바뀝니다.',
+        cancelMake: '만들기 전에 손님이 그만두면 낸 돈을 7일 안에 돌려받습니다. 만들기 시작한 뒤에는 이미 들어간 비용을 두 사람이 정하며, 소비자의 권리는 그대로입니다.',
+        cancelSale: '인터넷이나 WhatsApp 으로 산 물건은 받은 뒤 7일 안에 그만둘 수 있고, 돈을 돌려받습니다(Lei 8.078/1990 art. 49).',
+        cancel2: '업체가 보내 줄 수 없게 되면 받은 돈을 모두 7일 안에 돌려줍니다.', warranty: '물건에 문제가 있으면 업체가 브라질 소비자보호법(Lei 8.078/1990)에 따라 고쳐 주거나, 바꿔 주거나, 돈을 돌려줍니다.' },
+      p: { start: '받는 날', proposed: '보내 주는 날', agreed: '정한 날', confirmDate: '이 날짜 좋아요', contract: '계약서', restEnd: '받을 때 낼 돈', cData: '받는 날', cPrazo: '받는 방법', restLaterSub: '물건을 받을 때 내세요. 미리 내도 돼요.', restLater: '나머지({v})는 물건을 받을 때 내요.', noDepositPay: '선금은 없어요. 물건을 받을 때 {v}을 내요.' },
+      m: { date: '{n} 님, 수락해 주셔서 고맙습니다! {d}까지 보내 드릴게요. 여기서 확인하거나 다른 날을 말씀해 주세요:', restLink: '{n} 님, {num}번 주문의 {v} 은 여기서 내 주세요(QR·Pix 코드):' } },
+    zh: {
+      c: { titleMake: '定制合同', titleSale: '销售合同', h2: '2. 交付什么', service: '服务方按照客户批准的报价，向客户交付下列商品：',
+        noDeposit: '没有定金：收货前不付任何钱。', noDepositPre: '没有定金：一次付清。', rest: '应付：{v}，收货时用{p}支付。', restPre: '应付：{v}，发货或交货前用{p}支付。',
+        due: '期限：{d} 之前。交付方式：{w}。', w_ship: '快递或配送', w_hand: '当面交付', w_pick: '客户自取',
+        h4: '4. 交货期限', delays: '如果无法按期交货，服务方会通知客户，双方另约日期。客户不愿等待的，退还已付款项。',
+        changes: '本合同没有的商品、颜色、尺寸或数量另行商定，客户同意后才有效。',
+        cancelMake: '客户在开始制作前取消的，7 天内退还已付款项。开始制作后，已产生的费用由双方商定，并尊重消费者权利。',
+        cancelSale: '通过网络或 WhatsApp 购买的商品，客户可在收货后 7 天内取消并获得退款（Lei 8.078/1990 第 49 条）。',
+        cancel2: '服务方无法交货的，在 7 天内退还全部已收款项。', warranty: '商品如有缺陷，服务方按照巴西消费者保护法（Lei 8.078/1990）维修、更换或退款。' },
+      p: { start: '到货日期', proposed: '交货期限', agreed: '约定期限', confirmDate: '确认日期', contract: '合同', restEnd: '收货时付款', cData: '交货日期', cPrazo: '交付方式', restLaterSub: '收货时支付，也可以提前付。', restLater: '余款（{v}）收货时支付。', noDepositPay: '没有定金。收货时支付 {v}。' },
+      m: { date: '{n} 您好，感谢您接受报价！我会在 {d} 之前交货。请在这里确认或提出其他日期：', restLink: '{n} 您好！请在这里支付订单 {num} 号的 {v}（二维码和 Pix 码）：' } }
+  };
+  root.DocGoods = function (l) { return G[l] || G.pt; };
+
+  // 손님 화면 새 글
+  var P = {
+    pt: { dlvLbl: 'Como recebe', dlv_ship: 'Envio', dlv_hand: 'Em mãos', dlv_pick: 'Você retira', payNowT: 'Pague agora', payNowSub: '{b} envia depois que o pagamento cair.', restPre: 'Pagar antes do envio', fresh: 'Esta página mostra sempre a versão mais nova, mesmo por um link antigo.', noContractSub0: '{b} seguiu sem contrato.', signedWaitSub0: 'Esta página muda sozinha quando {b} assinar.' },
+    en: { dlvLbl: 'How you get it', dlv_ship: 'Shipped', dlv_hand: 'In person', dlv_pick: 'You pick it up', payNowT: 'Pay now', payNowSub: '{b} ships after the payment arrives.', restPre: 'Pay before shipping', fresh: 'This page always shows the latest, even from an old link.', noContractSub0: '{b} went ahead without a contract.', signedWaitSub0: 'This page changes by itself when {b} signs.' },
+    es: { dlvLbl: 'Cómo lo recibes', dlv_ship: 'Envío', dlv_hand: 'En mano', dlv_pick: 'Lo retiras', payNowT: 'Paga ahora', payNowSub: '{b} envía cuando llegue el pago.', restPre: 'Pagar antes del envío', fresh: 'Esta página muestra siempre lo más nuevo, aunque abras un enlace antiguo.', noContractSub0: '{b} siguió sin contrato.', signedWaitSub0: 'Esta página cambia sola cuando {b} firme.' },
+    ko: { dlvLbl: '받는 방법', dlv_ship: '택배·배송', dlv_hand: '직접 받기', dlv_pick: '가지러 가기', payNowT: '지금 내실 금액', payNowSub: '돈이 들어온 뒤에 {b} 가 보내 드려요.', restPre: '보내기 전에 낼 돈', fresh: '예전 메시지로 열어도 이 화면은 늘 최신이에요.', noContractSub0: '{b} 가 계약서 없이 진행해요.', signedWaitSub0: '{b} 가 서명하면 이 화면이 저절로 바뀌어요.' },
+    zh: { dlvLbl: '收货方式', dlv_ship: '快递配送', dlv_hand: '当面交付', dlv_pick: '自取', payNowT: '现在支付', payNowSub: '到账后 {b} 发货。', restPre: '发货前付款', fresh: '即使从旧消息打开，本页也始终是最新内容。', noContractSub0: '{b} 不签合同直接进行。', signedWaitSub0: '{b} 签名后，本页会自动更新。' }
+  };
+  // WhatsApp 머리줄: hN = 두 번째부터 번호, hd = 이 메시지가 무엇인지(받는 사람이 할 일)
+  var M = {
+    pt: { hN: 'Mensagem {n} — a de número maior é a mais nova', hd: { orc: 'Veja o orçamento e responda', ver: 'Orçamento atualizado', cob: 'Valor a pagar', rec: 'Seu recibo', os: 'Ordem de serviço', ct: 'Contrato para ler e assinar', date: 'Confirme a data', ctNew: 'Contrato mudou — assine de novo', signed: 'Contrato assinado pelos dois', noct: 'Sem contrato — é só pagar', dep: 'Pague o sinal', rest: 'Pague pelo Pix', paid: 'Pagamento confirmado — tudo certo', remind: 'Lembrete: falta a sua resposta', remSign: 'Lembrete: falta a sua assinatura', remPay: 'Lembrete: falta o pagamento', ship: 'Seu pedido foi entregue ou enviado', keep: 'Resposta sobre o valor', about: 'Sobre este documento' },
+      tellSign0: 'Olá, {n}! Assinei o contrato. O contrato completo e o valor a pagar estão no link:', tellSkip0: 'Olá, {n}! Vamos seguir sem contrato. O valor e o Pix estão no link:', tellShip: 'Olá, {n}! Já entreguei ou enviei o seu pedido. Obrigado! Os detalhes estão no link:' },
+    en: { hN: 'Message {n} — the highest number is the latest', hd: { orc: 'See the quote and reply', ver: 'Updated quote', cob: 'Amount to pay', rec: 'Your receipt', os: 'Work order', ct: 'Contract to read and sign', date: 'Confirm the date', ctNew: 'Contract changed — please sign again', signed: 'Contract signed by both', noct: 'No contract — just pay', dep: 'Pay the deposit', rest: 'Pay by Pix', paid: 'Payment confirmed — all done', remind: 'Reminder: waiting for your reply', remSign: 'Reminder: waiting for your signature', remPay: 'Reminder: payment pending', ship: 'Your order was delivered or shipped', keep: 'Reply about the price', about: 'About this document' },
+      tellSign0: 'Hi {n}! I signed the contract. The full contract and the amount to pay are on the link:', tellSkip0: "Hi {n}! We'll go ahead without a contract. The amount and the Pix are on the link:", tellShip: 'Hi {n}! I delivered or shipped your order. Thank you! Details are on the link:' },
+    es: { hN: 'Mensaje {n} — el número más alto es el más nuevo', hd: { orc: 'Mira el presupuesto y responde', ver: 'Presupuesto actualizado', cob: 'Valor a pagar', rec: 'Tu recibo', os: 'Orden de servicio', ct: 'Contrato para leer y firmar', date: 'Confirma la fecha', ctNew: 'El contrato cambió — firma de nuevo', signed: 'Contrato firmado por los dos', noct: 'Sin contrato — solo falta pagar', dep: 'Paga el anticipo', rest: 'Paga por Pix', paid: 'Pago confirmado — todo listo', remind: 'Recordatorio: falta tu respuesta', remSign: 'Recordatorio: falta tu firma', remPay: 'Recordatorio: falta el pago', ship: 'Tu pedido fue entregado o enviado', keep: 'Respuesta sobre el valor', about: 'Sobre este documento' },
+      tellSign0: '¡Hola, {n}! Firmé el contrato. El contrato completo y el valor a pagar están en el enlace:', tellSkip0: '¡Hola, {n}! Seguimos sin contrato. El valor y el Pix están en el enlace:', tellShip: '¡Hola, {n}! Ya entregué o envié tu pedido. ¡Gracias! Los detalles están en el enlace:' },
+    ko: { hN: '{n}번째 메시지 — 번호가 가장 큰 것이 최신이에요', hd: { orc: '견적서를 보고 답해 주세요', ver: '견적서가 바뀌었어요', cob: '내실 금액이에요', rec: '영수증이에요', os: '작업 지시서예요', ct: '계약서를 읽고 서명해 주세요', date: '날짜를 확인해 주세요', ctNew: '계약서가 바뀌었어요 — 다시 서명해 주세요', signed: '계약서 서명이 모두 끝났어요', noct: '계약서 없이 진행해요 — 내기만 하면 돼요', dep: '선금을 내 주세요', rest: 'Pix 로 내 주세요', paid: '입금 확인했어요 — 다 끝났어요', remind: '다시 알려 드려요: 답을 기다려요', remSign: '다시 알려 드려요: 서명만 남았어요', remPay: '다시 알려 드려요: 입금만 남았어요', ship: '주문하신 것을 보내 드렸어요', keep: '금액에 대한 답이에요', about: '이 문서 이야기예요' },
+      tellSign0: '{n} 님, 계약서에 서명했어요. 계약서와 내실 금액은 링크에 있어요:', tellSkip0: '{n} 님, 계약서 없이 진행할게요. 내실 금액과 Pix 는 링크에 있어요:', tellShip: '{n} 님, 주문하신 것을 보내 드렸어요. 고맙습니다! 내용은 링크에 있어요:' },
+    zh: { hN: '第 {n} 条消息 — 数字最大的是最新的', hd: { orc: '请查看报价并回复', ver: '报价已更新', cob: '应付金额', rec: '您的收据', os: '工作单', ct: '请阅读并签署合同', date: '请确认日期', ctNew: '合同已修改 — 请重新签名', signed: '双方已签署合同', noct: '不签合同 — 付款即可', dep: '请支付定金', rest: '请用 Pix 付款', paid: '已确认收款 — 全部完成', remind: '提醒：等待您的回复', remSign: '提醒：等待您的签名', remPay: '提醒：等待付款', ship: '您的订单已交付或发出', keep: '关于价格的回复', about: '关于此文件' },
+      tellSign0: '{n}您好！我已签合同。完整合同和应付金额在链接里：', tellSkip0: '{n}您好！我们不签合同直接进行。金额和 Pix 在链接里：', tellShip: '{n}您好！您的订单已交付或发出，谢谢！详情在链接里：' }
+  };
+  Object.keys(P).forEach(function (l) { if (!root.DOC_T || !root.DOC_T[l]) return; Object.assign(root.DOC_T[l].page, P[l]); Object.assign(root.DOC_T[l].msg, M[l]); });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* [1228] 선금이 없거나 한 번에 받기로 한 견적: '선금' 이라는 말을 쓰지 않음. 휴대폰 알림(cnSign·cnNoCt)은 선금이 있는지 모르므로 돈 이름 없이 */
+(function () {
+  var X = {
+    pt: ['Assinou o contrato — veja o próximo passo no link', 'Vamos seguir sem contrato — veja o próximo passo no link', 'Veja o próximo passo aqui embaixo.'],
+    en: ['Signed the contract — see the next step on the link', 'Going ahead without a contract — see the next step on the link', 'See the next step below.'],
+    es: ['Firmó el contrato — mira el siguiente paso en el enlace', 'Seguimos sin contrato — mira el siguiente paso en el enlace', 'Mira el siguiente paso abajo.'],
+    ko: ['계약서에 서명했어요 — 다음에 할 일을 링크에서 보세요', '계약 없이 진행해요 — 다음에 할 일을 링크에서 보세요', '다음에 할 일을 아래에서 보세요.'],
+    zh: ['已签合同 — 请在链接里查看下一步', '不签合同继续 — 请在链接里查看下一步', '请在下面查看下一步。']
+  };
+  for (var l in X) Object.assign(DOC_T[l].page, { cnSign: X[l][0], cnNoCt: X[l][1], cndSign0: X[l][2], cndNoCt0: X[l][2] });
+})();

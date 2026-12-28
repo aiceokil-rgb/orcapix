@@ -27,11 +27,12 @@
         if (room > 0 && (!end || dn(ch) < dn(end) - 1)) morn.push(o(st === 'viewed' ? 'seen' : 'unseen', ch));
       }
       var s = r.schedule, m = s && /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(s.start || '');
-      if (!m || (st !== 'working' && st !== 'deposit' && !(st === 'sign' && r.schedAns && r.schedAns.ok && !s.early))) return;
+      var gd = Steps.goods(d), ship = st === 'paid' && Steps.prepay(d) && !d.shippedAt; // [1228] 판매·주문 제작: start = 보내기로 한 날
+      if (!m || (!ship && st !== 'working' && st !== 'deposit' && !(st === 'sign' && r.schedAns && r.schedAns.ok && !s.early))) return;
       var start = new Date(+m[1], m[2] - 1, +m[3], 12).getTime(), t2 = totals(d), cri = d.prof === 'criador';
       var e1 = at(start, -1, 18), e2 = at(start, Math.max(1, s.days || 1) - 1, 18), rest = d.paidDeposit ? t2.balance : t2.total;
-      if (e1 > now && !had('eve')) eve.push({ did: d.id, k: 'eve', at: e1, c: c, v: rest, h: m[4] ? m[4] + ':' + m[5] : '', cri: cri });
-      if (e2 > now && !had('end') && rest > 0 && !d.restAskedAt && (st === 'working' || !t2.deposit)) eve.push({ did: d.id, k: 'end', at: e2, c: c, v: rest, cri: cri });
+      if (e1 > now && !had('eve')) eve.push({ did: d.id, k: 'eve', at: e1, c: c, v: rest, h: m[4] && !gd ? m[4] + ':' + m[5] : '', cri: cri, gd: gd || undefined });
+      if (e2 > now && !ship && !Steps.prepay(d) && !Steps.restClaimed(d) && !had('end') && rest > 0 && !d.restAskedAt && (st === 'working' || !t2.deposit)) eve.push({ did: d.id, k: 'end', at: e2, c: c, v: rest, cri: cri, gd: gd || undefined });
     });
     // 1 aviso por dia: serviço/dinheiro da noite ganha; o "sem resposta" passa para o dia seguinte. No mesmo horário vai tudo num aviso só.
     var out = [], put = function (x) { var n = dn(x.at); if (busy[n] && busy[n] !== x.at) return false; busy[n] = x.at; out.push(x); return true; };

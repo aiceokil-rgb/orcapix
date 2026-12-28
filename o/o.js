@@ -41,7 +41,10 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ini(s) { var w = String(s || '').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
   function D() { return window.DocT ? DocT(L, st && st.doc && st.doc.profId) : (DOC_T[L] || DOC_T.pt); } // [M2.12] criador → Marca/Entrega
-  function P(k, v) { var s = D().page[k]; if (s == null) s = DOC_T.pt.page[k]; return PdfDoc.fill(s, v); }
+  /** [1228] 판매·주문 제작 약속('sale'|'make')이면 그 낱말로 — 시작·기간·잔금 대신 받는 날·받는 방법 */
+  function gm() { return st && st.doc && window.Contract ? Contract.goodsMode(st) : ''; }
+  function prepay() { return !!gm() && !!st.schedule && st.schedule.pw === 'pre'; }
+  function P(k, v) { var g = gm() && window.DocGoods ? DocGoods(L).p[k] : null, s = g || D().page[k]; if (s == null) s = DOC_T.pt.page[k]; return PdfDoc.fill(s, v); }
   /** [M2.36-2] 손님이 앞 판을 본 적이 없으면 차수 안 보임(처음 받는 사람에게 "2차" 는 헷갈림). 옛 서버(seenPrev 없음)는 그대로 */
   function verV() { return st && st.v > 1 && st.seenPrev !== false ? st.v : 0; }
   function dshort(ms) { return new Date(ms).toLocaleDateString(D().loc, { day: '2-digit', month: '2-digit' }); }
@@ -150,6 +153,7 @@
     else if (d.kind === 'orc') { bar = [P('cpS1'), P('cpS2'), last]; cu = s === 1 ? 0 : s < 4 ? 1 : 2; }
     h += pageTitle(s); // [M2.27-4] 맨 위 가운데 화면 이름
     if (bar && !st.canceled) h += '<ol class="steps cp-steps">' + bar.map(function (x, i) { return '<li class="' + (i < cu ? 'done' : i === cu ? 'on' : '') + '"><span></span>' + (i + 1) + ' ' + esc(x) + '</li>'; }).join('') + '</ol>';
+    if (d.kind !== 'rec' && !st.canceled) h += '<p class="o-fresh">' + esc(P('fresh')) + '</p>'; // [1228] 옛 메시지 링크로 열어도 최신
     h += '<main class="scroll">';
     if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: who(b) })) + '</p></section>';
     var act = '';
@@ -211,6 +215,7 @@
     // cartão "O que fazer agora": título + o que mudou + seta para baixo; tocar leva ao botão do que fazer.
     var okb = document.querySelector('.ok-big'), c = (k === 'cnPaid' && okb && okb.closest('.card')) || document.querySelector('.cp-now') || (okb && okb.closest('.card')) || document.querySelector('main .card'), // [M2.23-1] 영수증·입금 확인이 새로 왔으면 그 상자를 주황으로
       hk = k.replace(/^cn/, 'cnh'), dk = k.replace(/^cn/, 'cnd');
+    if ((dk === 'cndSign' || dk === 'cndNoCt') && !Calc.docTotals(st.doc).deposit) dk += '0'; // [1228] 선금 없는 견적
     if (c && !c.querySelector('.news-h')) {
       c.classList.add('news');
       c.insertAdjacentHTML('afterbegin', '<button type="button" class="news-h" data-a="newsgo"><span class="news-b"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' + esc(P('cnews')) + '</span>' +
@@ -354,7 +359,8 @@
     var s = st.schedule || {}, pv = s.prev; if (!pv || !(s.cv > 1)) return '';
     var K = D(), ch = [];
     if (pv.start !== s.start) ch.push(P('start') + ': ' + Contract.fmtDate(s.start, L));
-    if (pv.days !== s.days) ch.push(P('duration') + ': ' + s.days + ' ' + (s.days === 1 ? K.date.day : K.date.days));
+    if ((pv.dlv || '') !== (s.dlv || '') && s.dlv) ch.push(P('dlvLbl') + ': ' + P('dlv_' + s.dlv));
+    if (!gm() && pv.days !== s.days) ch.push(P('duration') + ': ' + s.days + ' ' + (s.days === 1 ? K.date.day : K.date.days));
     if (pv.pay !== s.pay) ch.push(P('cPag') + ': ' + ((K.contract.pay || {})[s.pay] || s.pay));
     if ((pv.terms || '') !== (s.terms || '')) ch.push(P('cTerms') + ': ' + (s.terms || '—'));
     if (JSON.stringify(pv.ct || null) !== JSON.stringify(s.ct || null)) ch.push(P('contract')); // [M2.13-B2] cláusulas mudaram
@@ -365,9 +371,9 @@
   function altChips() {
     var days = [];
     for (var i = 1; i <= 8; i++) { var ms = Date.now() + i * 86400000; days.push('<button type="button" class="chip-s" data-pv="ad" data-v="' + iso(ms) + '">' + esc(i === 1 ? P('tomorrow') : new Date(ms).toLocaleDateString(D().loc, { weekday: 'short' }).replace('.', '')) + ' ' + dshort(ms) + '</button>'); }
-    return '<span class="mut sm">' + esc(P('otherDateLbl')) + '</span><div class="chips">' + days.join('') + '<label class="chip-s other">' + esc(P('otherLbl')) + '<input type="date" id="ad" min="' + iso(Date.now()) + '"></label></div>' +
+    return '<span class="mut sm">' + esc(P('otherDateLbl')) + '</span><div class="chips">' + days.join('') + '<label class="chip-s other">' + esc(P('otherLbl')) + '<input type="date" id="ad" min="' + iso(Date.now()) + '"></label></div>' + (gm() ? '' :
       '<span class="mut sm">' + esc(P('hour')) + '</span><div class="chips">' + ['07:00', '08:00', '09:00', '13:00', '14:00'].map(function (x) { return '<button type="button" class="chip-s' + (x === '08:00' ? ' on' : '') + '" data-pv="at" data-v="' + x + '">' + x + '</button>'; }).join('') +
-      '<label class="chip-s other">' + esc(P('otherLbl')) + '<input type="time" id="at" value="08:00" step="900"></label></div>';
+      '<label class="chip-s other">' + esc(P('otherLbl')) + '<input type="time" id="at" value="08:00" step="900"></label></div>');
   }
   function dateBlock(t) {
     var s = st.schedule, a = st.schedAns, b = st.doc.biz;
@@ -381,10 +387,10 @@
   function kvs(t, ok) {
     var s = st.schedule, K = D();
     return (ok ? '<div class="row-b"><h2>' + esc(P('agreed')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div>' : '') +
-      '<div class="kv"><span>' + esc(P('start')) + '</span><b>' + esc(Contract.fmtDate(s.start, L)) + '</b></div>' + (st.doc.profId === 'criador' ? '' : '<div class="kv"><span>' + esc(P('duration')) + '</span><b>' + s.days + ' ' + esc(s.days === 1 ? K.date.day : K.date.days) + '</b></div>') + // [M2.13] criador não escolhe duração
+      '<div class="kv"><span>' + esc(P('start')) + '</span><b>' + esc(Contract.fmtDate(s.start, L)) + '</b></div>' + (gm() ? '<div class="kv"><span>' + esc(P('dlvLbl')) + '</span><b>' + esc(P('dlv_' + (s.dlv || 'ship'))) + '</b></div>' : st.doc.profId === 'criador' ? '' : '<div class="kv"><span>' + esc(P('duration')) + '</span><b>' + s.days + ' ' + esc(s.days === 1 ? K.date.day : K.date.days) + '</b></div>') + // [M2.13] criador não escolhe duração
       '<div class="kv"><span>' + esc(P('value')) + (verV() ? ' (' + esc(P('version', { v: st.v })) + ')' : '') + '</span><b>' + brl(t.total) + '</b></div>' +
       (t.deposit ? '<div class="kv"><span>' + esc(P('depositAfterSign')) + '</span><b>' + brl(t.deposit) + '</b></div>' : '') +
-      '<div class="kv"><span>' + esc(P('restEnd')) + '</span><b>' + brl(t.balance) + ' · ' + esc((K.contract.pay || {})[s.pay] || 'Pix') + '</b></div>';
+      '<div class="kv"><span>' + esc(P(prepay() ? 'restPre' : 'restEnd')) + '</span><b>' + brl(t.balance) + ' · ' + esc((K.contract.pay || {})[s.pay] || 'Pix') + '</b></div>';
   }
   /** dados digitados (ou já preenchidos pelo profissional) — guardados no form para não sumirem a cada redesenho */
   function saveForm() {
@@ -405,7 +411,7 @@
     if (rd) h += ctHtml(Contract.build({ doc: st.doc, totals: t, schedule: st.schedule, brl: brl, clientName: sg.client ? sg.client.name : nm0, clientCpf: sg.client ? sg.client.cpf : doc0, clientAddr: sg.client ? sg.client.addr : ad0, version: verV() || 1, lang: L }));
     if (form && form.ask) return h + '</section>' + askBlock();
     var askBtn = '<button type="button" class="link" data-a="askOpen">' + esc(P('askContract')) + '</button>';
-    if (sg.client) return h + '<p class="sent-line">✓ ' + esc(P('signedLock', { b: who(b) })) + '</p><p class="mut sm">' + esc(P('signedLockSub', { b: who(b) })) + ' ' + esc(P('signedWaitSub', { b: who(b) })) + '</p></section>'; // [M2.27-1] 서명 = 잠금: "바꿔 달라고 하기" 없음
+    if (sg.client) return h + '<p class="sent-line">✓ ' + esc(P('signedLock', { b: who(b) })) + '</p><p class="mut sm">' + esc(P('signedLockSub', { b: who(b) })) + ' ' + esc(P(t.deposit ? 'signedWaitSub' : 'signedWaitSub0', { b: who(b) })) + '</p></section>'; // [M2.27-1] 서명 = 잠금: "바꿔 달라고 하기" 없음
     if (isOwn()) h += '<label class="chk big agree"><input type="checkbox" id="agr"' + (f.agr ? ' checked' : '') + '> ' + esc(P('agree')) + '</label><p class="err" id="e_agr"></p>'; // [M2.13-B3] contrato do profissional: "Li e concordo" 
     h += cvChanges();
     if (ls('orcapix.signed.' + T)) h += '<p class="warn-box">' + esc(P('changed')) + '</p>';
@@ -471,14 +477,15 @@
     var nc = st.noContract && !st.contractDone;
     // [M2.27-3] 전에는 선금을 낸 뒤(또는 선금이 없을 때) "나머지는 납품 때" 글만 있고 QR·코드·"이미 냈어요"가 없어서, 잔금 청구 링크를 열어도 낼 곳이 없었음
     var ra = st.restAsk, restClaimed = st.lastPago && (st.lastPago.part === 'rest' || st.lastPago.part === 'all') && (!ra || st.lastPago.at > ra.at);
+    var now = ra || prepay(); // [1228] 보내기 전에 모두 받기로 했으면 서명 뒤 바로 '지금 내실 금액'
     if (depOk || !(t.deposit > 0) || ra) {
       var amt = depOk ? t.balance : t.total;
-      var card = pixCard({ k: restClaimed ? P('cpWait', { b: who(b) }) : ra ? P('cpNow') : P('restLaterSub'), title: depOk ? P('restT') : P('cobTitle'), amount: amt, part: depOk ? 'rest' : 'all', claimed: restClaimed, sub: ra ? P('restAskSub', { b: who(b) }) : '', quiet: !ra && !restClaimed });
-      var pre = depOk ? '<section class="card"><p class="ok-big">' + esc(P('depPaidOk', { b: who(b) })) + '</p></section>' : nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: who(b) })) + '</p></section>' : '';
-      return (ra && !restClaimed ? card + pre : pre + card) + (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') + (nc ? '' : contractFull(t));
+      var card = pixCard({ k: restClaimed ? P('cpWait', { b: who(b) }) : now ? P('cpNow') : P('restLaterSub'), title: prepay() ? P('payNowT') : depOk ? P('restT') : P('cobTitle'), amount: amt, part: depOk ? 'rest' : 'all', claimed: restClaimed, sub: prepay() ? P('payNowSub', { b: who(b) }) : ra ? P('restAskSub', { b: who(b) }) : '', quiet: !now && !restClaimed });
+      var pre = depOk ? '<section class="card"><p class="ok-big">' + esc(P('depPaidOk', { b: who(b) })) + '</p></section>' : nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P(t.deposit && !depOk ? 'noContractSub' : 'noContractSub0', { b: who(b) })) + '</p></section>' : '';
+      return (now && !restClaimed ? card + pre : pre + card) + (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') + (nc ? '' : contractFull(t));
     }
     return (st.schedule ? '<section class="card">' + kvs(t, true) + '</section>' : '') +
-      (nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P('noContractSub', { b: who(b) })) + '</p></section>'
+      (nc ? '<section class="card"><div class="row-b"><h2>' + esc(P('noContract')) + '</h2><span class="ok-b">' + esc(P('confirmed')) + '</span></div><p class="mut sm">' + esc(P(t.deposit && !depOk ? 'noContractSub' : 'noContractSub0', { b: who(b) })) + '</p></section>'
         : '') +
       (pl ? '<section class="card pix-q cp-now"><span class="cp-k">' + esc(claimed ? P('cpWait', { b: who(b) }) : P('cpNow')) + '</span><h2>' + esc(P('pixDeposit', { v: brl(t.deposit) })) + '</h2><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button><span class="mut sm">' + esc(P('restLater', { v: brl(t.balance) })) + '</span>' +
           (claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: who(b) })) + '</p>' : '<button type="button" class="btn ghost full" data-a="ipaid" data-part="deposit">' + esc(P('iPaid')) + '</button>') + '</section>'
@@ -645,7 +652,7 @@
     if (a === 'showAlt') { form = { alt: true }; return render(); }
     if (a === 'dateAlt') {
       var dd = document.getElementById('ad').value; if (!dd) return toast('warn', P('pickDay'));
-      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { sent(); return load(); }).then(function () { toast('ok', P('altSent', { b: who(b) })); }, function (x) { err(x); });
+      return Api.schedAnswer(T, { ok: false, alt: dd + 'T' + (gm() ? '23:59' : document.getElementById('at').value || '08:00'), note: document.getElementById('an').value }).then(function () { sent(); return load(); }).then(function () { toast('ok', P('altSent', { b: who(b) })); }, function (x) { err(x); });
     }
     // [M2.7-4] antes: "Ler contrato" redesenhava a tela e apagava a assinatura desenhada; erros só num aviso de 2 s no alto
     // (CNPJ no campo de CPF, nome sem sobrenome) — parecia que a tela "voltava" para nome/CPF. Agora tudo fica e o erro aparece no campo.
