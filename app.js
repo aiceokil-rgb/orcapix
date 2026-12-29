@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.17';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
+  var VERSION = '1.3.18';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -181,7 +181,8 @@
   function payload(d) {
     var b = biz(), p = profOf(d.prof);
     return {
-      mode: d.kind === 'orc' && workMode(d) !== 'svc' ? workMode(d) : undefined, // [1228] 판매·주문 제작용 계약서 미리 보기
+      v2: d.v2 ? true : undefined, deal: d.v2 ? Deal.copy(d.deal) : undefined, // [1229]
+      mode: d.kind === 'orc' && !d.v2 && workMode(d) !== 'svc' ? workMode(d) : undefined, // [1228] 판매·주문 제작용 계약서 미리 보기
       kind: d.kind, num: d.num, createdAt: d.createdAt, validDays: d.kind === 'orc' ? d.validDays : 0,
       biz: { name: b.name, call: b.call || '', prof: p ? (p.names.pt || nm(p)) : '', city: b.city, wa: b.wa || '', docid: b.docid || '', pix: b.pix || null, logo: b.logo || null },
       client: { nick: d.client.nick },
@@ -189,9 +190,9 @@
       lines: d.lines.map(function (l) { return { id: l.id, name: l.name, names: l.names, unit: l.unit, qty: l.qty, price: l.price, material: !!l.material }; }),
       discountType: d.discountType || 'amount', discount: d.discount || 0, extra: d.extra || 0,
       profId: d.prof || '', // [M2.12] Marca/Entrega e teto do sinal seguem a profissão do documento
-      depositPct: d.kind === 'orc' ? Math.min(d.depositPct || 0, Calc.sinalMax(d.prof)) : 0, notes: d.notes || '',
+      depositPct: d.kind === 'orc' ? (d.v2 ? d.depositPct || 0 : Math.min(d.depositPct || 0, Calc.sinalMax(d.prof))) : 0, notes: d.notes || '',
       coupon: d.coupon || null,
-      ct: ctOut(d), // [M2.13-B] contrato do profissional (a página do cliente mostra a minuta com ele)
+      ct: d.v2 ? undefined : ctOut(d), // [M2.13-B] contrato do profissional (a página do cliente mostra a minuta com ele)
       bizId: bizPub() ? bizPub().id : undefined, // [M2.18] avaliação vai para a página pública
       bizSlug: bizPub() && bizPub().published ? bizPub().slug : undefined
     };
@@ -273,6 +274,7 @@
     }
     if (E.isNew && !E.numTaken) E.num = nextNum();
     if (E.isNew && !E.profChosen && !E.lines.length && !E.client.nick && profsOf().length > 1 && E.kind === 'orc') return vProfStep();
+    if (E.v2) return vSimple();
     persistE();
     var d = E, tt = totals(d), p = profOf(d.prof) || profOf('outro');
     var used = {}; d.lines.forEach(function (l) { used[l.id] = 1; });
@@ -292,7 +294,7 @@
       '<header class="bar"><a class="ib" data-back href="' + (isEdit ? '#/doc/' + d.id : '#/') + '" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(d.quick ? t(d.qkMode === 'cob' ? 'wn_cob_t' : d.qkMode === 'rec' ? 'k_rec' : 'qk_title') : t('k_' + d.kind)) + ' <span>nº ' + esc(d.num) + '</span></h1>' +
       (d.isNew && hasInk(d) ? '<button type="button" class="pill gray" data-act="discard">' + esc(t('discard')) + '</button>' : '') + helpBtn(d.quick ? 'quick' : d.kind === 'orc' ? 'novo' : d.kind === 'cob' ? 'rec' : d.kind) + '</header>' +
       (profsOf().length > 1 ? '<div class="profbar">' + profsOf().map(function (x) { return '<button type="button" class="chip-s' + (x === d.prof ? ' on' : '') + '" data-eprof="' + x + '">' + esc(nm(profOf(x))) + '</button>'; }).join('') + '</div>' : '') +
-      (d.kind === 'cob' ? '' : '<div class="seg" role="group">' + ['orc', 'os', 'rec'].map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>') +
+      (d.kind === 'cob' ? '' : '<div class="seg" role="group">' + (d.kind === 'os' ? ['orc', 'os', 'rec'] : ['orc', 'rec']).map(function (k) { return '<button type="button" data-kind="' + k + '" aria-pressed="' + (d.kind === k) + '">' + esc(t('k_' + k)) + '</button>'; }).join('') + '</div>') +
       '<main class="scroll pad-b">' + guideBar() +
       (d.kind !== 'orc' ? '<p class="kind-why">' + esc(t(d.quick ? 'qk_why' : d.kind === 'os' ? 'os_why' : d.kind === 'cob' ? 'cob_why' : 'rec_why')) + '</p>' : '') +
       (d.isNew && hasInk(d) ? '<p class="saved-note">✓ ' + esc(t('draft_saved')) + '</p>' : '') +
@@ -321,7 +323,6 @@
         (d.qkMode === 'cob' ? '' : '<span class="mut sm">' + esc(t(d.qkMode === 'rec' ? 'qk_how_got2' : 'qk_how_got')) + '</span><div class="chips">' + ['pix', 'dinheiro', 'cartao', 'transferencia'].map(function (k) { return '<button type="button" class="chip-s' + ((d.qkHow || 'pix') === k ? ' on' : '') + '" data-qkhow="' + k + '">' + esc(t('pay_' + k)) + '</button>'; }).join('') + '</div>') +
         (d.qkMode === 'rec' ? '' : '<button type="button" class="big-choice qk-go main" data-act="qkCob"><b>' + ICON.wa + esc(t('qk_cob')) + '</b><small>' + esc(t('qk_cob_sub')) + '</small></button>') +
         (d.qkMode === 'cob' ? '' : '<button type="button" class="big-choice qk-go main' + (d.qkMode === 'rec' ? '' : ' qk-rec2') + '" data-act="qkRec"><b>' + ICON_REC + esc(t('qk_rec')) + '</b><small>' + esc(t('qk_rec_sub')) + '</small></button>') + '</section>' : '') +
-      (d.kind === 'orc' && tt.total ? '<p class="fair">' + (tt.fair ? '✓ ' + esc(t('fair_ok')) : (d.depositPct || 0) > 10 && Calc.sinalMax(d.prof) > 10 ? esc(t('fair_alt', { p: d.depositPct })) : esc(t('fair_no'))) + '</p>' : '') +
       '</main>' +
       (d.quick ? '' : '<footer class="foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot">' + brl(tt.total) + '</b></div>' +
       '<span class="pv-w"><span class="pv-l" aria-hidden="true">' + esc(t('pv_l')) + '</span>' + '<button type="button" class="pill gray tb tb-ic" data-act="toPdf" aria-label="' + esc(t('preview_txt')) + '" title="' + esc(t('preview_txt')) + '"' + (d.lines.length && d.client.nick ? '' : ' aria-disabled="true"') + '>' + svgIc('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22) + '</button></span>' + // [M2.27-5] 위에 작은 글 "미리 보기" · [M2.26-2] 미리 보기는 눈 아이콘(보내기 버튼 글 자리)
@@ -398,7 +399,7 @@
     var names = item.names ? copy(item.names) : null;
     E.lines.push({ id: item.id, name: (names && names.pt) || item.name || nm(item), names: names, unit: item.unit || 'un', qty: 1, price: (S.set.prices || {})[item.id] || 0, material: !!item.material });
     var r = S.set.recent || {}; r[E.prof] = [item.id].concat((r[E.prof] || []).filter(function (x) { return x !== item.id; })).slice(0, 12); setv('recent', r);
-    if (!E.lines[E.lines.length - 1].price) setTimeout(function () { priceSheet(E.lines.length - 1); }, 60);
+    if (!E.v2 && !E.lines[E.lines.length - 1].price) setTimeout(function () { priceSheet(E.lines.length - 1); }, 60);
   }
 
   // PDF / ver e enviar — o papel aparece no IDIOMA DO DOCUMENTO (chips em cima); tocar num item corrige a tradução
@@ -432,7 +433,6 @@
         (r.refTotal != null ? '<b>' + esc((function () { var left = Math.max(0, r.refTotal - (r.paidBefore || 0) - (r.amount != null ? r.amount : tt.total)); return left ? F(K.rec.remaining, { v: brl(left) }) : K.rec.settled; })()) + '</b>' : '') + '</div>' : '') +
       (pl ? '<div class="p-pix"><img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 300) + '"><div><b>' + esc(K.payPix) + '</b><span>' + esc(plan.label) + ': <b>' + brl(plan.amount) + '</b></span><span>' + esc(F(K.key, { t: K.kt[b.pix.type] })) + ': ' + esc(Pix.display(b.pix)) + '</span><span class="cc">' + esc(pl.slice(0, 44)) + '…' + esc(pl.slice(-8)) + '</span></div></div>' :
         (plan && !biz().pix ? '<div class="p-pix empty"><span>' + esc(t('pix_after_setup')) + '</span><button type="button" class="btn sm" data-act="addPix">+ ' + esc(t('add_pix')) + '</button></div>' : '')) +
-      (tt.fair && d.kind === 'orc' ? '<span class="p-fair">' + esc(K.fair) + '</span>' : '') +
       '<div class="p-notes">' + (d.notes ? '<span>' + esc(d.notes) + '</span>' : '') + '<span>' + esc(K.notNF) + '</span></div>' +
       (d.kind === 'os' ? '<div class="p-photos">' + (o.photos || []).map(function (ph) { return '<span><img src="' + ph.src + '" alt=""><small>' + esc(ph.w === 'after' ? K.os.after : K.os.before) + '</small></span>'; }).join('') + '</div>' +
         '<div class="p-sign">' + (o.sig ? '<img src="' + o.sig + '" alt="">' : '') + '<span>' + esc(K.os.signDone) + (o.doneAt ? ' · ' + dfmt(o.doneAt) : '') + '</span></div>' : '') +
@@ -456,7 +456,7 @@
     }).sort(function (a, b) { if (qn != null) { var x = parseInt(a.num, 10) === qn, y = parseInt(b.num, 10) === qn; if (x !== y) return x ? -1 : 1; } return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var today = new Date().setHours(0, 0, 0, 0), week = today - 6 * 86400000, groups = {};
     list.forEach(function (d) { var g = d.updatedAt >= today ? 'today' : d.updatedAt >= week ? 'week' : 'older'; (groups[g] = groups[g] || []).push(d); });
-    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + logoImg() + esc(t('tab_docs')) + '</h1><span class="grow"></span><button type="button" class="pill gray sm-p" data-act="quickRec">' + ICON_REC + esc(t('qk_short')) + '</button>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
+    app.innerHTML = '<header class="hd"><div class="row-b"><h1>' + logoImg() + esc(t('tab_docs')) + '</h1><span class="grow"></span>' + helpBtn('docs') + '</div><label class="search">' + ICON.search + '<input id="q" value="' + esc(docQuery) + '" placeholder="' + esc(t('search_docs')) + '" aria-label="' + esc(t('search')) + '"></label>' +
       '<div class="fchips" role="group">' + Object.keys(FILTERS).map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="' + (docFilter === k) + '">' + esc(t('f_' + k)) + '</button>'; }).join('') + '</div></header>' +
       '<main class="scroll">' + (S.docs.some(isPractice) ? '<button type="button" class="link red prac-clear" data-act="pracClear">' + esc(t('prac_clear')) + '</button>' : '') + (list.length ? ['today', 'week', 'older'].filter(function (g) { return groups[g]; }).map(function (g) {
         return '<span class="grp">' + esc(t('g_' + g)) + '</span>' + groups[g].map(docItem).join('');
@@ -708,7 +708,9 @@
           var n = $('#cn').value.trim(); if (!n) return fieldErr($('#cn', el), t('cli_need'));
           var ph = $('#cp').value; if (ph && Inp.phoneProblem(ph)) { phoneHint($('#ph', el), ph); return $('#cp').focus(); }
           var cd = cdataRead(el); if (!cd) return;
+          var changed = E.client.nick !== n;
           E.client = { nick: n, phone: Inp.phoneE164(ph) };
+          if (E.v2 && changed) { delete E.lang; E.deal = dealFor(E); } // [1229] 손님이 바뀌면 그 손님의 지난 약속
           if (E.afterCli || E.sendAfterCli) E.askedPhone = true; // [실기기 1210] 이 창에서 번호 칸을 방금 봤음 — 보내기 때 같은 번호를 또 묻지 않음
           if (cd.realName || cd.docId || cd.addr) upsertClient(Object.assign({ nick: n, phone: E.client.phone }, cd));
           closeSheet(); vEdit(E.id); if (E.afterCli) { var qk = E.afterCli; delete E.afterCli; setTimeout(function () { quickFinish(qk); }, 120); } if (E.pvAfterCli) { delete E.pvAfterCli; setTimeout(function () { var pb = $('[data-act=toPdf]'); if (pb) pb.click(); }, 120); } if (E.sendAfterCli && E.client.nick) { delete E.sendAfterCli; setTimeout(function () { var sb = $('[data-act=sendNow]'); if (sb) sb.click(); }, 120); }
@@ -1052,7 +1054,8 @@
   function send(d, ready) {
     if (!bizReady()) return needBiz(function () { send(getDoc(d.id) || d); }); // [M2.34-1] 긴 '내 업체' 화면으로 보내지 않음
     if (!d.client.phone && !d.askedPhone) { d.askedPhone = true; return phoneAsk(d, function (dd) { send(dd); }); }
-    if (!ready && firstSend(d)) return setDocLang(d, docLang(d)).then(function () { d.langAuto = true; return saveDoc(d); }).then(function () { send(d, true); }); // [M2.35-2] 첫 문서는 언어 창 없이(기본 포어) — 보낸 뒤 미리 보기에서 바꿈
+    if (!ready && (d.v2 || firstSend(d))) return setDocLang(d, docLang(d)).then(function () { d.langAuto = !d.v2; // [1229] 새 문서는 언어 창 없음(더 정하기에서)
+      return saveDoc(d); }).then(function () { send(d, true); }); // [M2.35-2] 첫 문서는 언어 창 없이(기본 포어) — 보낸 뒤 미리 보기에서 바꿈
     if (!ready) return docLangSheet(d, function (dd) { send(dd, true); }); // [M2.3-1] idioma + [M2.6] PDF opcional
     var withPdf = !!S.set.sendPdf;
     var w = withPdf ? null : preOpen(); // abre já (iPhone bloqueia janela aberta depois de esperar a rede)
@@ -1347,7 +1350,6 @@
       '<button type="button" class="btn ghost" data-act="addProf">+ ' + esc(t('add')) + '</button></section>' +
       sigCard() +
       pubCard() +
-      '<section class="card"><h2>' + esc(t('ct_model')) + '</h2><p class="mut sm">' + esc(t('ct_model_sub')) + '</p>' + profs.map(function (x) { return '<a class="pick-row" href="#/ct/m/' + x + '"><span>' + esc(nm(profOf(x))) + '</span><b class="' + (ctModelOf(x) ? '' : 'mut') + '">' + esc(t(ctModelOf(x) ? 'ct_k_model' : 'ct_k_default')) + ' ›</b></a>'; }).join('') + '</section>' +
       '<section class="card"><a class="pick-row" href="#/cupons"><span>' + esc(t('coupons')) + '</span><b class="teal">' + esc(cps.length ? t('cp_n', { n: cps.filter(couponValid).length }) : t('new_coupon')) + ' ›</b></a></section>' + // [M2.24-2] 쿠폰은 자기 화면(#/cupons)
       '<section class="card rows">' +
       '<div class="r r-push">' + pushRow() + '</div>' +
@@ -1628,7 +1630,6 @@
     if (last) { gaEv('client_wa', S.set.prof, { step: 'doc' }); return send(last); }
     sheet(sheetHead(t('cw_t', { c: c.nick })) + '<p class="mut sm">' + esc(t('cw_sub', { c: c.nick })) + '</p>' +
       '<button type="button" class="big-choice" id="cwOrc"><b>' + esc(t('cw_orc')) + '</b><small>' + esc(t('cw_orc_s')) + '</small></button>' +
-      '<button type="button" class="big-choice" id="cwCob"><b>' + esc(t('cw_cob')) + '</b><small>' + esc(t('cw_cob_s')) + '</small></button>' +
       '<button type="button" class="link" id="cwHi">' + esc(t('cw_hi')) + '</button>', function (el) {
       el.addEventListener('click', function (e) {
         var cli = { nick: c.nick, phone: c.phone || '' };
@@ -1916,7 +1917,7 @@
   }
   function startFrom(src, k) {
     var n = copy(src); n.id = rid(12); n.num = nextNum(); n.createdAt = Date.now(); n.history = []; n.kind = k; n.from = src.id;
-    ['server', 'remote', 'sentAt', 'dirty', 'unread', 'viewedV', 'lastEventAt', 'paidAll', 'paidDeposit', 'canceled', 'gone', 'saved', 'numTaken', 'os', 'rec', 'langOk', 'couponCounted'].forEach(function (x) { delete n[x]; });
+    ['server', 'remote', 'sentAt', 'dirty', 'unread', 'viewedV', 'lastEventAt', 'paidAll', 'paidDeposit', 'canceled', 'gone', 'saved', 'numTaken', 'os', 'rec', 'langOk', 'couponCounted', 'v2', 'deal'].forEach(function (x) { delete n[x]; });
     n.isNew = true; n.draft = true; initKind(n, src);
     E = n; go('#/editar/' + n.id);
   }
@@ -2182,6 +2183,7 @@
     if (k === 'dup') {
       var n = copy(d); n.id = rid(12); n.num = nextNum(); n.createdAt = Date.now(); n.history = []; n.client = { nick: '', phone: '' };
       ['server', 'remote', 'sentAt', 'dirty', 'unread', 'viewedV', 'lastEventAt', 'paidAll', 'paidDeposit', 'canceled', 'gone', 'saved', 'numTaken', 'langOk', 'couponCounted', 'askedPhone'].forEach(function (x) { delete n[x]; });
+      if (n.kind === 'orc' || n.kind === 'cob') { n.kind = 'orc'; n.v2 = true; n.deal = Deal.copy(n.deal); delete n.ct; delete n.ctPdf; } // [1229] 복제는 새 문서 = 계약서 없음
       n.isNew = true; n.draft = true; E = n; go('#/editar/' + n.id); return toast('ok', t('t_dup', { n: n.num }));
     }
     if (k === 'del') {
@@ -2216,7 +2218,7 @@
     var opts = [['edit', t('d_edit')]];
     if (d.lines.length && d.client.nick) opts.push(['send', d.sentAt ? t('send_again') : t('send_wa')]);
     opts.push(['pdf', t('d_view_pdf')], ['dup', t('duplicate')]);
-    if (appr) opts.push(['os', t('make_os')], ['rec', t('make_rec')]);
+    if (appr) opts.push(['rec', t('make_rec')]);
     opts.push(['del', t('d_delete')]);
     choiceSheet(d.client.nick + ' · nº ' + d.num, opts, '', function (v) { docAction(d, v); });
   }
@@ -2261,19 +2263,9 @@
     return DB.put('clients', rec);
   }
   function docOk(v) { var d = String(v || '').replace(/\D/g, ''); return !d || (d.length === 11 && Pix.cpf(d)) || (d.length === 14 && Pix.cnpj(d)); }
-  function cdataHtml(c) {
-    c = c || {};
-    var open = c.realName || c.docId || c.addr;
-    return '<details class="cdata"' + (open ? ' open' : '') + '><summary>' + esc(t('cdata')) + '</summary><p class="mut sm">' + esc(t('cdata_sub')) + '</p>' +
-      '<label>' + esc(t('real_name')) + '<input id="crn" maxlength="80" autocomplete="off" value="' + esc(c.realName || '') + '"></label>' +
-      '<label>' + esc(t('doc_cpf_cnpj')) + '<input id="cdoc" inputmode="numeric" maxlength="18" value="' + esc(c.docId ? Inp.docText(c.docId) : '') + '"></label><div class="hint" id="cdh"></div>' +
-      '<label>' + esc(t('address')) + '<input id="cad" maxlength="160" value="' + esc(c.addr || '') + '"></label></details>';
-  }
-  function cdataRead(el) {
-    var doc = ($('#cdoc', el).value || '').replace(/\D/g, '');
-    if (!docOk(doc)) { $('#cdh', el).textContent = t('bad_doc'); $('#cdh', el).classList.add('bad'); $('#cdoc', el).focus(); return null; }
-    return { realName: $('#crn', el).value.trim(), docId: doc, addr: $('#cad', el).value.trim() };
-  }
+  // [1229 KIL] 개인 번호(CPF)·실명·주소 칸을 없앰. 저장돼 있던 것은 그대로 남는다
+  function cdataHtml() { return ''; }
+  function cdataRead() { return {}; }
   function cdataBind(el) { var i = $('#cdoc', el); if (i) Inp.maskWith(i, Inp.docText); }
 
   // [M2.7-3] Ordem de serviço / Recibo: primeiro o propósito, nunca os dados do último orçamento sozinhos
@@ -2297,7 +2289,7 @@
     });
   }
   /** [M2.17] "Cobrar sem orçamento": primeiro cliente · o que fez · valor; no fim escolhe "Cobrar por Pix" (cob) ou "Só mandar o recibo" (rec) */
-  function startQuick(mode, cli) { var n = newDoc('cob'); if (cli && cli.nick) n.client = { nick: cli.nick, phone: cli.phone || '' }; n.quick = true; n.profChosen = true; if (mode) n.qkMode = mode; initKind(n); E = n; go('#/editar/' + n.id); }
+  function startQuick(mode, cli) { if (mode !== 'rec') return go('#/novo' + (cli && cli.nick ? '?c=' + encodeURIComponent(cli.nick) + '&p=' + encodeURIComponent(cli.phone || '') : '')); var n = newDoc('cob'); if (cli && cli.nick) n.client = { nick: cli.nick, phone: cli.phone || '' }; n.quick = true; n.profChosen = true; if (mode) n.qkMode = mode; initKind(n); E = n; go('#/editar/' + n.id); }
   function quickFinish(kind) {
     if (!E || !E.quick) return;
     if (!E.lines.length || !totals(E).total) return fieldErr($('.add-big'), t('qk_need_amt'));
@@ -2874,7 +2866,7 @@
     var dr = S.docs.filter(function (d) { return d.isNew && hasInk(d); }).sort(function (a, c) { return (c.updatedAt || 0) - (a.updatedAt || 0); })[0];
     var nMine = mine.length + (dr ? 1 : 0);
     var head = function (d) { return '<div class="row-b hm-h"><b>' + esc(d.client.nick || '—') + ' · ' + brl(totals(d).total) + (isPractice(d) ? ' <small class="tag prac">' + esc(t('prac_tag')) + '</small>' : '') + '</b><span class="mut sm">' + esc(t('k_' + d.kind)) + ' nº ' + esc(d.num) + ' · ' + esc(ago(d.updatedAt || d.createdAt)) + '</span></div>'; };
-    var newBtn = profsOf().length > 1 ? '<button type="button" class="fab hm-new" data-act="newq">' + ICON.plus + esc(t('hm_new')) + '</button>' : '<a class="fab hm-new" href="#/novo">' + ICON.plus + esc(t('hm_new')) + '</a>';
+    var newBtn = profsOf().length > 1 ? '<button type="button" class="fab hm-new" data-act="newq">' + ICON.plus + esc(t('v2_new')) + '</button>' : '<a class="fab hm-new" href="#/novo">' + ICON.plus + esc(t('v2_new')) + '</a>';
     app.innerHTML =
       '<header class="top"><div class="brand hm-brand">' + logoImg() + '<div><span>' + esc(b.name ? t('hm_hello', { b: b.name }) : t('tagline')) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
       '<div class="top-r">' + logoImg() + '<a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
@@ -2892,7 +2884,8 @@
           (n.alt ? '<button type="button" class="pill gray" data-ns="' + (n.chase ? n.act : n.altAct) + '" data-nid="' + m.d.id + '">' + esc(nsT(n.chase ? n.btn : n.alt, n.v)) + '</button>' : '') + '</article>';
       }).join('') : '') +
       (!nMine && !wait.length ? '<p class="hm-empty">' + esc(t('hm_empty')) + '</p>' : '') +
-      '<div class="hm-acts">' + newBtn + '<button type="button" class="fab-s qk-big" data-act="quickRec"><b>' + ICON_REC + esc(t('qk_btn')) + '</b><small>' + esc(t('qk_btn_sub')) + '</small></button></div>' +
+      (againList().length ? '<span class="hm-sec">' + esc(t('v2_again')) + '</span>' + againList().map(function (a) { return '<article class="hm-row v2-again"><span class="hm-row-t"><b>' + esc(a.client.nick) + '</b><span>' + esc(PdfDoc.lineName(a.lines[0], lang)) + ' · ' + brl(totals(a).total) + '</span></span><button type="button" class="pill teal" data-again="' + a.id + '">' + esc(t('v2_again_btn')) + '</button></article>'; }).join('') : '') +
+      '<div class="hm-acts">' + newBtn + '</div>' +
       '<details class="card hm-sum"><summary>' + esc(t('hm_summary', { v: brl(toRecv) })) + '</summary>' +
       '<div class="stats"><div><span>' + esc(t('st_sent')) + '</span><b>' + sent.length + '</b></div><div><span>' + esc(t('st_approved')) + '</span><b>' + appr.length + (sent.length ? ' <i>' + Math.round(appr.length * 100 / sent.length) + '%</i>' : '') + '</b></div><div><span>' + esc(t('st_received')) + '</span><b>' + brl(recv) + '</b></div></div>' +
       '<span class="mut sm">' + esc(t('n_docs', { n: toRecvN })) + '</span></details>' +
@@ -2905,6 +2898,7 @@
   // ---- Documento = barra de passos + o próximo passo ----
   function vDetail(id) {
     var d = getDoc(id); if (!d) return go('#/docs');
+    if (d.v2) return vDetailV2(d);
     var st = status(d), tt = totals(d), r = d.remote || {}, x = ns(d), p = profOf(d.prof);
     var appr = d.kind === 'orc' && ['accepted', 'scheduling', 'sign', 'deposit', 'working', 'paid'].indexOf(st) >= 0;
     if (d.gaStep !== x.now.k) { d.gaStep = x.now.k; DB.put('docs', d); gaEv('step_view', d.prof, { step: x.now.k }); } // updatedAt 그대로(열어 보기만 해도 목록 맨 위로 가지 않게)
@@ -2938,7 +2932,7 @@
       '<button type="button" class="btn ghost big-b" data-dact="pdf">' + esc(t('d_view_pdf')) + '</button>' +
       (d.kind === 'orc' && d.server && d.sentAt && !d.canceled && !r.canceled && !r.schedule && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ctsend">' + esc(t('ct_send_btn')) + '</button>' : '') +
       (d.kind === 'orc' && !r.contractDone && !r.noContract ? '<button type="button" class="btn ghost big-b" data-dact="ct">' + esc(t('ct_edit_doc')) + ' <small class="mut">· ' + esc(t('ct_k_' + ctKind(d))) + '</small></button>' : '') +
-      (appr ? '<div class="row"><button type="button" class="btn ghost grow" data-dact="os">' + esc(t('make_os')) + '</button><button type="button" class="btn ghost grow" data-dact="rec">' + esc(t('make_rec')) + '</button></div>' : '') +
+      (appr ? '<div class="row"><button type="button" class="btn ghost grow" data-dact="rec">' + esc(t('make_rec')) + '</button></div>' : '') +
       '<button type="button" class="btn ghost big-b" data-dact="dup">' + esc(t('duplicate')) + '</button>' +
       '<button type="button" class="btn danger big-b" data-dact="del">' + esc(t('d_delete')) + '</button></section></details></main>';
     var dm = $('.dt-more'); if (dm) dm.addEventListener('toggle', function () { setv('dtMoreOpen', dm.open); });
@@ -2950,7 +2944,7 @@
   // O balão é uma camada (.sheet-w.gd-w): o "voltar" do celular fecha só ele (M2.8). closeSheet() comum não mexe nele.
   var gdEl = null, gdOurs = false;
   function guideOn() {
-    if (S.set.guideDone || !E || E.kind !== 'orc' || !E.isNew || !/^#\/editar\//.test(curHash())) return false;
+    if (S.set.guideDone || !E || E.v2 || E.kind !== 'orc' || !E.isNew || !/^#\/editar\//.test(curHash())) return false;
     return !S.docs.some(function (d) { return d.sentAt && !isPractice(d); });
   }
   function guideStep() { return !E.client.nick ? 1 : !E.lines.length ? 2 : !(S.set.gdAck || {})[3] ? 3 : 4; }
@@ -3237,7 +3231,6 @@
     var c = function (k, ic, tt, sub) { return '<button type="button" class="wl-card wn-' + k + '" data-wn="' + k + '" data-wnw="' + where + '"><span class="wl-ic">' + svgIc(ic, 26) + '</span><span class="wl-tx"><b>' + esc(t(tt)) + '</b><span>' + esc(t(sub)) + '</span></span><span class="wl-go" aria-hidden="true">›</span></button>'; };
     return '<div class="wl-cards wn">' +
       c('orc', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 'wn_orc_t', 'wn_orc_b') +
-      c('cob', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', 'wn_cob_t', 'wn_cob_b') +
       c('rec', '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="m9 10 2 2 4-4"/>', 'wn_rec_t', 'wn_rec_b') + '</div>';
   }
   function whatGo(k, where) {
@@ -3252,7 +3245,6 @@
     app.innerHTML = '<header class="top"><div class="brand">' + logoImg() + '<div><b>OrçaPix</b><span>' + esc(t('tagline')) + '</span></div></div>' + langBtn() + '</header>' +
       '<main class="scroll">' + DK_SLOT + '<h1 class="h1">' + esc(t('wl_title')) + '</h1><p class="mut">' + esc(t('wl_sub')) + '</p><div class="wl-cards">' +
       card('quote', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', t('wl_q_t'), t('wl_q_b')) +
-      card('pix', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', t('wn_cob_t'), t('wn_cob_b')) + // [M2.34-1]
       card('reg', '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>', t('wl_r_t'), t('wl_r_b')) +
       '</div><p class="mut sm">' + esc(t('onb_note')) + '</p>' + (IOS_HOME ? '<section class="card ios-mv"><b>' + esc(t('ios_mv_t')) + '</b><p class="mut sm">' + esc(t('ios_mv_b')) + '</p><button type="button" class="btn ghost" data-more="restore">' + esc(t('ios_mv_btn')) + '</button></section>' : '') + '</main>'; // [아이폰 1222] 홈 화면 앱은 사파리와 자료가 따로
     dkPlace(); headMount();
@@ -3534,6 +3526,159 @@
 
   // ---------- rotas ----------
   function navTo(k, h) { k.navTab(h); fwdOff = false; navI = k.navState().i; }
+  // ======================= [1229 KIL] 쉽게 — 새 문서는 한 화면: 누구 · 무엇 · 얼마 (약속한 내용은 접힘) =======================
+  function lineKey(d) { return clientKey(d.client || {}); }
+  /** 단골 = 이 손님에게서 돈을 받은 적이 있음 */
+  function isRegular(d) { var k = lineKey(d); return !!d.client.nick && S.docs.some(function (x) { return x.id !== d.id && x.client && x.client.nick && clientKey(x.client) === k && x.paidAll; }); }
+  /** 눌려 있을 것: 그 손님에게 지난번 고른 것, 처음 손님이면 이 직업에서 지난번 고른 것. 달력에서 고른 옛 날짜는 안 가져옴 */
+  function dealFor(d) {
+    var k = lineKey(d), mine = d.client.nick ? S.docs.filter(function (x) { return x.id !== d.id && !x.isNew && x.client && x.client.nick && clientKey(x.client) === k; }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })[0] : null;
+    var v = Deal.copy(mine ? mine.deal : (S.set.dealLast || {})[d.prof]);
+    if (v.when === 'date') v.when = ''; v.date = ''; v.note = '';
+    return v;
+  }
+  function simpleChips() {
+    var p = profOf(E.prof) || { items: [] }, seen = {}, out = [];
+    var add = function (i) { if (i && !seen[i.id]) { seen[i.id] = 1; out.push(i); } };
+    E.lines.forEach(function (l) { add(findItem(E.prof, l.id) || { id: l.id, name: l.name, names: l.names }); });
+    ((S.set.recent || {})[E.prof] || []).forEach(function (id) { add(findItem(E.prof, id)); });
+    ((S.set.custom || {})[E.prof] || []).slice().reverse().forEach(add);
+    p.items.forEach(function (i) { if (!i.material) add(i); });
+    return out.slice(0, Math.max(6, E.lines.length));
+  }
+  function dealInner() {
+    var L = lang, T = Deal.L(L), x = E.deal, inc = Deal.incFor(E.prof);
+    var chip = function (a, v, on, label) { return '<button type="button" class="chip-s v2c' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + a + '="' + v + '">' + esc(label) + '</button>'; };
+    return '<span class="v2-l">' + esc(T.when) + '</span><div class="chips">' + ['today', 'tomorrow', 'week', 'date'].map(function (k) { return chip('data-dw', k, x.when === k, T[k]); }).join('') + '</div>' +
+      (x.when === 'date' ? '<input type="date" id="v2date" value="' + esc(x.date) + '" min="' + isoDay(Date.now()) + '" aria-label="' + esc(T.date) + '">' : '') +
+      '<span class="v2-l">' + esc(T.money) + '</span><div class="chips">' + ['end', 'half', 'all'].map(function (k) { return chip('data-dm', k, x.money === k, T[k]); }).join('') + '</div>' +
+      (inc.length ? '<span class="v2-l">' + esc(T.inc) + '</span><div class="chips">' + inc.map(function (k) { return chip('data-di', k, x.inc.indexOf(k) >= 0, T[k]); }).join('') + '</div>' : '') +
+      '<label class="v2-l">' + esc(T.note) + '<input id="v2note" maxlength="120" value="' + esc(x.note) + '" placeholder="' + esc(t('v2_note_ph')) + '"></label>';
+  }
+  function dealLine() { var s = Deal.line(lang, E.deal); return s || t('v2_deal_none'); }
+  function v2Foot() {
+    var tt = totals(E), direct = Deal.empty(E.deal) && isRegular(E);
+    var hint = $('#v2direct'); if (hint) hint.hidden = !direct;
+    var tot = $('#v2tot'); if (tot) tot.textContent = brl(tt.total);
+    var sum = $('#v2sum'); if (sum) sum.textContent = dealLine();
+  }
+  var v2Seen = null;
+  function vSimple() {
+    var keep = v2Seen === E.id ? window.scrollY : 0; v2Seen = E.id;
+    if (!E.deal) E.deal = Deal.blank();
+    if (E.kind !== 'orc') E.kind = 'orc'; // 바로 Pix(cob) 를 고칠 때도 같은 화면 — 보낼 때 다시 정함
+    persistE();
+    var d = E, k = d.client.nick ? lineKey(d) : null, seenK = false;
+    var recent = allClients().slice(0, 4).map(function (c) { var on = !!k && clientKey(c) === k; if (on) seenK = true; return { c: c, on: on }; });
+    if (k && !seenK) recent.unshift({ c: d.client, on: true });
+    S.v2Recent = recent;
+    var chips = simpleChips(), on = {}; d.lines.forEach(function (l) { on[l.id] = 1; });
+    var one = d.lines.length === 1;
+    var priceRow = function (l, i) {
+      return '<label class="v2-amt' + (one ? ' big' : '') + '"><span>' + esc(one ? t('v2_how') : PdfDoc.lineName(l, lang)) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + '</span><span class="v2-rs">R$<input class="v2-price" data-i="' + i + '" value="' + (l.price ? money(l.price) : '') + '" placeholder="0,00" inputmode="decimal" autocomplete="off"></span></label>';
+    };
+    var coupons = (S.set.coupons || []).filter(couponValid);
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<h1>' + esc(t(d.isNew ? 'v2_new' : 'edit')) + '</h1>' + helpBtn('novo') + '</header><main class="scroll pad-b v2">' +
+      '<section class="v2-s" id="v2who"><span class="v2-h">' + esc(t('v2_who')) + '</span><div class="chips">' + recent.map(function (r, i) { return '<button type="button" class="chip-s v2c' + (r.on ? ' on' : '') + '" data-vc="' + i + '">' + esc(r.c.nick) + '</button>'; }).join('') +
+      '<button type="button" class="chip-s v2c" data-vnew="1">' + esc(t('v2_newcli')) + '</button></div></section>' +
+      '<section class="v2-s" id="v2what"><span class="v2-h">' + esc(t('v2_what')) + '</span><div class="chips">' + chips.map(function (i) { return '<button type="button" class="chip-s v2c' + (on[i.id] ? ' on' : '') + '" aria-pressed="' + !!on[i.id] + '" data-vi="' + esc(i.id) + '">' + esc(nm(i) || i.name) + '</button>'; }).join('') +
+      '<button type="button" class="chip-s v2c" data-vmore="1">' + esc(t('v2_other')) + '</button></div></section>' +
+      '<section class="v2-s" id="v2amt">' + (d.lines.length ? d.lines.map(priceRow).join('') : '<p class="mut sm">' + esc(t('v2_amt_after')) + '</p>') + '</section>' +
+      '<details class="card v2-deal" id="v2deal"' + (d._open ? ' open' : '') + '><summary><span><b>' + esc(Deal.L(lang).title) + '</b><small id="v2sum">' + esc(dealLine()) + '</small></span><i>' + esc(t('v2_change')) + '</i></summary><div id="v2dealIn">' + dealInner() + '</div></details>' +
+      '<p class="v2-direct" id="v2direct" hidden>' + esc(t('v2_direct')) + '</p>' +
+      '<details class="v2-more" id="v2moreD"' + (d._more ? ' open' : '') + '><summary>' + esc(t('v2_more')) + '</summary>' +
+      '<label class="v2-l">' + esc(t('v2_lang')) + '<select id="v2lang">' + ['pt', 'en', 'es', 'ko', 'zh'].map(function (l) { return '<option value="' + l + '"' + (docLang(d) === l ? ' selected' : '') + '>' + esc((DOC_T[l] || DOC_T.pt).name) + '</option>'; }).join('') + '</select></label>' +
+      '<button type="button" class="btn ghost" data-vdisc="1">' + esc(t('discount')) + (d.discount ? ': ' + (d.discountType === 'percent' ? d.discount + '%' : brl(d.discount)) : '') + '</button>' +
+      (coupons.length ? '<button type="button" class="btn ghost" data-vcp="1">' + esc(t('coupon')) + (d.coupon ? ': ' + esc(d.coupon.code) : '') + '</button>' : '') +
+      '</details></main>' +
+      '<footer class="foot v2-foot"><div><span class="mut sm">' + esc(t('total')) + '</span><b class="tot" id="v2tot"></b></div><button type="button" class="btn" data-vsend="1">' + esc(t('v2_send')) + '</button></footer>';
+    v2Bind(); v2Foot();
+    if (keep) window.scrollTo(0, keep);
+  }
+  function v2Bind() {
+    $$('.v2-price').forEach(function (i) { var cents = Inp.moneyMask(i); i.addEventListener('input', function () { var l = E && E.lines[+i.dataset.i]; if (!l) return; l.price = cents(); persistE(); v2Foot(); }); });
+    var note = $('#v2note'); if (note) note.addEventListener('input', function () { E.deal.note = note.value; persistE(); v2Foot(); });
+    var dt = $('#v2date'); if (dt) dt.addEventListener('change', function () { E.deal.date = dt.value; persistE(); v2Foot(); });
+    var lg = $('#v2lang'); if (lg) lg.addEventListener('change', function () { E.lang = lg.value; persistE(); });
+    var dd = $('#v2deal'); if (dd) dd.addEventListener('toggle', function () { if (E) E._open = dd.open; });
+    var md = $('#v2moreD'); if (md) md.addEventListener('toggle', function () { if (E) E._more = md.open; });
+    // [1229 실기기] 펼친 내용이 아래 보내기 막대 뒤에 숨어 "눌러도 그대로"로 보였음 → 손으로 펼치면 그 칸을 위로 올림
+    [dd, md].forEach(function (x) { if (x) x.querySelector('summary').addEventListener('click', function () { if (!x.open) setTimeout(function () { x.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); }); });
+  }
+  function v2SetClient(c) {
+    E.client = { nick: c.nick, phone: c.phone || '' }; delete E.lang; E.deal = dealFor(E); vSimple();
+  }
+  function v2Send() {
+    if (!E.client.nick) return fieldErr($('#v2who'), t('v2_need_who'));
+    if (!E.lines.length) return fieldErr($('#v2what'), t('v2_need_what'));
+    if (!totals(E).total) return fieldErr($('#v2amt'), t('v2_need_amt'));
+    if (E.deal.when === 'date' && !E.deal.date) { E._open = true; vSimple(); return fieldErr($('#v2date'), t('v2_need_date')); }
+    var x = E.deal; x.date = Deal.dateOf(x.when, x.date);
+    var last = Object.assign({}, S.set.dealLast); last[E.prof] = Deal.copy(x); setv('dealLast', last);
+    var pr = Object.assign({}, S.set.prices); E.lines.forEach(function (l) { if (l.price) pr[l.id] = l.price; }); setv('prices', pr);
+    var direct = Deal.empty(x) && isRegular(E); // [KIL 1229] 금액만 보내는 단골 = 좋아요 없이 바로 Pix
+    E.kind = direct ? 'cob' : 'orc'; E.depositPct = direct ? 0 : Deal.pct(x.money);
+    delete E._open; delete E._more; v2Seen = null;
+    var fin = finishEdit(); if (!fin) return;
+    saveDoc(fin).then(function () { go('#/d/' + fin.id); setTimeout(function () { send(getDoc(fin.id)); }, 60); });
+  }
+  app.addEventListener('click', function (e) {
+    if (!E || !E.v2 || !/^#\/(novo|editar)/.test(location.hash)) return;
+    var b = e.target.closest('[data-vc],[data-vnew],[data-vi],[data-vmore],[data-dw],[data-dm],[data-di],[data-vdisc],[data-vcp],[data-vsend]'); if (!b) return;
+    var v = b.dataset;
+    if (v.vc != null) return v2SetClient(S.v2Recent[+v.vc].c);
+    if (v.vnew) return clientSheet();
+    if (v.vi) { var i = E.lines.findIndex(function (l) { return l.id === v.vi; }); if (i >= 0) E.lines.splice(i, 1); else addLine(findItem(E.prof, v.vi)); return vSimple(); }
+    if (v.vmore) return addItemSheet();
+    if (v.vdisc) return discountSheet();
+    if (v.vcp) return docCouponSheet();
+    if (v.vsend) return v2Send();
+    var x = E.deal;
+    if (v.dw) x.when = x.when === v.dw ? '' : v.dw;
+    if (v.dm) x.money = x.money === v.dm ? '' : v.dm;
+    if (v.di) { var j = x.inc.indexOf(v.di); if (j >= 0) x.inc.splice(j, 1); else { x.inc.push(v.di); var other = v.di === 'mat' ? 'matx' : v.di === 'matx' ? 'mat' : ''; if (other) x.inc = x.inc.filter(function (k) { return k !== other; }); } }
+    persistE(); $('#v2dealIn').innerHTML = dealInner(); v2Bind_in(); v2Foot();
+  });
+  function v2Bind_in() {
+    var note = $('#v2note'); if (note) note.addEventListener('input', function () { E.deal.note = note.value; persistE(); v2Foot(); });
+    var dt = $('#v2date'); if (dt) dt.addEventListener('change', function () { E.deal.date = dt.value; persistE(); v2Foot(); });
+  }
+
+  /** 단골에게 다시: 지난 것을 그대로 불러 금액만 고쳐 보냄 */
+  function againList() {
+    var seen = {}, out = [];
+    S.docs.filter(function (d) { return d.paidAll && !d.isNew && !d.gone && !isPractice(d) && d.client && d.client.nick && d.lines.length && d.kind !== 'rec'; })
+      .sort(function (a, b) { return (b.paidAt || b.updatedAt || 0) - (a.paidAt || a.updatedAt || 0); })
+      .forEach(function (d) { var k = lineKey(d); if (!seen[k] && out.length < 3) { seen[k] = 1; out.push(d); } });
+    return out;
+  }
+  function again(src) {
+    var n = newDoc('orc'); n.v2 = true; n.prof = src.prof; n.profChosen = true;
+    n.client = { nick: src.client.nick, phone: src.client.phone || '' }; n.lines = copy(src.lines); if (src.lang) n.lang = src.lang;
+    n.deal = Deal.copy(src.deal); if (n.deal.when === 'date') n.deal.when = ''; n.deal.date = ''; n.deal.note = '';
+    E = n; go('#/editar/' + n.id);
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-again]'); if (b) again(getDoc(b.dataset.again)); });
+
+  /** 새 문서의 화면: 지금 할 일 큰 단추 하나 · 약속한 내용 · 지난 기록은 접음 */
+  function vDetailV2(d) {
+    var tt = totals(d), x = ns(d), T = Deal.L(lang);
+    var hist = (d.history || []).slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 8);
+    var wasNew = !!d.unread, seen0 = d.seenAt || 0;
+    if (wasNew) { d.unread = false; d.seenAt = Date.now(); DB.put('docs', d); inboxRead(d.id); }
+    var rows = Deal.rows(lang, d.deal);
+    app.innerHTML = '<header class="bar"><a class="ib" data-back href="#/docs" aria-label="' + esc(t('back')) + '">' + ICON.back + '</a>' + logoImg() + '<div class="ttl"><h1>' + esc(d.client.nick || '—') + '</h1><span>' + brl(tt.total) + ' · nº ' + esc(d.num) + '</span></div>' + helpBtn('docs') + '</header><main class="scroll pad-b">' +
+      nowCard(Object.assign({}, d, { unread: wasNew }), x, { news: true, seen: true }) +
+      '<section class="card v2-sum"><div class="row-b"><b>' + esc(rows.length ? T.title : t('d_items')) + '</b><b>' + brl(tt.total) + '</b></div>' +
+      d.lines.map(function (l) { return '<div class="row-b sm-row"><span>' + esc(PdfDoc.lineName(l, lang)) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : '') + '</span><span>' + money(Calc.lineAmount(l.qty, l.price)) + '</span></div>'; }).join('') +
+      rows.map(function (r) { return '<div class="row-b sm-row"><span class="mut">' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>'; }).join('') + '</section>' +
+      (hist.length ? '<details class="dt-more"><summary class="pill gray">' + esc(t('v2_hist')) + '</summary><section class="card hist">' + hist.map(function (e) { return histRow(e, seen0); }).join('') + '</section></details>' : '') +
+      '<div class="v2-acts">' + (x.st === 'paid' || x.st === 'canceled' ? '' : '<button type="button" class="btn ghost" data-dact="edit">' + esc(t('v2_edit')) + '</button>') +
+      (d.client.nick && x.st !== 'canceled' ? '<button type="button" class="btn ghost" data-dact="send">' + esc(t('send_again')) + '</button>' : '') +
+      '<button type="button" class="btn ghost" data-again="' + d.id + '">' + esc(t('v2_again_btn')) + '</button>' +
+      '<button type="button" class="link red" data-dact="del">' + esc(t('d_delete')) + '</button></div></main>';
+  }
+
   function go(h) { closeAnySheet(); if (curHash() === h) { route(); return; } var o = curHash(), k = KN(); if (k) navTo(k, h); history.replaceState(history.state, '', h); leaving(o, h); route(0); }
   function route(scrollY) {
     if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
@@ -3547,10 +3692,11 @@
     else if (h.indexOf('#/novo') === 0) {
       // [M2.7-1·2] sempre vazio e com número novo; continuar um rascunho só pela faixa "Continuar orçamento" do Início
       var q = new URLSearchParams(h.split('?')[1] || '');
-      E = newDoc(q.get('kind') || 'orc');
+      E = newDoc(q.get('kind') || 'orc'); if (E.kind === 'orc') E.v2 = true; // [1229]
       if (q.get('prof') && profOf(q.get('prof'))) { E.prof = q.get('prof'); E.profChosen = true; setv('prof', E.prof); }
       if (q.get('c')) E.client = { nick: q.get('c'), phone: q.get('p') || '' }; // só nome e telefone; itens vazios
       if (E.kind !== 'orc') initKind(E);
+      if (E.v2) E.deal = dealFor(E);
       history.replaceState(history.state, '', '#/editar/' + E.id); if (KN()) KN().navReplace('#/editar/' + E.id);
       vEdit(E.id);
       h = '#/editar/' + E.id;
@@ -3579,7 +3725,7 @@
     var el = e.target.closest('[data-qkhow],[data-del],[data-act],[data-kind],[data-add],[data-q],[data-dep],[data-f],[data-prof],[data-more],[data-quick],[data-days],[data-pay],[data-eprof],[data-wadoc],[data-pstep],[data-dlang],[data-ne],[data-trn]');
     if (!el) return;
     if (el.dataset.qkhow) { E.qkHow = el.dataset.qkhow; persistE(); return vEdit(E.id); }
-    if (el.dataset.pstep) { if (!E) E = newDoc(); E.prof = el.dataset.pstep; E.profChosen = true; setv('prof', E.prof); return vEdit(E.id); }
+    if (el.dataset.pstep) { if (!E) E = newDoc(); E.prof = el.dataset.pstep; E.profChosen = true; setv('prof', E.prof); if (E.v2) E.deal = dealFor(E); return vEdit(E.id); }
     if (el.dataset.dlang) { var dd = getDoc(location.hash.split('/')[2]); return setDocLang(dd, el.dataset.dlang).then(route); }
     if (el.dataset.ne) { var dn = getDoc(location.hash.split('/')[2]); return nameEditSheet(dn, +el.dataset.ne, docLang(dn)); }
     if (el.hasAttribute('data-trn')) return translateNote(el, el.dataset.trn);
@@ -3696,7 +3842,6 @@
   }
   function docMenu(d) {
     var st = status(d), opts = [['dup', t('duplicate')]];
-    if (d.kind === 'orc') opts.unshift(['os', t('make_os')]);
     if (d.kind !== 'rec') opts.unshift(['rec', t('make_rec')]);
     if (d.sentAt) opts.push(['hist', t('see_history')]);
     if (d.server && st !== 'canceled') opts.push(['cancel', t('cancel_quote')]);
@@ -3775,7 +3920,7 @@
       (function run() {
         (d.server ? Api.paid(d.server.t, d.server.k, part) : Promise.resolve(null)).then(function (res) {
           if (res && res.state) d.remote = res.state;
-          if (d.server) tellSet(d, 'paid'); // [M2.16-4b]
+          if (d.server && !d.v2) tellSet(d, 'paid'); // [M2.16-4b] [1229] 새 문서는 같은 링크가 바뀌므로 다시 안 보냄
           if (part === 'deposit') { d.paidDeposit = true; d.paidDepositAt = Date.now(); addHist(d, 'deposit'); }
           else { d.paidAll = true; d.paidAt = Date.now(); addHist(d, 'paid'); }
           var jobs = [saveDoc(d)];

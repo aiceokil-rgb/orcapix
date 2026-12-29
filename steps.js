@@ -10,6 +10,12 @@
     if (d.kind === 'cob') return d.paidAll ? 'paid' : !d.sentAt ? 'draft' : (r.lastPago ? 'claimed' : 'to_receive');
     if (d.paidAll || d.kind === 'rec') return 'paid';
     if (d.kind === 'os') return d.os && d.os.doneAt ? 'done' : 'working';
+    if (d.v2) { // [1229] 새 견적: 좋아요 → 돈. 계약·날짜 왕복 없음
+      var lr = r.lastReply, fresh = lr && lr.ver === r.v;
+      if (d.paidDeposit) return 'working';
+      if (fresh && lr.type === 'aceito') return d.deal && (d.deal.money === 'half' || d.deal.money === 'all') ? 'deposit' : 'working';
+      return fresh ? 'replied' : d.viewedV && d.server && d.viewedV === d.server.v ? 'viewed' : d.sentAt ? 'sent' : 'draft';
+    }
     if (r.contractDone || r.noContract) return d.paidDeposit ? 'working' : 'deposit';
     if (r.schedule && r.schedule.early && d.kind === 'orc') return 'sign';
     if (r.schedAns && r.schedAns.ok) return 'sign';
@@ -49,6 +55,7 @@
   function stepsOf(d, tt) {
     var r = d.remote || {};
     if (d.kind === 'rec') return [];
+    if (d.v2 && d.kind === 'orc') return ['send', 'reply'].concat(d.deal && d.deal.money === 'half' ? ['dep', 'rest'] : ['rest']);
     if (d.kind === 'cob') return ['cob_send', 'cob_pay', 'cob_ok'];
     if (d.kind === 'os') return ['os_plan', 'os_work', 'os_sign'];
     var early = !!(r.schedule && r.schedule.early && !r.noContract);
@@ -60,6 +67,24 @@
    * → { st, steps: [{k, s:'done'|'now'|'todo'}], now: { k, who:'me'|'client'|'done'|'none', title, body, btn, act, alt, altAct, v } }
    * title/body/btn/alt são chaves; v = valores para preencher ({c} cliente, {r} resposta, {v} valor).
    */
+  /** [1229] 새 견적(v2): 손님이 좋아요 → "받았어요" 하나씩. 잔금 요청·영수증 보내기 없음(같은 링크가 바뀜) */
+  function nextV2(d, tt, at, st, set, v) {
+    var r = d.remote || {}, p = r.lastPago, money = (d.deal || {}).money;
+    var claimed = !!p && !d.paidAll && p.at > (d.paidDepositAt || 0);
+    if (st === 'replied') { var about = r.lastReply.about; v.r = about || ''; return set('reply', 'me', 'v2_chg_t' + (about ? '_' + about : ''), 'v2_chg_b', 'v2_chg_btn', 'edit'); }
+    if (st === 'paid') return set('rest', 'done', 'ns_all_t', 'v2_done_b');
+    var half = money === 'half' && !d.paidDeposit;
+    v.v = half ? tt.deposit : d.paidDeposit ? tt.balance : tt.total;
+    var k = half ? 'dep' : 'rest', act = half ? 'depositPaid' : 'allPaid';
+    if (claimed) return set(k, 'me', 'ns_claimed_t', 'ns_claimed_b', 'ns_got_btn', act);
+    if (half || money === 'all') return set(k, 'client', 'ns_wait_t', 'v2_pre_b', null, null, 'v2_got', act);
+    var dt = (d.deal || {}).date;
+    if (dt) {
+      var x = new Date(at || Date.now()), diff = dayNo(new Date(+dt.slice(0, 4), +dt.slice(5, 7) - 1, +dt.slice(8, 10), 12)) - dayNo(x);
+      if (diff <= 1) return set(k, 'me', diff > 0 ? 'ns_job_tm_t' : diff < 0 ? 'ns_job_end_t' : 'ns_job_td_t', 'v2_job_b', 'ns_got_btn', act);
+    }
+    return set(k, 'client', 'ns_wait_t', 'v2_after_b', null, null, 'v2_got', act);
+  }
   function nextStep(d, tt, at) {
     var r = d.remote || {}, st = status(d), sg = r.signs || {}, c = (d.client && d.client.nick) || '';
     var steps = stepsOf(d, tt), early = !!(r.schedule && r.schedule.early && !r.noContract);
@@ -67,6 +92,7 @@
     var set = function (k, who, title, body, btn, act, alt, altAct) { now = { k: k, who: who, title: title, body: body, btn: btn || null, act: act || null, alt: alt || null, altAct: altAct || null, v: v }; };
     var gd = goods(d), pre = prepay(d), restDue = function () { return d.paidDeposit ? tt.balance : tt.total; };
     if (st === 'canceled') set(steps[0] || 'rec', 'none', 'ns_canceled_t', 'ns_canceled_b');
+    else if (d.v2 && d.kind === 'orc' && st !== 'draft' && st !== 'sent' && st !== 'viewed') { v.h = ''; nextV2(d, tt, at, st, set, v); }
     else if (d.kind === 'rec') { if (st === 'paid' && d.sentAt) set('rec', 'done', 'ns_rec_sent_t', 'ns_rec_sent_b'); else set('rec', 'me', 'ns_rec_t', 'ns_rec_b', 'ns_rec_btn', d.lines.length && c ? 'send' : 'edit'); }
     else if (d.kind === 'cob') {
       v.v = tt.total;

@@ -33,7 +33,6 @@
     if (!d.published) return '<main class="pf-main"><section class="card pf-empty"><h1>' + esc(p.pfOff) + '</h1><p class="mut">' + esc(p.pfOffSub) + '</p></section>' + foot(L) + '</main>';
     var badges = [];
     if (d.founder) badges.push('<span class="pf-b fd">' + esc(fill(p.pfFounder, { y: d.founderYear || '' })) + '</span>');
-    if (d.fair) badges.push('<span class="pf-b fair">' + esc(p.pfFair) + '</span>');
     if (d.quotes) badges.push('<span class="pf-b">' + esc(fill(+d.quotes === 1 && p.pfQuotes1 || p.pfQuotes, { n: d.quotes })) + '</span>');
     if (d.replyMs) badges.push('<span class="pf-b">' + esc(replyTxt(d.replyMs, L)) + '</span>');
     var wa = waNum(d), msg = fill(p.pfWaMsg, { b: d.call || d.name || '' }), cpn = root.PUB_CUPOM || ''; // [M2.24-2] 쿠폰 링크(?c=)로 왔으면 견적 요청 글에 코드

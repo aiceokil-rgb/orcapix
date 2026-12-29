@@ -1,5 +1,43 @@
 [
  {
+  "v": "1.3.18",
+  "urgent": false,
+  "items": [
+   {
+    "p": {
+     "pt": "Para mandar um valor era preciso passar por muitas telas e um contrato longo",
+     "es": "Para enviar un precio había que pasar por muchas pantallas y un contrato largo",
+     "en": "Sending a price took many screens and a long contract",
+     "ko": "금액 하나 보내는 데 화면도 많고 계약서도 길었어요",
+     "zh": "发一个价格要经过很多页面和一份长合同"
+    },
+    "f": {
+     "pt": "Agora é uma tela: quem, o quê, quanto. O contrato virou “O combinado”, só com botões",
+     "es": "Ahora es una pantalla: quién, qué, cuánto. El contrato pasó a ser “Lo acordado”, solo con botones",
+     "en": "Now it is one screen: who, what, how much. The contract became “What we agreed”, buttons only",
+     "ko": "이제 한 화면에서 누구·무엇·얼마. 계약서 대신 단추로 고르는 “약속한 내용”",
+     "zh": "现在一个页面：谁、什么、多少。合同改成只按按钮的“约定内容”"
+    }
+   },
+   {
+    "p": {
+     "pt": "O sinal tinha limite de 10%",
+     "es": "La seña tenía un límite de 10%",
+     "en": "The deposit was capped at 10%",
+     "ko": "선금이 10% 까지만 됐어요",
+     "zh": "订金最多只能 10%"
+    },
+    "f": {
+     "pt": "Pode ser metade ou tudo antes. Para cliente de sempre, só o valor já abre o Pix",
+     "es": "Puede ser la mitad o todo antes. Para clientes de siempre, con solo el precio ya se abre el Pix",
+     "en": "Half or all up front now works. For regulars, a price alone opens Pix right away",
+     "ko": "먼저 절반·전부도 돼요. 단골은 금액만 보내면 바로 Pix 가 열려요",
+     "zh": "现在可以先付一半或全部。老客户只发金额就直接打开 Pix"
+    }
+   }
+  ]
+ },
+ {
   "v": "1.3.17",
   "urgent": false,
   "items": [

@@ -178,11 +178,9 @@
       y += 52;
     }
     pdf.setFontSize(9); pdf.setTextColor.apply(pdf, MUTED);
-    if (tt.fair && doc.kind === 'orc') { pdf.setTextColor.apply(pdf, TEAL); X.font(true); pdf.text(X.c(t.fair), 15, y); X.font(false); pdf.setTextColor.apply(pdf, MUTED); y += 5; }
-    else if (doc.kind === 'orc' && t.fairAlt && (doc.depositPct || 0) > 10) { pdf.text(X.c(fill(t.fairAlt, { p: doc.depositPct })), 15, y); y += 5; } // [M2.12-4] 30·50%: sem selo, só o combinado
     if (doc.notes) { var nt = pdf.splitTextToSize(X.c(doc.notes), W - 30); if (y + nt.length * 4 > H - 30) { pdf.addPage(); y = 20; } pdf.text(nt, 15, y); y += nt.length * 4 + 2; }
     pdf.text(X.c(t.notNF), 15, y); y += 5;
-    if (opts.link && doc.kind === 'orc') y = signLinkBox(X, opts.link, y);
+    if (opts.link && doc.kind === 'orc' && !doc.v2) y = signLinkBox(X, opts.link, y);
     if (os) y = osBlock(X, doc, os, y);
     if (opts.feitoCom) { pdf.setFontSize(8); pdf.text('Feito com OrçaPix · orcapix.duriup.com.br', W - 15, H - 10, { align: 'right' }); }
     if (opts.bizPage) { // [M2.18] "Ver a página deste profissional" (só se o profissional publicou a página)

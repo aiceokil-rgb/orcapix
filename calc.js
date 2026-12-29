@@ -78,9 +78,10 @@
       lines: doc.lines || [], discountType: doc.discountType || 'amount', discount: doc.discount || 0,
       extra: doc.extra || 0, depositPercent: 0, coupon: doc.coupon || null
     });
-    t.deposit = webDeposit(t, doc.depositPct || 0, doc.profId);
+    // [1229 KIL] 새 문서(v2): "먼저 절반·전부" = 합계 그대로의 %. 선금 상한·공정 견적 표시 없음. 옛 문서는 그대로
+    t.deposit = doc.v2 ? roundHalfUp(t.total * pctClamp(doc.depositPct) / 100) : webDeposit(t, doc.depositPct || 0, doc.profId);
     t.balance = t.total - t.deposit;
-    t.fair = t.deposit <= maxDeposit(t);
+    t.fair = !doc.v2 && t.deposit <= maxDeposit(t);
     return t;
   }
 

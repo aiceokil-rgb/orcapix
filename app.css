@@ -897,3 +897,27 @@ label.chip-s.due-o input{position:absolute;inset:0;width:100%;height:100%;max-wi
 /* 좁은 폭(320): 손님 아래 띠 글이 네 줄로 넘치던 것 · 미리 보기 보내기 버튼 글이 잘리던 것 */
 .o-ad .ad-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media(max-width:340px){.o-ad .ad-t b{font-size:13px}.o-ad .ad-t span{display:none}.foot .pill.gray.tb svg{display:none}.foot .pill.gray.tb{padding-left:10px;padding-right:10px}}
+
+/* [1229] 쉽게: 새 문서 한 화면 */
+.v2-s{display:flex;flex-direction:column;gap:8px}.v2-h,.v2-l{font-size:14px;font-weight:700;color:var(--ink)}.v2-l{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.chip-s.v2c{height:auto;min-height:44px;padding:8px 14px;font-size:15px}
+.v2-amt{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.v2-rs{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--teal);border-radius:16px;padding:8px 14px;font-size:20px;font-weight:600}
+.v2 .v2-rs input{flex:1;min-width:0;width:100%;margin:0;border:0!important;border-radius:0;box-shadow:none;background:transparent!important;color:var(--ink);font:700 30px Inter,sans-serif;padding:0;outline:0}
+.v2-amt:not(.big) .v2-rs input{font-size:22px}
+.v2-deal,.v2-more{scroll-margin-top:124px}
+.v2-deal summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:44px}.v2-deal summary::-webkit-details-marker{display:none}
+.v2-deal summary span{display:flex;flex-direction:column;gap:2px;min-width:0}.v2-deal summary small{color:var(--teal);font-size:13px}.v2-deal summary i{font-style:normal;color:var(--teal);font-weight:700;font-size:14px;flex:none}
+.v2-deal #v2dealIn{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.v2-more summary{min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:14px;cursor:pointer}.v2-more[open]{display:block}.v2-more .v2-l{margin-bottom:10px}.v2-more .btn{margin:0 0 8px;width:100%}
+.v2-direct{margin:0;font-size:13px;color:var(--teal)}
+.foot.v2-foot{flex-wrap:wrap}.foot.v2-foot .btn{flex:1 1 150px;min-width:0;white-space:normal;line-height:1.25}
+.v2-acts{display:flex;flex-direction:column;gap:8px}
+.v2-sum .row-b span:last-child{text-align:right}
+
+.v2-card .v2-total{text-align:center;display:block}
+.v2-rows{margin:0;display:flex;flex-direction:column}.v2-rows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0}.v2-rows dt{color:var(--muted);flex:none}.v2-rows dd{margin:0;font-weight:600;text-align:right;min-width:0}
+.v2-ok{margin:0;background:var(--done-bg,#DCFCE7);color:var(--green);border-radius:14px;padding:12px;text-align:center;font-weight:700}
+.v2-memo{margin:0;text-align:center;font-size:12.5px;color:var(--muted)}
+.v2-chg{display:flex;gap:8px;flex-wrap:wrap}.v2-chg .btn{flex:1 1 30%;padding:0 10px}.v2-q{margin:0;font-weight:700}
+.v2-biz{margin:0}

@@ -142,6 +142,69 @@
   app.addEventListener('change', function (e) { if (e.target.id !== 'olang') grab(); });
   app.addEventListener('click', function () { setTimeout(function () { if (st) grab(); }, 0); });
 
+  // ---- [1229 KIL] 새 문서(v2): 약속한 내용 · 이대로 좋아요 / 바꾸고 싶어요 → 같은 화면에서 Pix → 영수증 ----
+  function cap(x) { x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
+  function isV2() { return !!(st && st.doc && st.doc.v2 && st.doc.kind === 'orc'); }
+  function v2When(ms) { return new Date(ms).toLocaleString(Deal.L(L).loc, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+  function v2Rows() {
+    var d = st.doc, T = Deal.L(L);
+    return [[T.work, d.lines.map(function (l) { return name(l) + (l.qty !== 1 ? ' × ' + String(l.qty).replace('.', ',') : ''); }).join(' · ')]].concat(Deal.rows(L, d.deal));
+  }
+  function v2Summary(t) {
+    var T = Deal.L(L), d = st.doc;
+    return '<dl class="v2-rows">' + v2Rows().map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') +
+      (t.discount ? '<div><dt>' + esc(D().discount) + '</dt><dd>- ' + brl(t.discount) + '</dd></div>' : '') +
+      (t.coupon ? '<div><dt>' + esc(D().coupon) + ' ' + esc(d.coupon.code) + '</dt><dd>- ' + brl(t.coupon) + '</dd></div>' : '') + '</dl>';
+  }
+  function v2Keep(t, title) {
+    var T = Deal.L(L);
+    return '<section class="card"><div class="row-b"><h2>' + esc(title) + '</h2><b>' + brl(t.total) + '</b></div>' + v2Summary(t) + '<button type="button" class="link" data-a="v2img">' + esc(T.saveImg) + '</button></section><p class="v2-memo">' + esc(T.memo) + '</p>';
+  }
+  function v2Block(t) {
+    var d = st.doc, b = d.biz, T = Deal.L(L), lr = st.lastReply, fresh = lr && lr.ver === st.v, liked = fresh && lr.type === 'aceito';
+    var paid = st.paid || {}, money = (d.deal || {}).money, lp = st.lastPago, title = Deal.rows(L, d.deal).length ? T.title : cap(D().kindName.orc);
+    var okline = liked ? '<p class="v2-ok">✓ ' + esc(Deal.fill(T.liked, { d: v2When(lr.at) })) + '</p>' : '';
+    if (paid.all) return '<section class="card cp-now"><p class="ok-big">✓ ' + esc(Deal.fill(T.gotAll, { b: who(b) })) + '</p><span class="huge">' + brl(t.total) + '</span><button type="button" class="btn full" data-a="receipt">' + esc(T.receipt) + '</button></section>' + okline + v2Keep(t, title);
+    if (liked || paid.deposit) {
+      var part = paid.deposit ? 'rest' : money === 'half' ? 'deposit' : 'all';
+      var amt = part === 'deposit' ? t.deposit : part === 'rest' ? t.balance : t.total;
+      var head = part === 'deposit' ? T.payHalf : part === 'rest' ? T.payRest : money === 'all' ? T.payAll : money === 'end' ? T.payEnd : T.payNow;
+      var claimed = !!(lp && lp.at > (paid.deposit || 0) && (part === 'deposit' || lp.part !== 'deposit'));
+      return okline + (paid.deposit ? '<p class="v2-ok">✓ ' + esc(Deal.fill(T.gotHalf, { b: who(b), v: brl(t.deposit) })) + '</p>' : '') +
+        pixCard({ k: claimed ? P('cpWait', { b: who(b) }) : P('cpNow'), title: head, amount: amt, part: part, claimed: claimed, sub: part === 'deposit' ? Deal.fill(T.restLater, { v: brl(t.balance) }) : '' }) + v2Keep(t, title);
+    }
+    var asked = fresh && lr.type === 'mudar' ? lr.about || 'content' : '';
+    var W = { date: T.cDate, price: T.cPrice, content: T.cContent };
+    return '<section class="card cp-now v2-card"><h2>' + esc(title) + '</h2><span class="huge v2-total">' + brl(t.total) + '</span>' + v2Summary(t) +
+      (asked ? '<p class="sent-line">' + esc(Deal.fill(T.sent, { w: W[asked].toLowerCase() })) + '</p>' : '') +
+      (form && form.v2chg ? '<p class="v2-q">' + esc(T.what) + '</p><div class="v2-chg">' + ['date', 'price', 'content'].map(function (k) { return '<button type="button" class="btn ghost" data-a="v2about" data-v="' + k + '">' + esc(W[k]) + '</button>'; }).join('') + '</div><button type="button" class="link" data-a="v2back">' + esc(T.cancel) + '</button>'
+        : '<button type="button" class="btn full" data-a="v2like">' + esc(T.like) + '</button>' + (asked ? '' : '<button type="button" class="btn ghost full" data-a="v2chg">' + esc(T.change) + '</button>')) +
+      '</section><p class="v2-memo">' + esc(T.memo) + '</p>';
+  }
+  /** 두 사람이 똑같은 요약을 그림 한 장으로 */
+  function v2Image() {
+    var d = st.doc, b = d.biz, T = Deal.L(L), t = Calc.docTotals(d), lr = st.lastReply;
+    var W = 720, c = document.createElement('canvas'), g = c.getContext('2d'), F = '"Inter","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+    var rows = v2Rows();
+    if (t.discount) rows.push([D().discount, '- ' + brl(t.discount)]);
+    var wrap = function (s, max) { var out = [], line = ''; String(s).split(/( )/).forEach(function (w) { if (g.measureText(line + w).width <= max || !line) line += w; else { out.push(line.trim()); line = w; } while (g.measureText(line).width > max) { var i = line.length - 1; while (i > 1 && g.measureText(line.slice(0, i)).width > max) i--; out.push(line.slice(0, i)); line = line.slice(i); } }); if (line.trim()) out.push(line.trim()); return out; };
+    g.font = '30px ' + F; var lines = rows.map(function (r) { return [r[0], wrap(r[1], W - 300)]; });
+    var H = 400 + lines.reduce(function (a, r) { return a + Math.max(1, r[1].length) * 42 + 22; }, 0);
+    c.width = W; c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#0F766E'; g.fillRect(0, 0, W, 14);
+    g.fillStyle = '#0B0F0D'; g.font = '700 38px ' + F; g.fillText(Deal.rows(L, d.deal).length ? T.title : cap(D().kindName.orc), 40, 80);
+    g.font = '28px ' + F; g.fillStyle = '#5B635E'; g.fillText(wrap(who(b), W - 80)[0], 40, 126); g.fillText(Deal.fill(T.to, { n: d.client.nick }) + ' · ' + D().no + ' ' + d.num, 40, 164);
+    g.fillStyle = '#0B0F0D'; g.font = '700 64px ' + F; g.fillText(brl(t.total), 40, 250);
+    var y = 310;
+    lines.forEach(function (r) { g.fillStyle = '#ECEEEA'; g.fillRect(40, y - 36, W - 80, 2); g.font = '28px ' + F; g.fillStyle = '#5B635E'; g.fillText(r[0], 40, y); g.fillStyle = '#0B0F0D'; g.font = '600 30px ' + F; g.textAlign = 'right'; r[1].forEach(function (l, i) { g.fillText(l, W - 40, y + i * 42); }); g.textAlign = 'left'; y += Math.max(1, r[1].length) * 42 + 22; });
+    g.font = '28px ' + F; g.fillStyle = '#0E6B3E'; if (lr && lr.type === 'aceito' && lr.ver === st.v) g.fillText('✓ ' + Deal.fill(T.liked, { d: v2When(lr.at) }), 40, y + 6);
+    g.font = '24px ' + F; g.fillStyle = '#5B635E'; g.fillText(T.memo, 40, H - 36);
+    c.toBlob(function (blob) {
+      var nm = 'orcapix-' + d.num + '.png', f = null; try { f = new File([blob], nm, { type: 'image/png' }); } catch (e) { /* nada */ }
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) && f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== 'AbortError') open2(blob, nm); });
+      open2(blob, nm);
+    }, 'image/png');
+  }
+
   function render() {
     if (!st) return;
     var d = st.doc, b = d.biz, t = Calc.docTotals(d), s = stage(), lr = st.lastReply, K = D();
@@ -151,6 +214,7 @@
     if (early()) { var sg0 = st.signs || {}; cu = !sg0.client ? 0 : !st.contractDone ? 1 : 2; bar = [P('stepQC'), P('stepSigns'), last]; }
     else if (d.kind === 'orc' && st.noContract) { bar = [P('cpS1'), last]; cu = s >= 4 ? 1 : 0; }
     else if (d.kind === 'orc') { bar = [P('cpS1'), P('cpS2'), last]; cu = s === 1 ? 0 : s < 4 ? 1 : 2; }
+    if (isV2()) bar = null; // [1229] 단계 막대 없음
     h += pageTitle(s); // [M2.27-4] 맨 위 가운데 화면 이름
     if (bar && !st.canceled) h += '<ol class="steps cp-steps">' + bar.map(function (x, i) { return '<li class="' + (i < cu ? 'done' : i === cu ? 'on' : '') + '"><span></span>' + (i + 1) + ' ' + esc(x) + '</li>'; }).join('') + '</ol>';
     if (d.kind !== 'rec' && !st.canceled) h += '<p class="o-fresh">' + esc(P('fresh')) + '</p>'; // [1228] 옛 메시지 링크로 열어도 최신
@@ -158,6 +222,7 @@
     if (st.canceled) h += '<section class="card"><h2>' + esc(P('canceled')) + '</h2><p class="mut">' + esc(P('canceledSub', { b: who(b) })) + '</p></section>';
     var act = '';
     if (!st.canceled && (d.kind === 'cob' || d.kind === 'rec')) act = moneyBlock(t); // [M2.9-7]
+    else if (!st.canceled && isV2()) act = v2Block(t);
     else if (!st.canceled) {
       if (s === 1) act = answerBlock(lr);
       if (s === 2) act = dateBlock(t);
@@ -168,7 +233,9 @@
     if (orcFirst) h += act;
     var prev = st.prev && verV() ? st.prev.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {}) : null;
     var now = d.lines.reduce(function (m, l) { m[l.id] = l; return m; }, {});
-    h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b>' + (b.call && b.call !== b.name ? '<span class="q-call">' + esc(P('pfCall', { c: b.call })) + '</span>' : '') + '<span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + (t.fair && d.kind === 'orc' ? '<span class="fair-b">' + esc(K.fairShort) + '</span>' : d.kind === 'orc' && (d.depositPct || 0) > 10 && K.page.fairAlt ? '<span class="fair-b alt">' + esc(PdfDoc.fill(K.page.fairAlt, { p: d.depositPct })) + '</span>' : '') + '</div>' +
+    if (isV2() && !st.canceled) h = h.replace('<main class="scroll">', '<main class="scroll"><div class="q-biz v2-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b><span>' + esc(Deal.fill(Deal.L(L).to, { n: d.client.nick })) + '</span></div></div>');
+    else {
+    h += '<section class="card"><div class="q-biz"><span class="p-logo">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : esc(ini(b.name))) + '</span><div><b>' + esc(b.name) + '</b>' + (b.call && b.call !== b.name ? '<span class="q-call">' + esc(P('pfCall', { c: b.call })) + '</span>' : '') + '<span>' + esc([b.prof, b.city].filter(Boolean).join(' · ')) + '</span></div>' + ''  + '</div>' +
       '<div class="q-sum"><span class="mut sm">' + esc(P('hello', { n: d.client.nick })) + '<span class="q-meta"><span class="nw">' + esc(K.kindName[d.kind] || '') + ' ' + esc(K.no) + ' ' + esc(d.num) + '</span>' + (verV() ? ' · <span class="nw">' + esc(P('version', { v: st.v })) + '</span>' : '') + '</span></span><span class="huge">' + brl(t.total) + '</span>' +
       (d.kind === 'cob' || d.kind === 'rec' ? '' : '<span class="mut sm">' + (d.validDays ? esc(P('validUntil', { d: dshort(d.createdAt + d.validDays * 86400000) })) + ' · ' : '') + esc(t.deposit ? P('depositAfter', { v: brl(t.deposit) }) : P('noDeposit')) + '</span>') + '</div>' +
       (orcFirst && d.kind === 'orc' && s === 1 && !prev ? '<details class="cp-items"><summary>' + esc(P('cpItems', { n: d.lines.length })) + '</summary>' : '') +
@@ -181,8 +248,9 @@
       (orcFirst && d.kind === 'orc' && s === 1 && !prev ? '</details>' : '') +
       (d.notes ? '<p class="mut sm" style="margin:0;white-space:pre-line">' + esc(d.notes) + '</p>' : '') +
       '</section>';
+    }
     if (!orcFirst) h += act;
-    if (!st.canceled && (s === 1 || s === 2) && d.kind === 'orc') h += draftBlock(t); // [M2.13-A3] "Ver minuta" (sem assinatura)
+    if (!st.canceled && !d.v2 && (s === 1 || s === 2) && d.kind === 'orc') h += draftBlock(t); // [M2.13-A3] "Ver minuta" (sem assinatura)
     if (!st.canceled && st.paid && st.paid.all) h += reviewBlock(); // [M2.18-4]
     if (!st.canceled) h = h.replace('<!--push-->', '') + pushBlock(); // [M2.16-4a]
     if (!st.canceled) h += linksBlock(); // [M2.18] página do profissional · achar profissionais · cadastrar
@@ -578,6 +646,11 @@
     var el = e.target.closest('[data-r],[data-a]'); if (!el) return;
     var a = el.dataset.a, r = el.dataset.r, b = st && st.doc.biz;
     if (a === 'mine') return mySheet();
+    if (a === 'v2like') { el.disabled = true; return Api.reply(T, { type: 'aceito' }).then(load).then(function () { toast('ok', P('notified', { b: who(b) })); showNext(); }, function (x) { el.disabled = false; err(x); }); }
+    if (a === 'v2chg') { form = { v2chg: true }; return render(); }
+    if (a === 'v2back') { form = null; return render(); }
+    if (a === 'v2about') { el.disabled = true; return Api.reply(T, { type: 'mudar', about: el.dataset.v }).then(function () { form = null; return load(); }).then(function () { toast('ok', P('notified', { b: who(b) })); }, function (x) { el.disabled = false; err(x); }); }
+    if (a === 'v2img') return v2Image();
     if (a === 'newsgo') { // [M2.17] a novidade leva ao botão do que fazer agora
       var card = el.closest('.card'), go = card && [].slice.call(card.querySelectorAll('.btn, [data-r], .pix-q, #pad')).filter(function (x) { return !x.closest('.news-h'); })[0];
       if (go) { go.scrollIntoView({ block: 'center', behavior: 'smooth' }); go.classList.add('flash'); setTimeout(function () { go.classList.remove('flash'); }, 1600); }
@@ -717,7 +790,7 @@
   // [M2.10-3] visitas = GA do kit (index.html); o contador próprio /v1/hit saiu
   /** [M2.7] depois de cada passo, a tela vai sozinha até o que mudou (assinou → aviso; Pix do sinal → QR) */
   function showNext() { var x = document.querySelector('.pix-q') || document.querySelector('.ok-big') || document.querySelector('.sent-line'); if (x) x.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  function waiting() { var s = stage(); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns)) || !!(st.lastPago && !(st.paid && (st.paid.all || st.paid.deposit)))); }
+  function waiting() { var s = stage(); if (isV2()) return !(st.paid && st.paid.all) && !!(st.lastReply && st.lastReply.ver === st.v); return st && ((s === 3 && st.signs && st.signs.client) || (s === 2 && !(st.schedule && !st.schedAns)) || !!(st.lastPago && !(st.paid && (st.paid.all || st.paid.deposit)))); }
   function poll() {
     if (!st || document.visibilityState !== 'visible' || (form && !waiting()) || document.activeElement.matches('input,textarea,select') || padOk) return;
     Api.get(T, null, true).then(function (j) { if (j.v !== st.v || JSON.stringify([j.schedule, j.schedAns, j.signs, j.canceled, j.contractDone, j.noContract, j.paid, j.doc.biz]) !== JSON.stringify([st.schedule, st.schedAns, st.signs, st.canceled, st.contractDone, st.noContract, st.paid, st.doc.biz])) { var o = st, s0 = stage(); st = j; form = null; render(); if (stage() !== s0) showNext(); ownerNews(o, j); } }).catch(function () {});
