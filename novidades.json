@@ -1,5 +1,27 @@
 [
  {
+  "v": "1.3.19",
+  "urgent": false,
+  "items": [
+   {
+    "p": {
+     "pt": "Na página do cliente, a faixa e o aviso cobriam o botão “Já paguei”",
+     "es": "En la página del cliente, la franja y el aviso tapaban el botón “Ya pagué”",
+     "en": "On the client page, the banner and the notice covered the “I paid” button",
+     "ko": "손님 화면에서 아래 띠와 알림이 “이미 냈어요” 단추를 가렸어요",
+     "zh": "客户页面上，底部横幅和提示挡住了“我已付款”按钮"
+    },
+    "f": {
+     "pt": "A faixa foi para o fim da página e o aviso não fica mais em cima dos botões",
+     "es": "La franja pasó al final de la página y el aviso ya no queda sobre los botones",
+     "en": "The banner moved to the end of the page and notices no longer sit on buttons",
+     "ko": "띠는 화면 맨 끝으로 옮겼고, 알림은 단추를 덮지 않아요",
+     "zh": "横幅移到页面末尾，提示不再盖住按钮"
+    }
+   }
+  ]
+ },
+ {
   "v": "1.3.18",
   "urgent": false,
   "items": [

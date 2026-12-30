@@ -2,7 +2,7 @@
 // 고칠 때마다 판을 올린다: 아래 VERSION 과 dkSW 의 v, app.js 의 VERSION, novidades.json 맨 앞 판을 함께. 같은 판으로 다시 올리면 누르기 전에 화면이 섞임.
 // VERSION 글자(orcapix-vX.Y.Z-n)는 손님 화면(o/o.js)의 새 버전 띠가 읽으므로 지우지 않는다.
 // 업체 앱 화면 파일은 kit 공용 워커(dk-sw)가 "꽂힌 판"에서 꺼낸다 — 새 판은 [업데이트]를 누를 때 들어간다 [KIL 1227]
-var VERSION = 'orcapix-v1.3.18-1';
+var VERSION = 'orcapix-v1.3.19-1';
 var GUEST = /^\/(o|p|buscar)\//, guest = {};
 // 손님·업체 찾기 화면은 지금처럼 늘 인터넷에서: 그 화면이 부르는 공용 파일(app.css·api.js 등)도 앱의 꽂힌 옛 판을 주지 않게 여기서 멈춤(dkSW 보다 먼저 등록)
 self.addEventListener('fetch', function (e) {
@@ -12,7 +12,7 @@ self.addEventListener('fetch', function (e) {
 });
 importScripts('/kit/dk-sw.js?v=1508', '/db.js', '/api.js', '/ev.js');
 dkSW({
-  app: 'orcapix', v: '1.3.18',
+  app: 'orcapix', v: '1.3.19',
   // 페이지가 실제로 부르는 주소 그대로(?v 포함). js·css 는 빠짐없이
   shell: ['/', '/index.html', '/app.css', '/typo.js', '/vendor/qrcode.js', '/vendor/jspdf.umd.min.js', '/pix.js', '/deal.js', '/calc.js', '/steps.js', '/inputs.js', '/doc-i18n.js', '/ev.js', '/contract.js',
     '/i18n.js', '/i18n-ajuda.js', '/lembra.js', '/db.js', '/api.js', '/pdfdoc.js', '/kit/duriup-kit.js?v=1508', '/app.js', '/inapp.js',

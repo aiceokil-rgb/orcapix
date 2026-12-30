@@ -60,12 +60,26 @@
       e.querySelector('span').textContent = m;
       if (kind === 'news') { var sv = e.querySelector('svg'); sv.setAttribute('width', 24); sv.setAttribute('height', 24); sv.querySelector('path').setAttribute('stroke', '#C2410C'); sv.querySelector('path').setAttribute('stroke-width', '2'); }
       toastSwipe(e);
+      toastPlace(e); // [1230] 단추가 없는 자리에
       e.onclick = function (ev) { if (e.dataset.swiped) return; if (opt.retry && ev.target.closest('button')) { e.classList.remove('on'); opt.retry(); } else if (opt.go) { e.classList.remove('on'); opt.go(); } };
       void e.offsetWidth; e.classList.add('on');
     }
     toast.last = { kind: kind, m: m }; (toast.log = toast.log || []).push(toast.last); window.__otoast = toast.log;
     toast.h = setTimeout(function () { e.classList.remove('on'); }, kind === 'news' ? 7000 : kind === 'err' ? 6000 : 3000);
   }
+  /** [1230] 알림창은 단추·칸·QR·금액을 덮지 않는 자리에 띄운다(아래에서부터 찾고, 화면을 밀면 다시 찾음). 전에는 아래 고정이라 "Já paguei" 를 덮었음 */
+  function toastPlace(e) {
+    var h = e.offsetHeight, w = e.offsetWidth, vw = document.documentElement.clientWidth, vh = window.innerHeight, x = (vw - w) / 2;
+    var busy = [].filter.call(document.querySelectorAll('button,a[href],input,select,textarea,summary,label.chip-s,canvas,.huge,img[alt="QR Code Pix"]'), function (el) { return !e.contains(el); })
+      .map(function (el) { return el.getBoundingClientRect(); }).filter(function (r) { return r.width && r.height && r.bottom > 0 && r.top < vh && r.right > x && r.left < x + w; });
+    var best = 8, bad = Infinity;
+    for (var y = vh - h - 16; y >= 4; y -= 2) {
+      var over = busy.reduce(function (a, r) { return a + Math.max(0, Math.min(r.bottom, y + h + 2) - Math.max(r.top, y - 2)); }, 0);
+      if (over < bad) { bad = over; best = y; if (!over) break; }
+    }
+    e.style.top = best + 'px'; e.style.bottom = 'auto';
+  }
+  window.addEventListener('scroll', function () { var e = document.getElementById('toast'); if (e && e.classList.contains('on')) toastPlace(e); }, { passive: true, capture: true });
   /** [M2.24-6] 알림창을 옆이나 아래로 밀면 닫힘(앱과 같음) */
   function toastSwipe(e) {
     if (e.dataset.sw) return; e.dataset.sw = 1;
@@ -262,16 +276,16 @@
     fill(); mountPdf(); lsync();
     newsMark(); pushKeep(); adBand();
   }
-  // ---- [M2.24-5] 맨 아래 고정 띠(업체 앱 아래 띠와 같은 모양): OrçaPix 소개 → 홈. 닫으면 이번 화면만(다시 열면 또). 바깥 광고 없음 ----
+  // ---- [M2.24-5 → 1230] 내용 맨 아래 띠(화면에 띄우면 'Já paguei' 를 가렸음): OrçaPix 소개 → 홈. 닫으면 이번 화면만(다시 열면 또). 바깥 광고 없음 ----
   var adGone = false;
   function adBand() {
     if (adGone) return;
     var old = document.getElementById('oad'); if (old) old.remove(); // 언어를 바꾸면 글도 다시(처음 그린 언어로 남았음)
     var a = document.createElement('div'); a.id = 'oad'; a.className = 'o-ad';
     a.innerHTML = '<a class="ad" href="../?src=orca-cliente-ad" target="_blank" rel="noopener"><img src="../icons/icon-192.png" alt=""><span class="ad-t"><b>' + esc(P(st && st.doc && st.doc.kind && st.doc.kind !== 'orc' ? 'adT2' : 'adT')) + '</b><span>' + esc(P('adS')) + '</span></span><span class="o-ad-go">' + esc(P('adGo')) + ' ›</span></a><button type="button" class="o-ad-x" aria-label="' + esc(P('updX')) + '">×</button>';
-    a.querySelector('.o-ad-x').onclick = function () { adGone = true; a.remove(); document.body.classList.remove('has-oad'); };
+    a.querySelector('.o-ad-x').onclick = function () { adGone = true; a.remove(); };
     a.querySelector('a').onclick = function () { try { if (window.gtag) gtag('event', 'client_ad_click', { prof: (st && st.doc && st.doc.profId) || '' }); } catch (e) { /* sem GA */ } };
-    document.body.appendChild(a); document.body.classList.add('has-oad');
+    app.appendChild(a);
   }
   // ---- [M2.16-3] "Novidade": o que o profissional mandou desde a última vez que você abriu fica em outra cor, piscando ----
   var newsT = null;
@@ -759,7 +773,16 @@
       var v = document.getElementById('cc').value;
       // [iOS 1212] 복사가 막힌 브라우저(앱 안)에서는 '복사했어요' 대신 코드를 골라 두고 안내 — 전에는 실패해도 '복사했어요'
       (window.InApp ? InApp.copy(v) : Promise.resolve(false)).then(function (ok) {
-        if (ok) return toast('ok', P('copied'));
+        if (ok) { // [1230] 알림창 대신 단추 글을 바꿈 — 바로 아래 "Já paguei" 를 덮지 않게
+          var cb = document.querySelector('[data-a=copy]'), full = P('copied'), cut = full.search(/[!！]/);
+          if (cb) {
+            cb.textContent = '✓ ' + (cut > 0 ? full.slice(0, cut + 1) : full);
+            var hint = document.getElementById('cc_ok'); if (!hint) { hint = document.createElement('p'); hint.id = 'cc_ok'; hint.className = 'mut sm'; hint.setAttribute('role', 'status'); cb.insertAdjacentElement('afterend', hint); }
+            hint.textContent = cut > 0 ? full.slice(cut + 1).trim() : '';
+            clearTimeout(cb._h); cb._h = setTimeout(function () { cb.textContent = P('copyPix'); }, 3000);
+          }
+          return;
+        }
         var cc = document.getElementById('cc'); try { cc.focus(); cc.setSelectionRange(0, v.length); } catch (x) { cc.select(); }
         var eh = document.getElementById('e_cc'); if (!eh) { eh = document.createElement('p'); eh.id = 'e_cc'; eh.className = 'err'; cc.insertAdjacentElement('afterend', eh); } eh.textContent = P('copyHold');
       });
@@ -821,8 +844,8 @@
     var b = document.createElement('div'); b.id = 'upd'; b.className = 'upd-band'; b.setAttribute('role', 'status');
     b.innerHTML = '<div class="upd-t"><b>' + esc(P('updT')) + '</b><span>' + esc(P('updS')) + '</span></div><button type="button" class="upd-go">' + esc(P('updGo')) + '</button><button type="button" class="upd-x" aria-label="' + esc(P('updX')) + '">×</button>';
     b.querySelector('.upd-go').onclick = function () { this.disabled = true; this.textContent = P('updIng'); try { sessionStorage.setItem('orcapix.updTo', verOn); } catch (e) { /* nada */ } setTimeout(function () { location.reload(); }, 300); };
-    b.querySelector('.upd-x').onclick = function () { b.remove(); document.body.classList.remove('has-upd'); setTimeout(verPaint, 60000); }; // 닫아도 1분 뒤(손님 페이지는 화면 이동이 없어서) 다시
-    document.body.appendChild(b); document.body.classList.add('has-upd');
+    b.querySelector('.upd-x').onclick = function () { b.remove(); setTimeout(verPaint, 60000); }; // 닫아도 1분 뒤(손님 페이지는 화면 이동이 없어서) 다시
+    document.body.insertBefore(b, app); // [1230] 맨 위 글 흐름 안 — 아무것도 안 덮음
   }
   function verCheck() {
     if (Date.now() - verAt < 60000) return; verAt = Date.now();
