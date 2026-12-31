@@ -945,3 +945,7 @@ html.big-room .fabs,html.big-room .fabs .fab,html.big-room .fab{position:static}
 .rg-bar li{white-space:normal;min-width:0;overflow-wrap:anywhere}
 .fab{height:auto;min-height:56px}.doc{flex-wrap:wrap}.doc>.r{margin-left:auto;max-width:100%}
 .biz-av{width:2.3em;height:2.3em}.hd .row-b{flex-wrap:wrap}
+/* [1231 검증 1·3] 창립 업체 배지는 줄 바꿈(한 줄 고정이 "내 사업" 320 을 옆으로 넓혔음) · 창 아래 단추는 자리가 없으면 아래 줄로, 글 양옆 여백 */
+.fd-b{white-space:normal;flex:0 1 auto;max-width:100%;line-height:1.4;border-radius:14px;overflow-wrap:break-word}
+.sh-f{flex-wrap:wrap}.sh-f>button,.sh-f>.btn.big-b{flex:1 1 auto;width:auto;max-width:100%;justify-content:center}.sh-f>.btn.big-b{padding-left:16px;padding-right:16px}
+.sheet-w.kb .sh-f .btn{height:auto}
