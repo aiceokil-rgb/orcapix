@@ -428,7 +428,7 @@ a.chip-s{display:inline-flex;align-items:center;text-decoration:none;color:inher
 .hm-row-t{flex:1;display:flex;flex-direction:column;gap:2px;color:inherit;text-decoration:none;min-width:0}.hm-row-t b{font-size:14px}.hm-row-t span{font-size:12.5px;color:var(--muted)}
 .hm-empty{margin:4px 4px 0;color:var(--muted);font-size:14px;text-align:center}
 .hm-acts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.hm-acts .fab.hm-new{position:static;width:100%;height:58px;border-radius:18px;background:var(--ink);color:var(--bg);justify-content:center;font-size:17px;box-shadow:none;text-decoration:none}
+.hm-acts .fab.hm-new{position:static;width:100%;height:auto;min-height:58px;border-radius:18px;background:var(--ink);color:var(--bg);justify-content:center;font-size:17px;box-shadow:none;text-decoration:none}
 .hm-acts .fab-s{align-self:center}
 .hm-sum summary{cursor:pointer;font-weight:600;font-size:14px;min-height:28px;display:flex;align-items:center}.hm-sum .stats{margin-top:10px}
 .tag.prac{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:var(--orange-soft);color:var(--orange)}
@@ -918,3 +918,30 @@ label.chip-s.due-o input{position:absolute;inset:0;width:100%;height:100%;max-wi
 .v2-memo{margin:0;text-align:center;font-size:12.5px;color:var(--muted)}
 .v2-chg{display:flex;gap:8px;flex-wrap:wrap}.v2-chg .btn{flex:1 1 30%;padding:0 10px}.v2-q{margin:0;font-weight:700}
 .v2-biz{margin:0}
+
+/* ---------- [1230 큰 글씨] 고정 높이·한 줄로만 없애기 — 글씨는 줄이지 않고 줄 바꿈·화면이 길어짐 [KIL 1230] ---------- */
+.btn{height:auto;min-height:52px;padding-top:6px;padding-bottom:6px;line-height:1.25}.btn.sm{min-height:40px}
+.pill{height:auto;min-height:44px}.chip-s,.prof{height:auto;min-height:44px}
+.btn,.pill,.chip-s,.prof,.link{max-width:100%}
+.wr{white-space:normal!important;line-height:1.25!important;padding-top:6px;padding-bottom:6px;text-align:center;overflow:visible!important;text-overflow:clip!important}
+.chips .chip-s,.chips .pill{white-space:normal;line-height:1.25;padding-top:6px;padding-bottom:6px}
+.sheet{min-width:0}.sheet input,.sheet textarea{min-width:0}label>input{display:block}
+.hint{margin-top:2px}
+.pick-row{flex-wrap:wrap}.pick-row b{white-space:normal;overflow:visible;max-width:100%;margin-left:auto;overflow-wrap:anywhere}
+.cl-row>.grow{flex:1 1 7em}
+.doc-w{flex-wrap:wrap}.doc-w>.doc{flex:1 1 11em}
+.hd .row-b>h1{min-width:min-content}
+.biz-av{flex:none;width:2.93em;height:2.93em}.p-logo{width:2.6em;height:2.6em}.av{flex:none;min-width:2.6em;min-height:2.6em}
+@media (min-height:521px){.o-ad .ad{height:auto;min-height:56px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}.o-ad .ad-t{flex:1 1 8em}.o-ad .ad-t b{display:block}.o-ad .ad-t span{white-space:normal}}
+/* 위 제목·아래 합계 막대가 화면을 다 차지할 때(typo.js room) */
+html.big-room .bar,html.big-room .hd{position:static}
+html.big-room .foot,html.big-room .foot.up{position:static}
+html.big-room .pad-b{padding-bottom:16px!important}
+html.big-room .foot.up~.nav-sp{height:calc(var(--dk-bottom,56px) + 8px)}
+html.big-room .fabs,html.big-room .fabs .fab,html.big-room .fab{position:static}
+.push-row{flex-wrap:wrap}.push-row>*{max-width:100%}
+.wr x-nw,.wr x-nb{white-space:normal}.prof{min-width:0;overflow-wrap:anywhere}.prof x-nb,.prof x-nw{white-space:normal;min-width:0;overflow-wrap:anywhere}button.link{white-space:normal}.o-ad .o-ad-x{width:auto;height:auto;min-width:32px;min-height:32px;line-height:1;padding:0 2px}
+.row>.btn.grow{flex:1 1 8em}.top{flex-wrap:wrap;gap:6px}.btn.wr{border-radius:24px}.tb-row>.btn.wr,.tb-row>.pill.wr{flex:1 1 100%;margin-left:0}
+.rg-bar li{white-space:normal;min-width:0;overflow-wrap:anywhere}
+.fab{height:auto;min-height:56px}.doc{flex-wrap:wrap}.doc>.r{margin-left:auto;max-width:100%}
+.biz-av{width:2.3em;height:2.3em}.hd .row-b{flex-wrap:wrap}

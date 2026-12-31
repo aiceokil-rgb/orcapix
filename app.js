@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.20';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
+  var VERSION = '1.3.21';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -844,7 +844,7 @@
         (type === 'EVP' ? '<button type="button" class="btn ghost" id="paste">' + esc(t('paste')) + '</button>' : '');
     }
     sheet(sheetHead(t('pix_key')) + (opt.why ? '<p class="nb-why">' + esc(opt.why) + '</p>' : '') + '<div class="chips kt">' + KT.map(function (k) { return '<button type="button" class="chip-s kt-' + k + (k === type ? ' on' : '') + '" data-ktype="' + k + '">' + KT_ICON[k] + esc(t('kt_' + k)) + '</button>'; }).join('') + '</div>' +
-      '<div id="kf">' + field() + '</div><p class="warn-box">' + esc(t('check_pix')) + '</p>' + sheetFoot(opt.ok || t('save')), function (el) {
+      '<div id="kf">' + field() + '</div><p class="warn-box">' + esc(t('check_pix')) + '</p>' + (cur && opt.del ? '<button type="button" class="link red" id="kdel">' + esc(t('pix_del')) + '</button>' : '') + sheetFoot(opt.ok || t('save')), function (el) {
       function bind() {
         var inp = $('#kv', el);
         if (type === 'CPF') Inp.maskWith(inp, Inp.cpfText);
@@ -869,6 +869,7 @@
         var b = e.target.closest('[data-ktype]');
         if (b) { type = b.dataset.ktype; $$('[data-ktype]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#kf', el).innerHTML = field(); bind(); $('#kv', el).focus(); return; }
         var sg = e.target.closest('[data-sug]'); if (sg) { $('#kv', el).value = sg.dataset.sug; check(); return; }
+        if (e.target.id === 'kdel') return ask(t('pix_del_q'), t('del_btn'), true).then(function (y) { if (y) opt.del(); else pixSheet(cur, wa, done, opt); });
         if (e.target.id === 'usewa') { $('#kv', el).value = Inp.phoneText(wa); check(); return; }
         if (e.target.id === 'paste') { (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(function (x) { $('#kv', el).value = x.trim(); check(); }, function () { $('#kv', el).focus(); toast('warn', t('paste_manual')); }); return; }
         if (e.target.id === 'ok') { var k = check(); if (!k) return fieldErr($('#kf', el), t('need_pix')); done(k); }
@@ -1379,7 +1380,7 @@
     var b = biz();
     if (e.target.closest('#lgb,#lgb2')) return $('#lgf').click();
     if (e.target.closest('#lgx')) return setBiz({ logo: null }).then(route);
-    if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); });
+    if (e.target.closest('#bk')) return pixSheet(b.pix, b.wa, function (k) { setBiz({ pix: k }).then(function () { closeSheet(); route(); }); }, { del: function () { setBiz({ pix: null }).then(function () { closeSheet(); route(); }); } });
     if (e.target.closest('#bc')) return citySheet(b.uf || Inp.ufOfPhone(b.wa) || 'SP', b.city, function (c, uf) { hoodCity(c, uf); setBiz({ city: c, uf: uf }).then(function () { closeSheet(); route(); }); });
     var cc = e.target.closest('[data-cpcopy]'); if (cc) return copyText(cc.dataset.cpcopy).then(function () { toast('ok', t('copied') + ' · ' + cc.dataset.cpcopy); });
     if (e.target.closest('[data-act=addProf]')) return addProfSheet(function (id) { addProf(id); route(); });
@@ -3675,7 +3676,7 @@
       (hist.length ? '<details class="dt-more"><summary class="pill gray">' + esc(t('v2_hist')) + '</summary><section class="card hist">' + hist.map(function (e) { return histRow(e, seen0); }).join('') + '</section></details>' : '') +
       '<div class="v2-acts">' + (x.st === 'paid' || x.st === 'canceled' ? '' : '<button type="button" class="btn ghost" data-dact="edit">' + esc(t('v2_edit')) + '</button>') +
       (d.client.nick && x.st !== 'canceled' ? '<button type="button" class="btn ghost" data-dact="send">' + esc(t('send_again')) + '</button>' : '') +
-      '<button type="button" class="btn ghost" data-again="' + d.id + '">' + esc(t('v2_again_btn')) + '</button>' +
+      (x.st === 'paid' || x.st === 'canceled' ? '<button type="button" class="btn ghost" data-again="' + d.id + '">' + esc(t('v2_again_btn')) + '</button>' : '') + // [1230] 끝난 문서에서만 '같은 내용으로 새로' — 진행 중엔 '다시 보내기' 하나
       '<button type="button" class="link red" data-dact="del">' + esc(t('d_delete')) + '</button></div></main>';
   }
 

@@ -1,4 +1,42 @@
 [
+ {
+  "v": "1.3.21",
+  "urgent": false,
+  "items": [
+   {
+    "p": {
+     "pt": "Com a letra grande, valores e botões ficavam cortados ou fora da tela",
+     "es": "Con letra grande, los valores y botones se cortaban o quedaban fuera de la pantalla",
+     "en": "With large text, amounts and buttons were cut off or off the screen",
+     "ko": "글씨를 크게 해 두면 금액과 단추가 잘리거나 화면 밖으로 나갔어요",
+     "zh": "使用大字体时，金额和按钮被截断或超出屏幕"
+    },
+    "f": {
+     "pt": "O texto continua grande: as linhas quebram e a tela fica mais longa",
+     "es": "El texto sigue grande: las líneas se parten y la pantalla se alarga",
+     "en": "Text stays large: lines wrap and the screen gets longer",
+     "ko": "글씨는 그대로 크게, 줄을 바꾸고 화면이 길어지게 했어요",
+     "zh": "文字保持大号：自动换行，页面变长"
+    }
+   },
+   {
+    "p": {
+     "pt": "Não dava para apagar a chave Pix, e havia dois botões “Enviar de novo”",
+     "es": "No se podía borrar la clave Pix y había dos botones de reenviar",
+     "en": "The Pix key could not be deleted and two buttons looked the same",
+     "ko": "Pix 키를 지울 수 없었고, ‘다시 보내기’ 단추가 둘이었어요",
+     "zh": "无法删除 Pix 密钥，且有两个相同的“再次发送”按钮"
+    },
+    "f": {
+     "pt": "Agora há “Apagar a chave Pix” e um só botão de reenviar",
+     "es": "Ahora existe “Borrar la clave Pix” y un solo botón de reenviar",
+     "en": "There is now “Delete Pix key” and a single send-again button",
+     "ko": "‘Pix 키 지우기’를 넣고, 다시 보내기는 하나만 남겼어요",
+     "zh": "新增“删除 Pix 密钥”，并只保留一个再次发送按钮"
+    }
+   }
+  ]
+ },
 {
  "v": "1.3.20",
  "urgent": false,

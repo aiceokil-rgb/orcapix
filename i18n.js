@@ -1345,3 +1345,10 @@ Object.assign(I18N.en, { onb_criador: 'For content creators too: sponsored post 
 Object.assign(I18N.es, { onb_criador: 'También para creadores de contenido: precio de la publicidad y Pix.', qk_why: 'Para registrar lo que ya cobraste.' });
 Object.assign(I18N.ko, { onb_criador: '콘텐츠 크리에이터도 쓸 수 있어요: 협찬 금액과 Pix.', qk_why: '이미 받은 돈을 적어 두는 곳이에요.' });
 Object.assign(I18N.zh, { onb_criador: '内容创作者也适用：合作报价和 Pix。', qk_why: '用于记录已经收到的钱。' });
+
+// [1230] Pix 키 지우기 · 끝난 문서의 '같은 내용으로 새로'(ko·zh 는 '다시 보내기'와 글이 같았음)
+Object.assign(I18N.pt, { pix_del: 'Apagar a chave Pix', pix_del_q: 'Apagar a chave Pix? O QR some também dos links já enviados. Para cobrar de novo, cadastre outra.' });
+Object.assign(I18N.en, { pix_del: 'Delete Pix key', pix_del_q: 'Delete the Pix key? The QR also disappears from links you already sent. To charge again, add another one.' });
+Object.assign(I18N.es, { pix_del: 'Borrar la clave Pix', pix_del_q: '¿Borrar la clave Pix? El QR también desaparece de los enlaces ya enviados. Para volver a cobrar, registra otra.' });
+Object.assign(I18N.ko, { pix_del: 'Pix 키 지우기', pix_del_q: 'Pix 키를 지울까요? 이미 보낸 손님 링크에서도 QR 이 사라져요. 다시 받으려면 새로 넣으면 돼요.', v2_again_btn: '같은 내용으로 새로' });
+Object.assign(I18N.zh, { pix_del: '删除 Pix 密钥', pix_del_q: '删除 Pix 密钥？已发送链接中的二维码也会消失。再次收款时重新添加即可。', v2_again_btn: '按原内容新建' });

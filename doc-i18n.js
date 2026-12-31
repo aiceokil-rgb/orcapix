@@ -990,3 +990,8 @@ Object.assign(DOC_T.pt.page, { pfQuotes1: '1 orçamento no OrçaPix', pfDay1: '1
   };
   for (var l in X) Object.assign(DOC_T[l].page, { cnSign: X[l][0], cnNoCt: X[l][1], cndSign0: X[l][2], cndNoCt0: X[l][2] });
 })();
+
+// [1230] 업체가 Pix 키를 지운 문서 — QR 대신 한 줄
+(function (N) { Object.keys(N).forEach(function (l) { if (DOC_T[l] && DOC_T[l].page) DOC_T[l].page.noPix = N[l]; }); })({
+  pt: 'Sem QR no momento. Peça a chave Pix a {b} antes de pagar.', en: 'No QR right now. Ask {b} for the Pix key before paying.',
+  es: 'Sin QR por ahora. Pida la clave Pix a {b} antes de pagar.', ko: '지금은 QR 이 없어요. 내기 전에 {b} 에게 Pix 키를 물어보세요.', zh: '目前没有二维码。付款前请向 {b} 索取 Pix 密钥。' });

@@ -45,17 +45,42 @@
     list.forEach(wrapText);
   }
   // ---- 버튼 글 맞추기 ----
-  var FIT = '.seg button,.btn,.pill,.chip-s,.lchip,.pop-chip,.news-b,.fair-b,.fd-b,.link,.dk-btn,.dk-p,.dk-s';
+  var FIT = '.seg button,.btn,.pill,.chip-s,.prof,.lchip,.pop-chip,.news-b,.fair-b,.fd-b,.link,.dk-btn,.dk-p,.dk-s';
+  function over(e) { return e.scrollWidth > e.clientWidth + 1; }
   function fit(scope) {
+    // [1230 큰 글씨] 글씨를 크게 해 둔 사람은 줄이지 않고(2px 까지만) 두 줄로 — 작으면 못 읽는 사람이다 [KIL 1230]
+    var big = parseFloat(getComputedStyle(document.body).fontSize) > 18;
     var els = (scope && scope.querySelectorAll ? scope : document).querySelectorAll(FIT);
     for (var i = 0; i < els.length; i++) {
       var e = els[i]; if (!e.offsetWidth) continue;
-      if (e.dataset.fit) { e.style.fontSize = ''; delete e.dataset.fit; }
-      if (e.scrollWidth <= e.clientWidth + 1) continue;
-      var fs = parseFloat(getComputedStyle(e).fontSize) || 15, k = 0;
-      while (e.scrollWidth > e.clientWidth + 1 && fs > 12 && k++ < 8) { fs -= 1; e.style.fontSize = fs + 'px'; }
-      e.dataset.fit = '1';
+      if (e.dataset.fit !== undefined) { e.style.fontSize = e.dataset.fit; delete e.dataset.fit; e.classList.remove('wr'); }
+      if (!over(e) && !(big && e.scrollHeight > e.clientHeight + 2)) continue;
+      var had = e.style.fontSize, fs = parseFloat(getComputedStyle(e).fontSize) || 15, k = 0;
+      while (over(e) && fs > 12 && k++ < (big ? 2 : 8)) { fs -= 1; e.style.fontSize = fs + 'px'; }
+      if (big && (over(e) || e.scrollHeight > e.clientHeight + 2)) { e.style.fontSize = had; e.classList.add('wr'); }
+      e.dataset.fit = had;
     }
+    money(); room();
+  }
+  /** 금액은 잘리면 다른 값으로 읽힌다 — 칸보다 넓을 때만 칸 너비에 맞춤(들어갈 수 있는 가장 큰 크기) */
+  function money() {
+    [].forEach.call(document.querySelectorAll('.huge,.tot,.doc .r b'), function (e) {
+      if (!e.offsetWidth) return;
+      if (e.dataset.fit !== undefined) { e.style.fontSize = e.dataset.fit; delete e.dataset.fit; }
+      var p = e.parentElement, cs = getComputedStyle(p), max = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (p.closest('.foot') && p !== e.closest('.foot')) max = Math.max(max, p.closest('.foot').clientWidth - 32);
+      var wide = function () { return Math.max(e.scrollWidth, e.getBoundingClientRect().width) > max + 1; };
+      if (!wide()) return;
+      e.dataset.fit = e.style.fontSize; var fs = parseFloat(getComputedStyle(e).fontSize), k = 0;
+      while (wide() && fs > 18 && k++ < 40) { fs -= 2; e.style.fontSize = fs + 'px'; }
+    });
+  }
+  /** 위 제목 줄과 아래 합계 막대가 화면의 45% 를 넘으면(큰 글씨·작은 화면) 붙여 두지 않고 글과 같이 흘러가게 — 사이의 단추가 눌리게 */
+  function room() {
+    var a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; // 치는 중(키보드)에는 바꾸지 않음
+    var h = document.querySelector('#app > header'), f = document.querySelector('#app footer.foot');
+    var used = (h ? h.offsetHeight : 0) + (f ? f.offsetHeight : 0);
+    document.documentElement.classList.toggle('big-room', used > innerHeight * 0.45);
   }
   var raf = 0, pend = [];
   function later(el) { pend.push(el); if (!raf) raf = requestAnimationFrame(run); }

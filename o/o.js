@@ -418,7 +418,7 @@
     var d = st.doc, b = d.biz, pl = PdfDoc.pixPayload(d, o.amount);
     return '<section class="card pix-q cp-now' + (o.quiet ? ' quiet' : '') + '"><span class="cp-k">' + esc(o.k) + '</span>' + (o.from ? '<b class="pq-from">' + esc(o.from) + '</b>' : '') +
       '<h2>' + esc(o.title) + '</h2><span class="huge pq-amt">' + brl(o.amount) + '</span>' + (o.sub ? '<p class="mut sm" style="margin:0">' + esc(o.sub) + '</p>' : '') +
-      (pl ? '<img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button>' : '') +
+      (pl ? '<img alt="QR Code Pix" src="' + PdfDoc.qrPng(pl, 440) + '"><span class="mut sm">' + esc(P('keyOf', { k: Pix.display(b.pix), b: b.name })) + '</span><textarea id="cc" readonly>' + esc(pl) + '</textarea><button type="button" class="btn full" data-a="copy">' + esc(P('copyPix')) + '</button>' : '<p class="warn-box">' + esc(P('noPix', { b: who(b) })) + '</p>') +
       (o.claimed ? '<p class="ok-b" style="align-self:flex-start">' + esc(P('paidWait', { b: who(b) })) + '</p>' : '<span class="mut sm">' + esc(P('iPaidSub', { b: who(b) })) + '</span><button type="button" class="btn ghost full" data-a="ipaid" data-part="' + o.part + '">' + esc(P('iPaid')) + '</button>') + '</section>';
   }
   /** [M2.9-5] contrato inteiro na página quando os dois assinaram (PDF fica num botão pequeno em cima) */
