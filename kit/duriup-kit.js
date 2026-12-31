@@ -30,6 +30,8 @@
  *  4) Mais(더보기) 탭 틀 — 모든 앱 같은 칸·순서·모양 (DuriupKit.mountMais) [1128]
  *  5) 방문 통계 + 꼬리표 ?src= (DuriupKit.stats 또는 init 의 stats:true) [1128], 처음 꼬리표 읽기 DuriupKit.src() [1206]
  *  6) 뒤로 가기 = 바로 전 단계(창 닫기 → 전 탭), 앱이 바로 닫히지 않게 (init 의 nav) [1130]
+ *     1.7.1: 탭 이름이 낱말 가운데서 끊기지 않게 · 뒤흐림 두 곳 뺌(값싼 폰에서 무거움).
+ *     1.7.0 [KIL 1230, 글자 크게]: 더 보기에 보통·크게·아주 크게(화면 폭을 좁게 알림, DuriupKit.textSize). 폰 글자를 키운 사람에게 한 번 물음.
  *     1.6.0 [KIL 1230, 큰 글씨·큰 화면]: 업데이트 알림은 떠 있지 않고 화면 맨 위에 자리 차지(updates.barMount 로 자리 지정) · ‹ › 는 밑에 누를 것·숫자가 있으면 비킴, 화면에 data-dk-noarrows 가 있거나 DuriupKit.arrows(false) 면 숨김 · 아래 탭·띠는 높이를 고정하지 않음(이름 두 줄, 글씨 상한 탭 1.3배·띠 1.2배) · --dk-tabh·--dk-bottom 은 잰 높이
  *     1.5.0 [KIL 1227]: kit 가 자리·크기·모양까지 정함 — 아래 탭 56px(tabs) · 홍보 띠는 탭 바로 위 고정 46px · ‹ › 는 띠 위 왼쪽 작은 한 쌍 · 설치 띠 새 모양(✕ 뒤에도 작은 설치 단추) · 업데이트 창(updates, dk-sw.js) · '돌아가기' 없앰 · 1.5.1: 다른 우리 앱 여는 링크는 그대로 둠 — 설치한 앱에선 덮개 창(쓰던 앱은 남음). intent 는 새 탭이 안 되고 온 곳(referrer)을 지워 설치 단추가 숨음 [회사폰 1227]
  * 쓰는 법: README.md. 원본은 AppDev\_공용\웹부품\ — 앱에는 복사해 쓰고, 고칠 것은 원본에 고쳐 다시 복사.
@@ -313,7 +315,7 @@ function cssMais(){
  ':where(.dk-m,.dk-m *){margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}'+ // :where = 힘 0, 다른 부품 규칙을 덮지 않음
  ':where(.dk-m) :where(button,input,select,textarea){font-family:inherit}:where(.dk-m) button{touch-action:manipulation}'+
  '.dk-m{line-height:1.55;color:'+T1+'}'+
- '.dk-m-card{background:var(--surf,rgba(127,127,127,.04));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid '+BD+';border-radius:20px;padding:18px;box-shadow:var(--sh,0 8px 28px rgba(16,48,32,.10))}'+
+ '.dk-m-card{background:var(--surf,rgba(127,127,127,.04));border:1px solid '+BD+';border-radius:20px;padding:18px;box-shadow:var(--sh,0 8px 28px rgba(16,48,32,.10))}'+
  '.dk-m-card h3{font-family:\'Outfit\',sans-serif;font-size:1.12rem;font-weight:700;color:'+T1+';letter-spacing:-.02em}'+
  '.dk-m-card .dk-m-sub{font-size:.85rem;color:'+T2+';margin-top:2px;margin-bottom:12px}'+
  '.dk-m-col{display:flex;flex-direction:column;gap:14px}'+
@@ -913,6 +915,47 @@ function cssInst(){
  '.dk-hd-w{flex-wrap:wrap!important;height:auto!important}.dk-hd-w>.dk-hd-c{flex:1 0 100%!important;display:flex;justify-content:flex-end}}';
  document.head.appendChild(s);
 }
+/* 1.7.0 [KIL 1230] 글자 크게(보통·크게·아주 크게). 크롬 웹앱은 폰 글자 크기를 안 따름 → 화면 폭(viewport)을 좁게 알려 화면 전체를 고르게 키움(글·단추·탭·띠·창이 함께).
+ * 폰이 이미 키워 주는 곳(안드로이드 앱 웹뷰·인스타 안 창)은 그만큼 빼서 두 번 커지지 않게. 고른 값 = localStorage dk-textsize(0·1·2) */
+var TSF=[1,1.15,1.3],TSMIN=290;
+var TSL={pt:{t:'Tamanho da letra',n:['Normal','Grande','Muito grande'],q:'Quer ver as letras maiores?',h:'Você pode mudar em “Mais”.',y:'Aumentar',no:'Assim está bom'},
+ es:{t:'Tamaño de letra',n:['Normal','Grande','Muy grande'],q:'¿Quieres ver las letras más grandes?',h:'Puedes cambiarlo en “Más”.',y:'Agrandar',no:'Así está bien'},
+ en:{t:'Text size',n:['Normal','Large','Extra large'],q:'Show larger text?',h:'You can change it in “More”.',y:'Larger',no:'Keep as is'},
+ ko:{t:'글자 크기',n:['보통','크게','아주 크게'],q:'글자를 크게 볼까요?',h:'“더 보기”에서 언제든 바꿀 수 있어요.',y:'크게',no:'그대로'},
+ zh:{t:'字体大小',n:['标准','大','超大'],q:'要把字放大吗？',h:'可以随时在“更多”里更改。',y:'放大',no:'保持原样'}};
+function tsL(){return TSL[L()]||TSL.pt;}
+function tsRaw(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function tsPut(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function tsGet(){var v=+tsRaw('dk-textsize');return v===1||v===2?v:0;}
+function tsTouch(){return !!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);}
+function tsCan(){return tsTouch()&&txZoom()<1.25&&!!document.querySelector('meta[name=viewport]');}
+function tsBase(){var s=window.screen,p=matchMedia('(orientation: portrait)').matches;return p?Math.min(s.width,s.height):Math.max(s.width,s.height);}
+function tsApply(){var ms=document.querySelectorAll('meta[name=viewport]');if(!ms.length||!tsTouch())return; /* Next(Prioriza)는 viewport 가 둘 — 크롬은 마지막 것을 씀 → 모두 바꿈 */
+ var lv=tsGet(),f=lv?TSF[lv]/txZoom():1,base=tsBase(),w=Math.max(TSMIN,Math.round(base/f)),on=f>1.03&&w<base-4;
+ [].forEach.call(ms,function(m){var cur=m.getAttribute('content')||'';if(!m.dkVp||cur!==m.dkVp.set)m.dkVp={orig:cur,set:cur};
+  var to=on?['width='+w].concat(m.dkVp.orig.split(',').map(function(x){return x.trim();}).filter(function(x){return x&&!/^(width|initial-scale|minimum-scale|maximum-scale|user-scalable)\s*=/i.test(x);})).join(', '):m.dkVp.orig;
+  m.dkVp.set=to;if(to!==cur)m.setAttribute('content',to);});
+ var de=document.documentElement;if(de.getAttribute('data-dk-ts')!==String(lv))de.setAttribute('data-dk-ts',lv);
+ clearTimeout(tsApply.t);var chk=function(){clearTimeout(tsApply.t);tsApply.t=setTimeout(function(){if(de.style.zoom)de.style.zoom='';if(on&&de.clientWidth>w+8)de.style.zoom=(base/w).toFixed(3);},700);};
+ if(document.readyState==='complete')chk();else window.addEventListener('load',chk,{once:true});} /* 화면 폭이 안 먹는 웹뷰(useWideViewPort 꺼짐)는 확대로 */
+function tsSet(v,place){tsPut('dk-textsize',v);tsPut('dk-textsize-asked','1');tsApply();tr('text_size',{size:v,place:place||'mais'});renderMais();setTimeout(function(){window.dispatchEvent(new Event('resize'));},250);}
+function tsRow(){var l=tsL(),v=tsGet();return '<div class="dk-l-r dk-ts"><span class="dk-m-ic" aria-hidden="true"><span style="font:700 10px system-ui">A</span><span style="font:700 17px system-ui">A</span></span><span><strong>'+esc(l.t)+'</strong><small>'+esc(l.n[v])+'</small></span><span class="dk-ts-b" role="group" aria-label="'+esc(l.t)+'">'+[0,1,2].map(function(i){return '<button type="button" data-dk-ts="'+i+'" aria-label="'+esc(l.n[i])+'" aria-pressed="'+(i===v)+'">A</button>';}).join('')+'</span></div>';}
+function tsCss(){if(tsCss.on)return;tsCss.on=1;var s=document.createElement('style');s.textContent=
+ '.dk-ts{cursor:default;flex-wrap:wrap}.dk-ts>.dk-m-ic+span{flex:1 1 7em;min-width:0}.dk-ts-b{display:flex;gap:6px;margin-left:auto;flex:none}'+
+ '.dk-ts-b button{width:44px;height:44px;padding:0;border-radius:10px;border:1.5px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:700 14px/1 system-ui,sans-serif;cursor:pointer}'+
+ '.dk-ts-b button[data-dk-ts="1"]{font-size:19px}.dk-ts-b button[data-dk-ts="2"]{font-size:25px}.dk-ts-b button[aria-pressed="true"]{border-color:currentColor;border-width:3px;background:rgba(127,127,127,.18)}';
+ document.head.appendChild(s);}
+/* 폰 글자를 키워 둔 사람에게만 한 번. 크롬 159+ 의 env(preferred-text-scale) 로 앎 — 모르는 곳에서는 묻지 않음 */
+function tsPhone(){var d=document.createElement('div');d.style.cssText='position:absolute;left:-999px;top:0;visibility:hidden;width:calc(env(preferred-text-scale, 1) * 100px)';document.documentElement.appendChild(d);var v=d.offsetWidth/100;d.remove();return v||1;}
+function tsAsk(n){if(tsRaw('dk-textsize')!==null||tsRaw('dk-textsize-asked')||!tsCan()||txZoom()>1.05)return;var ph=tsPhone();if(ph<1.14)return;
+ var tb=C.tabs&&document.querySelector(C.tabs),busy=false;try{busy=!!(C.updates&&C.updates.busy&&C.updates.busy());}catch(e){}
+ if(busy||!tb||!tb.offsetHeight||[].some.call(document.querySelectorAll('.dk-ov,.dk-ovn,[aria-modal=true]'),function(x){return x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden';})){if((n||0)<20)setTimeout(function(){tsAsk((n||0)+1);},3000);return;}
+ var l=tsL();tsPut('dk-textsize-asked','1');tr('text_ask',{phone:ph});
+ sheet('<h3>'+esc(l.q)+'</h3><p>'+esc(l.h)+'</p><div class="dk-row" style="margin-top:14px;display:flex;gap:10px"><button type="button" class="dk-btn" data-dk-close style="flex:1">'+esc(l.no)+'</button><button type="button" class="dk-btn dk-p" data-dk-tsy style="flex:1">'+esc(l.y)+'</button></div>',
+  function(b,close){b.querySelector('[data-dk-tsy]').onclick=function(){close();setTimeout(function(){tsSet(ph>=1.45?2:1,'ask');},50);};});}
+function tsInit(){if(tsInit.on||!window.matchMedia||!document.head)return;tsInit.on=1;tsApply();
+ var mq=matchMedia('(orientation: portrait)');if(mq.addEventListener)mq.addEventListener('change',function(){setTimeout(tsApply,200);});
+ if(window.MutationObserver)new MutationObserver(function(){if(tsGet()){clearTimeout(tsInit.d);tsInit.d=setTimeout(tsApply,60);}}).observe(document.head,{childList:true,subtree:true,attributes:true,attributeFilter:['content']});}
 /* 더 보기 = 줄 목록. 칸 순서 고정: 설치 · 이 앱(언어·테마·자리 A) · 내 자료(자리 B) · 도움말 · 알리기 · Duriup · (자리 C) · 바닥 */
 function lrow(ic,title,sub,act,opt){opt=opt||{};var tag=opt.href?'a':'button',at=opt.href?' href="'+esc(opt.href)+'"'+(opt.ext?' target="_blank" rel="noopener"':''):' type="button"';
  return '<'+tag+' class="dk-l-r"'+at+' data-dk-l="'+esc(act)+'"><span class="dk-m-ic">'+esc(ic)+'</span><span><strong>'+esc(title)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(opt.val?'<span class="dk-l-v">'+esc(opt.val)+'</span>':'<span class="dk-l-go">›</span>')+'</'+tag+'>';}
@@ -927,6 +970,7 @@ function renderMais(){
  if(k!=='installed'&&k!=='off'){var io=!!IOSK[k];h+=lgrp('',[lrow('📲',ti(io?'instI':k==='guest'&&!BIP&&typeof navigator.install!=='function'?'howGo':'inst'),ti(io?'instSubI':'instSub'),'install')],'dk-l-inst');}
  var g1=[];if(MC.lang)g1.push(lrow('🌐',ti('lang'),'','lang',{val:LN[L()]}));
  if(MC.theme&&MC.theme.set)g1.push(swRow());else if(MC.theme)g1.push(lrow('🌓',ti('theme'),'','theme',{val:MC.theme.value?MC.theme.value():''}));
+ if(tsCan()){tsCss();g1.push(tsRow());}
  (MC.settings||[]).forEach(function(x,i){g1.push(lrow(x.icon||'⚙️',lab(x.label),x.sub?lab(x.sub):'','set'+i,{href:x.href}));});
  h+=lgrp(ti('gThis'),g1);
  if(MC.data){var d=[];if(MC.data.backup)d.push(lrow('💾',ti('bk'),'','bk'));if(MC.data.restore)d.push(lrow('📥',ti('bkIn'),'','bkIn'));if(MC.data.wipe)d.push(lrow('🗑️',ti('wipe'),'','wipe'));h+=lgrp(ti('gData'),d);}
@@ -944,6 +988,7 @@ function renderMais(){
  h+='<p class="dk-l-foot">'+(MC.privacyUrl?'<a href="'+esc(MC.privacyUrl)+'">'+esc(tm('priv'))+'</a> · ':'')+(MC.version?'<button type="button" class="dk-ver" data-dk-ver>'+esc(ti('ver'))+' '+esc(MC.version)+'</button> · ':'')+'Duriup</p></div>';
  m.innerHTML=h;
  if(MC.card){var cd=typeof MC.card==='string'?document.querySelector(MC.card):MC.card;if(cd)m.querySelector('[data-dk-l-card]').appendChild(cd);}
+ m.querySelectorAll('[data-dk-ts]').forEach(function(b){b.addEventListener('click',function(){tsSet(+b.getAttribute('data-dk-ts'),'mais');});});
  var vb=m.querySelector('[data-dk-ver]');if(vb)vb.onclick=function(){upOpen(true);};
  m.querySelectorAll('[data-dk-par]').forEach(function(b){b.addEventListener('click',function(){tr('partner_tap',{to:b.getAttribute('data-dk-par')});});});
  m.querySelectorAll('[data-dk-l]').forEach(function(b){b.addEventListener('click',function(e){var a=b.getAttribute('data-dk-l');tr('mais_row',{row:a});
@@ -1141,7 +1186,7 @@ function css15(){
  '@media(max-width:340px){.dk-ibar:not(.dk-ibar-mini){gap:6px;padding:8px 6px 8px 8px}.dk-ibar img{width:32px;height:32px;border-radius:8px}.dk-ibar b{font-size:.84rem}.dk-ibar span{font-size:.68rem}.dk-ibar .dk-go{padding:0 9px;font-size:.76rem}.dk-ibar .dk-ix{width:30px;margin:0 -5px 0 -4px}}'+
  /* 아래 탭 56 */
  'html.dk-dock .dk-tabs{height:auto!important;min-height:'+TB+'!important;padding-top:0!important;padding-bottom:'+SA+'!important;box-sizing:border-box!important}'+
- 'html.dk-dock .dk-tabs svg{width:22px!important;height:22px!important;flex:none}html.dk-dock .dk-tabs :is(button,a){font-size:calc(11px * var(--dk-ft,1))!important;line-height:1.2!important;height:auto!important;min-height:56px!important;padding-top:2px!important;padding-bottom:2px!important;margin-top:0!important;justify-content:center!important;min-width:44px!important;white-space:normal!important;overflow:visible!important;text-align:center;word-break:keep-all;overflow-wrap:anywhere}'+
+ 'html.dk-dock .dk-tabs svg{width:22px!important;height:22px!important;flex:none}html.dk-dock .dk-tabs :is(button,a){font-size:calc(11px * var(--dk-ft,1) * var(--dk-fit,1))!important;line-height:1.2!important;height:auto!important;min-height:56px!important;padding-top:2px!important;padding-bottom:2px!important;margin-top:0!important;justify-content:center!important;min-width:44px!important;white-space:normal!important;overflow:visible!important;text-align:center;word-break:keep-all;overflow-wrap:anywhere}'+
  'html.dk-dock .dk-tabs :is(button,a) span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:100%}'+
  /* 띠 */
  'html.dk-dock{--dk-strip:var(--dk-striph,46px);--dk-bottom:calc(var(--dk-tabh,'+TB+') + var(--dk-strip))}html.dk-dock.dk-dock-off{--dk-strip:0px}'+
@@ -1152,7 +1197,7 @@ function css15(){
  '@media(max-width:340px){#dk-dock .dk-strip{gap:6px;padding:0 6px 0 8px}#dk-dock .dk-ad{gap:8px}#dk-dock .dk-btn{padding:2px 8px}}'+
  '@media print{#dk-dock,#dk-nv,#dk-upbar,.dk-ibar{display:none!important}}'+
  /* ‹ › */
- 'html.dk-dock #dk-nv.dk-nv-solo{left:10px!important;bottom:calc(var(--dk-bottom) + 8px + var(--dk-lift,0px))!important;border-radius:999px!important;background:'+BG+'!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 3px 10px rgba(0,0,0,.16)!important;transition:transform .2s,opacity .2s}'+
+ 'html.dk-dock #dk-nv.dk-nv-solo{left:10px!important;bottom:calc(var(--dk-bottom) + 8px + var(--dk-lift,0px))!important;border-radius:999px!important;background:'+BG+'!important;box-shadow:0 3px 10px rgba(0,0,0,.16)!important;transition:transform .2s,opacity .2s}'+
  'html.dk-dock #dk-nv.dk-nv-solo button{width:44px!important;height:44px!important}html.dk-dock #dk-nv.dk-nv-solo svg{width:21px!important;height:21px!important}'+
  'html.dk-dock #dk-nv.dk-nv-solo.dk-nv-hide{opacity:0;transform:translateY(14px);pointer-events:none}html.dk-dock #dk-nv.dk-nv-solo.dk-nv-cover{opacity:0;visibility:hidden;pointer-events:none}html.dk-dock #dk-nv-sp{display:none}'+
  /* 업데이트 창 */
@@ -1170,10 +1215,20 @@ function css15(){
 var DKY=0;
 function typing(){var a=document.activeElement;return !!(a&&(/^(TEXTAREA|SELECT)$/.test(a.tagName)||a.tagName==='INPUT'&&!/checkbox|radio|button|submit|range|file|color/.test(a.type)||a.isContentEditable));}
 var PRB=null;
-function zoomSync(){var de=document.documentElement,z=window.__dkTextZoom;
+function txZoom(){var de=document.documentElement,z=window.__dkTextZoom;
  if(!z){if(!PRB){PRB=document.createElement('span');PRB.setAttribute('aria-hidden','true');PRB.style.cssText='position:absolute;left:-999px;top:0;font:20px/1 sans-serif;padding:0;margin:0;visibility:hidden;white-space:nowrap;pointer-events:none';PRB.textContent='M';de.appendChild(PRB);}z=(PRB.offsetHeight||20)/20;}
- z=Math.max(1,z);var ft=Math.min(1,1.3/z).toFixed(3),fs=Math.min(1,1.2/z).toFixed(3);
+ return Math.max(1,z);}
+function zoomSync(){var de=document.documentElement,z=txZoom();var ft=Math.min(1,1.3/z).toFixed(3),fs=Math.min(1,1.2/z).toFixed(3);
  if(de.style.getPropertyValue('--dk-ft')!==ft)de.style.setProperty('--dk-ft',ft);if(de.style.getPropertyValue('--dk-fs')!==fs)de.style.setProperty('--dk-fs',fs);}
+/* 1.7.1 [SorteMax 1230] 탭 이름이 낱말 가운데서 끊기면(Gerado/r) 그때만 글자를 줄임(가장 작게 0.75배) */
+var TFX=null;
+function tabFit(tb){var de=document.documentElement,now=+de.style.getPropertyValue('--dk-fit')||1,k=1;
+ try{if(!TFX)TFX=document.createElement('canvas').getContext('2d');
+  [].forEach.call(tb.querySelectorAll('button,a'),function(b){var room=b.clientWidth-4;if(room<=0)return;
+   var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var e=n.parentElement,st=getComputedStyle(e);if(st.display==='none'||st.position==='absolute')continue;
+    TFX.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily;var ls=parseFloat(st.letterSpacing)||0;
+    n.textContent.split(/\s+/).forEach(function(x){if(x.length<2)return;var need=(TFX.measureText(x).width+ls*x.length)/now;if(need>room)k=Math.min(k,room/need);});}});}catch(e){return;}
+ var v=Math.max(.75,Math.floor(k*50)/50);if(v!==now)de.style.setProperty('--dk-fit',v);}
 function dockSize(tb,d){var de=document.documentElement,t=tb&&tb.offsetHeight,h=d.offsetHeight;
  if(t&&de.style.getPropertyValue('--dk-tabh')!==t+'px')de.style.setProperty('--dk-tabh',t+'px');
  if(h&&de.style.getPropertyValue('--dk-striph')!==h+'px')de.style.setProperty('--dk-striph',h+'px');}
@@ -1182,6 +1237,7 @@ function dockSync(){var d=document.getElementById('dk-dock');if(!d)return;zoomSy
  if(!off&&(OPEN.length||document.querySelector('.dk-ov,.dk-ovn')||typing()&&matchMedia('(pointer:coarse)').matches))off=true;
  if(!off&&C.dockHide)try{off=!!C.dockHide();}catch(e){}
  var de=document.documentElement;if(de.classList.contains('dk-dock-off')!==off)de.classList.toggle('dk-dock-off',off);
+ if(tb&&h)tabFit(tb);
  dockSize(tb,d);
  var n=document.getElementById('dk-nv');if(n){var no=!!(OPEN.length||typing()||!h||NAV.off);if(n.hidden!==no)n.hidden=no;nvCover(n);}}
 /* 1.5.3: 굴리기 전에 ‹ › 자리에 글·숫자·적는 칸·단추가 있으면 비킴(굴리면 다시 나옴) */
@@ -1271,14 +1327,16 @@ function nextShow(n,anchor){if(!anchor.isConnected)return;
  d.querySelector('button').onclick=function(){ls('next_off',today());tr('next_close',{to:n.to});d.remove();};
  if(anchor.nextSibling!==d)anchor.insertAdjacentElement('afterend',d);
  if(fresh)tr('next_show',{to:n.to});}
-window.DuriupKit={next:next,
- version:'1.6.0',
+try{tsInit();}catch(e){}
+window.DuriupKit={next:next,textSize:function(v){if(v===0||v===1||v===2)tsSet(v,'app');return tsGet();},
+ version:'1.7.1',
  update:upOpen,busy:upBusy,
  init:function(opt){
   for(var k in opt)if(Object.prototype.hasOwnProperty.call(opt,k))C[k]=opt[k];
   if(typeof C.stripMount==='string')C.stripMount=document.querySelector(C.stripMount);
   if(typeof C.fbMount==='string')C.fbMount=document.querySelector(C.fbMount);
   if(C.tabs)dockInit();
+  tsInit();setTimeout(tsAsk,2500);
   if(C.stats)stats(typeof C.stats==='object'?C.stats:{app:C.app});
   if(C.nav!==false)navInit(typeof C.nav==='object'?C.nav:{});
   iosPaint();css();cssInst();loadAds();renderFbButton();appCheck();if(C.updates)upInit();if(!inAppLinks.on){inAppLinks.on=true;inAppLinks();}if(document.body)inkWatch();else document.addEventListener("DOMContentLoaded",inkWatch);if(C.installMount)renderInstallBits();else if(C.install!==false)iosNudge();
