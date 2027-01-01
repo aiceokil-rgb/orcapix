@@ -1358,3 +1358,10 @@ Object.assign(I18N.pt, {"sync_stale": "Não deu para atualizar agora. O que apar
 Object.assign(I18N.en, {"sync_stale": "Couldn't update just now. What you see is from {t}.", "sync_never": "Not checked yet. What you see may be out of date.", "sync_again": "Check again"});
 Object.assign(I18N.es, {"sync_stale": "No se pudo actualizar ahora. Lo que ves es de {t}.", "sync_never": "Aún no se pudo comprobar. Lo que ves puede estar desactualizado.", "sync_again": "Ver de nuevo"});
 Object.assign(I18N.zh, {"sync_stale": "暂时无法更新。下面显示的是 {t} 确认的内容。", "sync_never": "还未能确认。下面的内容可能不是最新的。", "sync_again": "再看一次"});
+
+/* [0101] WhatsApp 이 안 열렸을 때 */
+Object.assign(I18N.ko, { wa_open_t: "WhatsApp 이 안 열렸나요?", wa_open_b: "WhatsApp 열기" });
+Object.assign(I18N.pt, { wa_open_t: "O WhatsApp não abriu?", wa_open_b: "Abrir o WhatsApp" });
+Object.assign(I18N.en, { wa_open_t: "WhatsApp did not open?", wa_open_b: "Open WhatsApp" });
+Object.assign(I18N.es, { wa_open_t: "¿No se abrió WhatsApp?", wa_open_b: "Abrir WhatsApp" });
+Object.assign(I18N.zh, { wa_open_t: "WhatsApp 没有打开？", wa_open_b: "打开 WhatsApp" });

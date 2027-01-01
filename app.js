@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.25';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
+  var VERSION = '1.3.26';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -237,7 +237,7 @@
     var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', m === 'dark' ? '#0B0F0D' : '#F3F4F1');
     if (kitReady) try { DuriupKit.themeSync(); } catch (e) { /* nada */ }
   }
-  function setLang(v) { lang = v; setv('lang', v); document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[v]; route(); }
+  function setLang(v) { lang = v; setv('lang', v); document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[v]; route(); if (window.DuriupKit && DuriupKit.relang) DuriupKit.relang(); }
   // [kit 1.4.1·1208] 옛 아이폰 설치 팁 카드(installTip)는 지움 — 설치 띠·안내는 kit(installMount)가 맡음(신호를 두 곳에서 잡지 않게)
 
   // primeiro uso: escolher profissão
@@ -983,12 +983,20 @@
   var IOS_HOME = IS_IOS && navigator.standalone === true; // 홈 화면에 추가한 앱
   /** [아이폰 1222] 웹 알림은 iOS 16.4 부터 — 그 전 아이폰에 "홈 화면에 추가하세요" 는 틀린 말 */
   function iosNoPushText() { var m = /OS (\d+)_(\d+)/.exec(navigator.userAgent), v = m ? +m[1] + m[2] / 100 : 99; return t(v < 16.04 ? 'push_ios_old' : IS_IOS && !IOS_HOME ? 'push_ios_hint' : 'push_unsupported'); }
-  function preOpen() { return IN_APP ? null : window.open('', '_blank'); }
+  /* [0101] 안드로이드의 WhatsApp 은 새 창을 미리 열지 않음(누른 기운을 새 창이 써 버려 앱이 안 열림). keep = WhatsApp 이 아닌 주소 */
+  function preOpen(keep) { return IN_APP || (window.WA && WA.on && !keep) ? null : window.open('', '_blank'); }
   function outOpen(u, w) {
     if (!u) return;
+    if (window.WA && WA.intent(u) !== u) { if (w && !w.closed) w.close(); WA.open(u, waStuck); return; }
     if (w && !w.closed) { try { w.location.href = u; return; } catch (e) { /* abaixo */ } }
     if (!IN_APP) { var x = null; try { x = window.open(u, '_blank'); } catch (e) { /* nada */ } if (x) return; }
     setTimeout(function () { location.href = u; }, IN_APP ? 400 : 0);
+  }
+  /** [0101] WhatsApp 이 저절로 안 열렸을 때(올리느라 오래 걸림 등) — 손으로 한 번 누르면 열림 */
+  function waStuck(href) {
+    sheet(sheetHead(t('wa_open_t')) + '<a class="btn big-b" id="waGo" href="' + esc(href) + '">' + esc(t('wa_open_b')) + '</a>', function (el) {
+      el.addEventListener('click', function (e) { if (e.target.closest('#waGo')) setTimeout(closeSheet, 500); });
+    });
   }
   /** [iOS 1212] 복사: clipboard → 아이폰용 선택 복사 → 둘 다 안 되면 글을 띄워 길게 눌러 복사 */
   function copyText(v) {
@@ -3012,7 +3020,7 @@
       (biz().wa ? '<button type="button" class="btn ghost wa big-b" id="pWa">' + ICON.wa + esc(t('prac_wa')) + '</button>' : ''), function (el) {
       el.addEventListener('click', function (e) {
         var o = e.target.closest('#pOpen'), wa = e.target.closest('#pWa'); if (!o && !wa) return;
-        var w = preOpen();
+        var w = preOpen(!wa);
         var dd = finishEdit(); if (!dd) return; dd.practice = true; gaEv('practice_start', dd.prof);
         saveDoc(dd).then(function () { return upload(dd); }).then(function (s) {
           var link = Api.link(s.t); dd.sentAt = dd.sentAt || Date.now(); dd.sentLast = Date.now(); delete dd.chaseOff; addHist(dd, 'sent', null, s.v);
