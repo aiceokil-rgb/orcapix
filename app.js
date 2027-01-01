@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.23';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
+  var VERSION = '1.3.24';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -166,7 +166,7 @@
   function pushHideRow() { return S.set.pushOn ? '<label class="check big push-hide"><input type="checkbox" id="pushHide"' + (S.set.pushHide ? ' checked' : '') + '><span><b>' + esc(t('push_hide')) + '</b><small>' + esc(t('push_hide_s')) + '</small></span></label>' : ''; }
   document.addEventListener('change', function (e) { if (e.target.id === 'pushHide') { setv('pushHide', e.target.checked); toast('ok', t(e.target.checked ? 't_push_hide' : 't_push_show')); } });
   function setv(k, v) { if (k === 'biz' && S.set.bizDraft) setv('bizDraft', null); S.set[k] = v; return DB.put('kv', v, k); }
-  function saveDoc(d) { d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; remSoon(); return DB.put('docs', d); }
+  function saveDoc(d) { try { localStorage.setItem('orcapix.temdados', '1'); } catch (e) { /* nada */ } d.updatedAt = Date.now(); var i = S.docs.findIndex(function (x) { return x.id === d.id; }); if (i < 0) S.docs.push(d); else S.docs[i] = d; remSoon(); return DB.put('docs', d); }
   function getDoc(id) { return S.docs.find(function (d) { return d.id === id; }); }
   function biz() { return S.set.biz || {}; }
   function bizReady() { var b = biz(); return !!(b.name && b.pix && b.pix.value); } // [M2.35-2] 도시는 보내기에 필요 없음(공개 페이지 등록 때 물음)
@@ -2012,13 +2012,19 @@
     });
   }
   var KIT_MAIS = { lang: { set: setLang }, theme: { get: curTheme, set: applyTheme }, guide: guideReset };
+  /** [kit 1.7.4] 이 브라우저에 적어 둔 것이 있나 — 있으면 크롬으로 안 따라간다고 알리고, 초대 링크(dk-antes)로 막지 않음 */
+  function hasData() {
+    var y = S.docs.length > 0 || S.clients.length > 0 || !!biz().name || !!S.set.pubDraft || !!S.set.bizPub;
+    try { if (y) localStorage.setItem('orcapix.temdados', '1'); } catch (e) { /* nada */ }
+    return y;
+  }
   function kitInit() {
     inAppWire();
     if (kitReady || !window.DuriupKit) return kitReady;
     if (!DK_IN) { DK_IN = document.createElement('div'); DK_IN.id = 'dkInstall'; }
     // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
     // continuam com o voltar do app (pilha, rolagem, rascunho); o kit só fecha as janelas dele.
-    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa', nav: { home: '#/', hist: true, tab: curHash(), showTab: showHash },
+    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', temDados: hasData, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa', nav: { home: '#/', hist: true, tab: curHash(), showTab: showHash },
       tabs: 'nav.nav', dockHide: function () { return !!document.querySelector('.sheet-w'); }, // 앱 창·처음 안내 말풍선이 떠 있으면 띠 숨김(탭 없는 화면은 kit 가 알아서)
       updates: { notes: 'novidades.json', busy: function () { return /^#\/(novo|editar|registro)/.test(location.hash) || !!document.querySelector('.sheet-w, footer.foot, .wl-cards'); } } }); kitReady = true; } catch (e) {}
     // [kit 1.4.9] 머리 단추(mountHead)는 mountMais 의 lang·theme 을 보므로 시작 때 한 번 넘겨 둠(더 보기 칸은 아직 없음 — vMore 가 다시 부름)
@@ -4026,7 +4032,7 @@
     document.documentElement.lang = { pt: 'pt-BR', es: 'es', en: 'en', ko: 'ko', zh: 'zh-Hans' }[lang];
     try { var rf = new URLSearchParams(location.search).get('ref'); if (rf && /^[A-Za-z0-9]{8,32}$/.test(rf) && !S.set.refBy) setv('refBy', rf); } catch (e) { /* nada */ } // [M2.18] convite de colega
     try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
-    kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); remSoon(); remStats(); booted = true; afterBoot.splice(0).forEach(function (f) { try { f(); } catch (e) { /* nada */ } }); // [M2.29-3] // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
+    hasData(); kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); remSoon(); remStats(); booted = true; afterBoot.splice(0).forEach(function (f) { try { f(); } catch (e) { /* nada */ } }); // [M2.29-3] // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
     // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa
     setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });
