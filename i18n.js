@@ -1352,3 +1352,9 @@ Object.assign(I18N.en, { pix_del: 'Delete Pix key', pix_del_q: 'Delete the Pix k
 Object.assign(I18N.es, { pix_del: 'Borrar la clave Pix', pix_del_q: '¿Borrar la clave Pix? El QR también desaparece de los enlaces ya enviados. Para volver a cobrar, registra otra.' });
 Object.assign(I18N.ko, { pix_del: 'Pix 키 지우기', pix_del_q: 'Pix 키를 지울까요? 이미 보낸 손님 링크에서도 QR 이 사라져요. 다시 받으려면 새로 넣으면 돼요.', v2_again_btn: '같은 내용으로 새로' });
 Object.assign(I18N.zh, { pix_del: '删除 Pix 密钥', pix_del_q: '删除 Pix 密钥？已发送链接中的二维码也会消失。再次收款时重新添加即可。', v2_again_btn: '按原内容新建' });
+// [0101] 새로 확인하지 못함
+Object.assign(I18N.ko, {"sync_stale": "지금은 새로 확인하지 못했어요. 아래는 {t}에 확인한 내용이에요.", "sync_never": "아직 한 번도 확인하지 못했어요. 아래 내용은 지금과 다를 수 있어요.", "sync_again": "다시 보기"});
+Object.assign(I18N.pt, {"sync_stale": "Não deu para atualizar agora. O que aparece é de {t}.", "sync_never": "Ainda não deu para verificar. O que aparece pode estar desatualizado.", "sync_again": "Ver de novo"});
+Object.assign(I18N.en, {"sync_stale": "Couldn't update just now. What you see is from {t}.", "sync_never": "Not checked yet. What you see may be out of date.", "sync_again": "Check again"});
+Object.assign(I18N.es, {"sync_stale": "No se pudo actualizar ahora. Lo que ves es de {t}.", "sync_never": "Aún no se pudo comprobar. Lo que ves puede estar desactualizado.", "sync_again": "Ver de nuevo"});
+Object.assign(I18N.zh, {"sync_stale": "暂时无法更新。下面显示的是 {t} 确认的内容。", "sync_never": "还未能确认。下面的内容可能不是最新的。", "sync_again": "再看一次"});

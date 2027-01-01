@@ -795,8 +795,13 @@
     document.documentElement.lang = D().loc || 'pt-BR';
     if (L === 'ko' || L === 'zh') PdfDoc.ready(L, '../').catch(function () {});
   }
+  /** [0101] 이 휴대폰이 이 문서를 만든 업체의 것이면 "열었어요"로 세지 않음(업체 앱과 같은 저장소를 봄). 연습 문서는 셈 */
+  var mineP = null;
+  function isMine() {
+    return mineP || (mineP = Promise.race([new Promise(function (res) { res(DB.all('docs')); }).then(function (l) { return l.some(function (d) { return d.server && d.server.t === T && !d.practice; }); }), new Promise(function (res) { setTimeout(res, 1500, false); })]).catch(function () { return false; }));
+  }
   function load() {
-    return Api.get(T).then(function (j) { var f0 = !st; st = j; if (!L) setLang(j.doc.lang); if (f0) reload(); remember(); render(); }, function (e) {
+    return isMine().then(function (me) { return Api.get(T, null, me); }).then(function (j) { var f0 = !st; st = j; if (!L) setLang(j.doc.lang); if (f0) reload(); remember(); render(); }, function (e) {
       if (!L) setLang((navigator.language || 'pt').slice(0, 2));
       if (e.status === 404) app.innerHTML = langBar() + '<main class="scroll"><section class="card"><h2>' + esc(P('notFound')) + '</h2><p class="mut">' + esc(P('notFoundSub')) + '</p></section></main><footer class="o-foot"><a href="../">OrçaPix</a></footer>';
       else if (!st) app.innerHTML = '<main class="scroll"><section class="card"><h2>' + esc(P('offline')) + '</h2><p class="mut">' + esc(P('offlineSub')) + '</p><button class="btn" onclick="location.reload()">' + esc(P('retry')) + '</button></section></main>';

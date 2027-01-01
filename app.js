@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.24';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
+  var VERSION = '1.3.25';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -1116,6 +1116,16 @@
   // [M2.9-2] antes: se uma busca travasse na rede do celular, "syncing" ficava ligado e todo toque em "Atualizar" era ignorado
   // calado (e sem resposta nova também não aparecia nada). Agora a busca tem tempo-limite (api.js) e o botão diz o resultado.
   var syncing = false, syncAt = 0, lastNews = 0;
+  // [0101] 확인에 실패하면 옛 상태를 사실처럼 보이지 않기(마지막 확인 시각 + 다시 보기), 바뀐 것은 알림이 먼저 적었어도 다시 그리기
+  var syncFail = false, syncAgain = false, paintDue = false, fastFrom = Date.now(), fastHash = '';
+  var STATE_SCREEN = /^(#\/?)?$|^#\/(d|r|docs)/;
+  function syncFailed() { var was = syncFail; syncFail = true; if (!was && STATE_SCREEN.test(location.hash)) rerenderSoft(); }
+  function staleLine() {
+    if (!syncFail) return '';
+    var at = S.set.syncOk, x = at ? new Date(at) : null, loc = document.documentElement.lang || 'pt-BR';
+    var when = !x ? '' : x.toDateString() === new Date().toDateString() ? x.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hour12: false }) : x.toLocaleString(loc, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+    return '<div class="stale" role="status"><span>' + esc(when ? t('sync_stale', { t: when }) : t('sync_never')) + '</span><button type="button" class="pill gray" data-act="refresh">' + esc(t('sync_again')) + '</button></div>';
+  }
   function refreshNow(btn) {
     if (btn) { btn.classList.add('spin'); btn.disabled = true; }
     syncing = false;
@@ -1125,17 +1135,20 @@
   }
   function syncSoon() { if (Date.now() - syncAt > 2000) sync('live'); } // ao abrir documento / resposta
   function sync(quiet) {
-    if (!navigator.onLine) return quiet === 'manual' ? Promise.reject({ code: 'offline' }) : Promise.resolve();
-    if (syncing && Date.now() - syncAt < 20000) return Promise.resolve();
+    var has = S.docs.some(function (d) { return d.server && !d.gone; });
+    if (!navigator.onLine) { if (has) syncFailed(); return quiet === 'manual' ? Promise.reject({ code: 'offline' }) : Promise.resolve(); }
+    if (syncing && Date.now() - syncAt < 20000) { if (quiet === false) syncAgain = true; return Promise.resolve(); } // 알림이 온 순간 확인 중이었으면 끝나고 한 번 더
     syncAt = Date.now(); lastNews = 0;
     var items = S.docs.filter(function (d) { return d.server && !d.gone && (!d.server.exp || d.server.exp > Date.now()); }).map(function (d) { return { t: d.server.t, k: d.server.k, since: d.lastEventAt || 0 }; });
-    if (!items.length) return Promise.resolve();
+    if (!items.length) { syncFail = false; return Promise.resolve(); }
     syncing = true;
     var job = Api.sync(items).then(function (r) {
-      var news = [];
+      var news = [], changed = 0, wasFail = syncFail;
+      syncFail = false; setv('syncOk', Date.now());
       r.docs.forEach(function (x) {
         var d = S.docs.find(function (y) { return y.server && y.server.t === x.t; }); if (!d) return;
-        if (x.gone) { d.gone = true; saveDoc(d); return; }
+        if (x.gone) { d.gone = true; changed++; saveDoc(d); return; }
+        if (x.events.length || JSON.stringify(d.remote) !== JSON.stringify(x.state)) changed++; // 알림(서비스 워커)이 먼저 적은 소식은 news 에 안 잡힘
         d.remote = x.state;
         x.events.forEach(function (e) {
           addHist(d, e.type, e.data, e.ver, e.at);
@@ -1154,12 +1167,12 @@
       news.sort(function (a, b) { return (PRI[a.e.type] || 0) - (PRI[b.e.type] || 0) || a.e.at - b.e.at; });
       if (news.length && quiet !== true && quiet !== 'manual') { var nw = news[news.length - 1]; toast('news', evText(nw.d, nw.e), { go: function () { go('#/d/' + nw.d.id); } }); } // [M2.24-6] 주황 큰 알림창 7초, 누르면 그 문서
       lastNews = news.length; remSoon();
-      if (news.length || quiet === false || quiet === undefined || quiet === 'manual') rerenderSoft(); else bellPaint();
+      if (news.length || quiet === false || quiet === undefined || quiet === 'manual' || ((changed || wasFail || paintDue) && STATE_SCREEN.test(location.hash))) rerenderSoft(); else bellPaint();
     });
-    job.then(function () { syncing = false; }, function () { syncing = false; });
+    job.then(function () { syncing = false; if (syncAgain) { syncAgain = false; sync('live'); } }, function () { syncing = false; syncAgain = false; syncFailed(); });
     return quiet === 'manual' ? job : job.catch(function () {});
   }
-  function rerenderSoft() { if (!$('.sheet-w') && !/^#\/(novo|editar)/.test(location.hash) && !document.activeElement.matches('input,textarea')) route(window.scrollY); else bellPaint(); } // mesma posição da rolagem
+  function rerenderSoft() { if (!$('.sheet-w') && !/^#\/(novo|editar)/.test(location.hash) && !document.activeElement.matches('input,textarea')) { paintDue = false; route(window.scrollY); } else { paintDue = true; bellPaint(); } } // mesma posição da rolagem
 
   // ---------- [M2.8-5] sino (avisos), número no ícone do app ----------
   // Lista no aparelho (kv "inbox"): { id, did, type, data, at, read }. O service worker também grava aqui quando chega
@@ -2770,7 +2783,7 @@
     if (me && n.red) cls += ' urgent'; // [M2.27-2] 손님이 서명함 → 내가 서명하고 보낼 차례 = 빨강
     return '<section class="ns-card ' + cls + '">' + (me && n.red ? '<div class="ns-urg" role="note"><span class="ns-arr" aria-hidden="true">' + ICON_HAND + '</span><b>' + esc(t('ns_urg')) + '</b></div>' : '') + '<span class="ns-k">' + (n.who === 'done' ? ICON_OK + ' ' : '') + esc(t(me ? 'ns_me' : n.who === 'client' ? 'ns_client' : n.who === 'done' ? 'ns_nothing' : 'ns_end')) + '</span>' +
       (d.unread && opt && opt.news ? '<button type="button" class="news-b' + (opt.seen ? ' still' : '') + '" data-newsgo="' + d.id + '">' + ICON_DOWN + esc(t('news')) + '</button>' : '') +
-      '<h2>' + esc(nsT(n.title, n.v)) + '</h2>' + (n.body ? '<p>' + esc(nsT(n.body, n.v)) + '</p>' : '') + tip +
+      '<h2>' + esc(nsT(n.title, n.v)) + '</h2>' + (n.who === 'client' && d.server ? staleLine() : '') + (n.body ? '<p>' + esc(nsT(n.body, n.v)) + '</p>' : '') + tip +
       (me && n.btn ? '<span class="ns-here" aria-hidden="true">' + esc(t('here')) + ICON_DOWN + '</span>' : '') + // [M2.20] 버튼 바로 위에서 ↓ 로 가리킴(KIL 1205)
       (n.btn ? '<button type="button" class="btn big-b ns-go" data-ns="' + n.act + '" data-nid="' + d.id + '">' + esc(nsT(n.btn, n.v)) + '</button>' : '') +
       (n.alt ? '<button type="button" class="' + (n.btn ? 'link ns-alt' : 'pill gray ns-alt') + '" data-ns="' + n.altAct + '" data-nid="' + d.id + '">' + esc(nsT(n.alt, n.v)) + '</button>' : '') + '</section>';
@@ -2878,7 +2891,7 @@
       '<header class="top"><div class="brand hm-brand">' + logoImg() + '<div><span>' + esc(b.name ? t('hm_hello', { b: b.name }) : t('tagline')) + '</span><b>' + esc(t('hm_title')) + '</b></div></div>' +
       '<div class="top-r">' + logoImg() + '<a class="ib" data-back href="#/docs?find" aria-label="' + esc(t('search')) + '">' + ICON.search + '</a>' + helpBtn('home') +
       '<a class="biz-av" href="#/negocio" aria-label="' + esc(t('m_business')) + '">' + (b.logo ? '<img src="' + esc(b.logo) + '" alt="">' : b.name ? esc(initials(b.name)) : svgIc(PROF_PATH._biz, 22)) + '</a></div></header>' +
-      '<main class="scroll hm">' + DK_SLOT +
+      '<main class="scroll hm">' + DK_SLOT + (S.docs.some(function (d) { return d.server && !d.gone; }) ? staleLine() : '') +
       (nMine ? '<span class="hm-sec me">' + esc(t('hm_mine', { n: nMine })) + '</span>' : '') +
       (dr ? '<article class="hm-card me draft-bar" data-dr="' + dr.id + '"><div class="row-b hm-h"><b>' + esc(t('hm_draft_t')) + '</b><span class="mut sm">nº ' + esc(dr.num) + '</span></div><p>' + esc(t('hm_draft_b', { c: dr.client.nick || t('hm_draft_nocli'), n: dr.lines.length })) + '</p><a class="btn big-b" href="#/editar/' + dr.id + '">' + esc(t('hm_draft_btn')) + '</a></article>' : '') +
       mine.map(function (m) { return '<article class="hm-card me' + (m.d.unread ? ' news' : '') + '" data-hd="' + m.d.id + '">' + head(m.d) + nowCard(m.d, m.x, { news: true }) + tellCard(m.d) + '</article>'; }).join('') +
@@ -3227,6 +3240,8 @@
     var goReg = q.get('go') === 'reg' || (REG_SRC.indexOf(src) >= 0 && (first || srcNew)) || h.indexOf('#/pagina') === 0;
     if (srcNew) { gaEv('entry', S.set.prof, { src: src }); if (!S.set.entrySrc) setv('entrySrc', src); try { sessionStorage.setItem('orcapix.entry', src); } catch (e) { /* nada */ } }
     if (location.search) history.replaceState(history.state, '', location.pathname + (location.hash || '')); // ?go·?ref 같은 앱 꼬리표도 지워 새로고침해도 다시 안 함
+    // [0101] ?go=novo = 글에서 온 사람은 견적부터(처음이면 직업 한 번만 누름). ?src 는 위에서 이미 셈
+    if (q.get('go') === 'novo' && first) { history.replaceState(history.state, '', location.pathname + (S.set.prof ? '#/novo' : '#/prof')); return; }
     if (!goReg) return;
     regFrom = 'link';
     var to = bizPub() ? '#/negocio' : S.set.prof ? '#/pagina' : '#/registro/1';
@@ -3691,6 +3706,7 @@
     if (!S.cat) return; // ainda carregando (a troca de # chega antes do catálogo)
     closeSheet();
     var h = location.hash || '#/', m;
+    if (h !== fastHash) { fastHash = h; fastFrom = Date.now(); } // [0101]
     if (!/^#\/(novo|editar)/.test(h)) { clearTimeout(nhT); $$('.nh-tip').forEach(function (x) { x.remove(); }); } // [1226] "보내세요" 말풍선이 견적을 떠난 뒤 다른 화면에 남던 것
     if ((m = h.match(/^#\/registro\/([1-5])/))) return vReg(+m[1]); // [M2.21] 등록 4단계 + 끝
     if (h === '#/prof') return vOnboard(); // [1225] 고른 뒤 뒤로 오면 다시 고르기(전에는 첫 화면이 두 번 나왔음) // [M2.21] "견적 보내기" 카드 → 직업 고르기
@@ -4034,8 +4050,10 @@
     try { var ovApi = localStorage.getItem('orcapix.api'); if ((ovApi || null) !== (S.set.apiBase || null)) setv('apiBase', ovApi || null); } catch (e) { /* sem localStorage */ }
     hasData(); kitInit(); entryRoute(); navInit(); loadAds(); route(); sync(true); remSoon(); remStats(); booted = true; afterBoot.splice(0).forEach(function (f) { try { f(); } catch (e) { /* nada */ } }); // [M2.29-3] // [M2.21] entryRoute: kit 가 ?src 를 GA 로 보낸 뒤, 뒤로 가기 쌓기(navInit) 전에 갈 곳을 정함 // [M2.10-3] visitas = GA do kit (o contador próprio /v1/hit saiu)
     // [M2.8-4] app aberto: a cada 20 s procura novidade; se houver, aviso embaixo (tocar abre) — sem redesenhar a tela à toa
-    setInterval(function () { if (document.visibilityState === 'visible') sync('live'); }, 20000);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); });
+    // [0101] 문서·답 화면을 막 연 3분은 10초마다(그 밖에는 20초) — 서버 읽기 제한(시간당 400) 안
+    setInterval(function () { if (document.visibilityState === 'visible' && ((/^#\/(d|r)\//.test(location.hash) && Date.now() - fastFrom < 180000) || Date.now() - syncAt >= 19000)) sync('live'); }, 10000);
+    window.addEventListener('online', function () { sync('live'); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { fastFrom = Date.now(); DB.get('kv', 'inbox').then(function (v) { if (v) S.set.inbox = v; }, function () {}).then(function () { sync('live'); }); } });
   }).catch(function (e) { app.innerHTML = '<p class="empty">Erro ao abrir: ' + esc(e.message) + '</p>'; });
   // [kit 1.5] 새 버전 창·[업데이트]는 kit 가 맡음(novidades.json + sw.js 의 kit/dk-sw.js)
   var booted = false, afterBoot = [];

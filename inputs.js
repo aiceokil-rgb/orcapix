@@ -153,7 +153,12 @@
       go(); setTimeout(go, 60); setTimeout(go, 260);
     };
     document.addEventListener('focusin', function (e) { selNew = isSel(e.target) ? e.target : null; if (selNew) selAll(selNew); });
-    document.addEventListener('click', function (e) { if (selNew && e.target === selNew) { selNew = null; selAll(e.target); } });
+    document.addEventListener('click', function (e) {
+      if (selNew && e.target === selNew) { selNew = null; selAll(e.target); return; }
+      // [0101] 금액 칸을 다시 누르면 커서는 늘 끝(가운데에 끼워 넣어 금액이 틀어지던 것)
+      var el = e.target;
+      if (el.tagName === 'INPUT' && el.hasAttribute('data-selall') && document.activeElement === el) { var end = function () { try { el.setSelectionRange(el.value.length, el.value.length); } catch (x) { /* nada */ } }; end(); setTimeout(end, 60); }
+    });
     document.addEventListener('input', function (e) { if (e.target === selNew) selNew = null; });
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

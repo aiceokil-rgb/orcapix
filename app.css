@@ -949,3 +949,7 @@ html.big-room .fabs,html.big-room .fabs .fab,html.big-room .fab{position:static}
 .fd-b{white-space:normal;flex:0 1 auto;max-width:100%;line-height:1.4;border-radius:14px;overflow-wrap:break-word}
 .sh-f{flex-wrap:wrap}.sh-f>button,.sh-f>.btn.big-b{flex:1 1 auto;width:auto;max-width:100%;justify-content:center}.sh-f>.btn.big-b{padding-left:16px;padding-right:16px}
 .sheet-w.kb .sh-f .btn{height:auto}
+
+/* [0101] 확인 실패 줄 */
+.stale{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;border:1px solid #9AA29D;border-radius:12px;background:#EEF0EF;color:#333B36;font-size:.93rem;line-height:1.45}
+.stale span{flex:1 1 11em}
