@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.DuriupKit && DuriupKit.hold) DuriupKit.hold();   // 1225 kit 1.4.19: 앱이 다 열리기 전에 누른 뒤로도 붙잡음(느린 인터넷에서 바로 나가 버리던 까닭)
-  var VERSION = '1.3.26';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
+  var VERSION = '1.3.27';   // sw.js 의 v·VERSION · novidades.json 맨 앞 판과 같게
   var PREMIUM_ENABLED = false;           // SPEC §6: lançamento grátis — limites, "Feito com OrçaPix" e anúncios desligados
   var HOUSE_ADS = 'https://sortemax.duriup.com.br/house-ads.json';
 
@@ -1029,6 +1029,7 @@
   /** sobe (ou atualiza) o link do cliente. Sem internet: segue sem link */
   function upload(d) {
     var p = payload(d);
+    if (d.server && d.gone) { delete d.server; d.gone = false; } // [0102] 지운 견적을 되돌렸거나 서버에서 사라진 링크 — 죽은 주소를 다시 보내지 않고 새 링크
     if (d.server && !d.dirty) return Promise.resolve(d.server);
     var job = d.server ? Api.update(d.server.t, d.server.k, p).then(function (r) { d.server.v = r.v; return d.server; })
       : Api.create(p, device()).then(function (r) { d.server = { t: r.token, k: r.ownerKey, v: r.v, exp: r.expiresAt }; return d.server; });
@@ -1155,6 +1156,7 @@
       syncFail = false; setv('syncOk', Date.now());
       r.docs.forEach(function (x) {
         var d = S.docs.find(function (y) { return y.server && y.server.t === x.t; }); if (!d) return;
+        if (d.revive) { delete d.revive; if (x.gone || (x.state && x.state.canceled)) { delete d.server; delete d.remote; delete d.sentAt; delete d.viewedV; delete d.lastEventAt; d.gone = false; changed++; saveDoc(d); return; } saveDoc(d); } // [0102] 되돌린 견적의 취소된 링크 → 안 보낸 견적으로(다시 보내면 새 링크)
         if (x.gone) { d.gone = true; changed++; saveDoc(d); return; }
         if (x.events.length || JSON.stringify(d.remote) !== JSON.stringify(x.state)) changed++; // 알림(서비스 워커)이 먼저 적은 소식은 news 에 안 잡힘
         d.remote = x.state;
@@ -2045,7 +2047,7 @@
     if (!DK_IN) { DK_IN = document.createElement('div'); DK_IN.id = 'dkInstall'; }
     // [M2.10] kit 1.3.0: stats:true (GA do kit, ID GA_DEFAULT — o app não tem ID próprio). Sem 'nav': as telas/etapas do app
     // continuam com o voltar do app (pilha, rolagem, rascunho); o kit só fecha as janelas dele.
-    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', temDados: hasData, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa', nav: { home: '#/', hist: true, tab: curHash(), showTab: showHash },
+    try { DuriupKit.init({ app: 'orcapix', appName: 'OrçaPix', lang: function () { return lang; }, houseUrl: HOUSE_ADS, email: 'contato@duriup.com.br', temDados: hasData, copia: { label: function (n, l) { return ({ pt: n + ' orçamentos e clientes', es: n + ' presupuestos y clientes', en: n + ' quotes and clients', ko: '견적·손님 ' + n + '개', zh: '报价和客户 ' + n + ' 条' })[l] || String(n); } }, fbMount: null, storePrefix: 'op_dk_', stats: true, installMount: DK_IN, icon: 'icons/icon-192.png', appStart: 'source=pwa', nav: { home: '#/', hist: true, tab: curHash(), showTab: showHash },
       tabs: 'nav.nav', dockHide: function () { return !!document.querySelector('.sheet-w'); }, // 앱 창·처음 안내 말풍선이 떠 있으면 띠 숨김(탭 없는 화면은 kit 가 알아서)
       updates: { notes: 'novidades.json', busy: function () { return /^#\/(novo|editar|registro)/.test(location.hash) || !!document.querySelector('.sheet-w, footer.foot, .wl-cards'); } } }); kitReady = true; } catch (e) {}
     // [kit 1.4.9] 머리 단추(mountHead)는 mountMais 의 lang·theme 을 보므로 시작 때 한 번 넘겨 둠(더 보기 칸은 아직 없음 — vMore 가 다시 부름)
@@ -3987,7 +3989,7 @@
   }
   function wipeNow() {
     var un = ('serviceWorker' in navigator) ? navigator.serviceWorker.getRegistration().then(function (r) { return r && r.pushManager && r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}) : Promise.resolve();
-    return un.then(function () { return Promise.all(['docs', 'clients', 'kv'].map(function (s) { return DB.clear(s); })); }).then(function () {
+    return un.then(function () { return Promise.all(['docs', 'clients', 'kv'].map(function (s) { return DB.clear(s); })); }).then(function () { return window.DuriupCopia && DuriupCopia.wipe(); }).then(keepClear).then(function () {
       try { Object.keys(localStorage).forEach(function (k) { if (/^orcapix\./.test(k) && k !== 'orcapix.recebidos' && k !== 'orcapix.api') localStorage.removeItem(k); }); } catch (e) {}
       try { sessionStorage.clear(); } catch (e) {}
       localStorage.setItem('orcapix.wiped', '1'); location.replace(location.pathname);
@@ -4044,11 +4046,55 @@
     }).catch(function () {});
   }
 
+  // ---------- [0102 본부 "폰 안 자료 사본"] 이전 자료로 되돌리기: 서버와 짝인 것은 지금 것을 지킨다 ----------
+  // 사본(dk-copia)은 docs·clients·kv 를 통째로 옛 것으로 바꾼다. 보낸 견적(링크 열쇠)·공개 페이지 열쇠·기기 번호까지
+  // 돌아가면 손님 답이 안 오므로, 되돌리기 직전에 따로 적어 두고 되돌린 다음 첫 화면에서 다시 넣는다.
+  var KEEP_KV = ['device', 'bizPub', 'nextNum', 'pushOn', 'bizAsked'];
+  function keepDb(fn) {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('orcapix-keep', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('k'); };
+      r.onerror = function () { rej(r.error); };
+      r.onsuccess = function () {
+        var d = r.result, t = d.transaction('k', 'readwrite'), q = fn(t.objectStore('k'));
+        t.oncomplete = function () { d.close(); res(q && q.result); };
+        t.onerror = t.onabort = function () { d.close(); rej(t.error); };
+      };
+    });
+  }
+  function keepClear() { return keepDb(function (s) { return s.clear(); }).catch(function () {}); }
+  function keepSave() {
+    return Promise.all([DB.all('docs'), DB.kvAll()]).then(function (x) {
+      var kv = {};
+      KEEP_KV.forEach(function (k) { if (x[1][k] !== undefined && x[1][k] !== null) kv[k] = x[1][k]; });
+      return keepDb(function (s) { return s.put({ ids: x[0].map(function (d) { return d.id; }), docs: x[0].filter(function (d) { return d.server; }), kv: kv }, 'keep'); });
+    });
+  }
+  function keepApply() {
+    var C = window.DuriupCopia;
+    if (!C) return Promise.resolve();
+    if (!C.kept) { C.kept = true; var orig = C.restore; C.restore = function (id) { return keepSave().then(function () { return orig.call(C, id); }); }; }
+    return keepDb(function (s) { return s.get('keep'); }).then(function (k) {
+      if (!k) return;
+      if (!C.restored) return keepClear(); // 되돌리기를 하다 만 기록은 버림
+      return Promise.all([DB.get('kv', 'nextNum'), DB.all('docs')]).then(function (y) {
+        var old = y[0], have = {};
+        (k.ids || []).forEach(function (i) { have[i] = 1; });
+        var jobs = k.docs.map(function (d) { return DB.put('docs', d); });
+        // 지웠다가 되살아난 보낸 견적: 첫 동기화에서 링크가 살아 있는지 보고, 취소된 것이면 떼어 냄(sync 의 revive)
+        y[1].forEach(function (d) { if (d.server && !have[d.id]) { d.revive = true; jobs.push(DB.put('docs', d)); } });
+        Object.keys(k.kv).forEach(function (n) { jobs.push(DB.put('kv', n === 'nextNum' ? Math.max(k.kv[n], old || 1) : k.kv[n], n)); });
+        jobs.push(DB.del('kv', 'lembUp'), DB.del('kv', 'editbuf')); // 알림 예약은 다시 올림 · 옛 작성 칸이 보낸 견적을 덮지 않게
+        return Promise.all(jobs).then(keepClear);
+      });
+    }).catch(function () {});
+  }
+
   // ---------- início ----------
   function load() {
     return Promise.all([DB.kvAll(), DB.all('docs'), DB.all('clients')]).then(function (x) { S.set = x[0] || {}; S.docs = x[1] || []; S.clients = x[2] || []; });
   }
-  Promise.all([load(), fetch('data/catalog.json').then(function (r) { return r.json(); })]).then(function (x) {
+  Promise.all([keepApply().then(load), fetch('data/catalog.json').then(function (r) { return r.json(); })]).then(function (x) {
     S.cat = x[1];
     if (S.set.editbuf && S.set.editbuf.id) E = S.set.editbuf; // [M2.1-4] volta ao que estava escrevendo
     var nav0 = (navigator.language || 'pt').slice(0, 2).toLowerCase();
