@@ -824,6 +824,12 @@ Object.assign(TI.es,{oK:'Lo que ya hiciste en este navegador no pasa a Chrome.',
 Object.assign(TI.en,{oK:'What you already did in this browser does not move to Chrome.',oP:'If it asks what to open with, tap Chrome.',oT:'Open in Chrome to install',oS:'In this browser Android may block the install.',oNT:'No Chrome? Just use it here',oNo:'No need to install: everything works on this page. For an icon, use the browser menu and add the page to the Home screen.'});
 Object.assign(TI.ko,{oK:'이 브라우저에 적어 둔 것은 크롬으로 따라가지 않아요.',oP:'어느 것으로 열지 물으면 Chrome 을 누르세요.',oT:'크롬에서 열어 설치해요',oS:'이 브라우저에서는 안드로이드가 설치를 막을 수 있어요.',oNT:'크롬이 없으면 여기서 그냥 쓰세요',oNo:'설치하지 않아도 이 화면에서 다 돼요. 아이콘이 필요하면: 메뉴 → “현재 페이지 추가” → “홈 화면”.'});
 Object.assign(TI.zh,{oK:'你在此浏览器中已记录的内容不会带到 Chrome。',oP:'如果询问用什么打开，请选 Chrome。',oT:'用 Chrome 打开来安装',oS:'在此浏览器中，Android 可能会阻止安装。',oNT:'没有 Chrome？直接在这里用',oNo:'不安装也能正常使用。想要图标：在浏览器菜单里把本页添加到主屏幕。'});
+/* 1.8.1 [0102] 설치된 앱에서 [지금 설치] */
+Object.assign(TI.pt,{al:'Se você já instalou, abra pelo ícone na tela inicial.',alI:'Abra pelo ícone na tela inicial ou na lista de apps.'});
+Object.assign(TI.es,{al:'Si ya la instalaste, ábrela desde el ícono de la pantalla de inicio.',alI:'Ábrela desde el ícono de la pantalla de inicio o en la lista de apps.'});
+Object.assign(TI.en,{al:'If you already installed it, open it from the icon on your Home screen.',alI:'Open it from the icon on your Home screen or in your app list.'});
+Object.assign(TI.ko,{al:'이미 설치했다면 홈 화면 아이콘으로 여세요.',alI:'홈 화면이나 앱 목록의 아이콘으로 여세요.'});
+Object.assign(TI.zh,{al:'如果已经安装，请从主屏幕图标打开。',alI:'请从主屏幕或应用列表中的图标打开。'});
 function keepLang(){try{if(C.lang)localStorage.setItem('dk_lang',L());}catch(e){}} // 1.7.6: dk-antes.js 가 크롬으로 넘길 때 읽음
 function dklApply(){var m=/[?&]dkl=(pt|es|en|ko|zh)\b/.exec(entrada()),set=C.setLang||MC.lang&&MC.lang.set;if(!m||!set)return; // 1.7.5: 앞 브라우저에서 고른 언어를 이어받음(한 번)
  try{if(sessionStorage.getItem(C.storePrefix+'dkl'))return;sessionStorage.setItem(C.storePrefix+'dkl','1');}catch(e){return;}
@@ -855,12 +861,13 @@ function guestGuide(){
  GUIDE=function(){o.remove();};
 }
 var NOAPI=0;
+function doneSheet(){sheet('<h3>'+esc(ti('done'))+'</h3><p class="dk-sub">'+esc(ti('alI'))+'</p><div class="dk-row"><button type="button" class="dk-p" data-dk-close style="width:100%">'+esc(t('ok'))+'</button></div>');}
 function openInstall(from){
  var k=envKind();if(k==='off')return;tr('install_open',{kind:k,from:from||''});
  if(againNeeded(k)){sheet('<h3>'+esc(ti('howGo'))+'</h3><p class="dk-sub">'+ti('ggL')+'</p><div class="dk-row"><button type="button" class="dk-p" data-dk-close>'+esc(t('ok'))+'</button></div>');return;}
- if(k==='installed'){if(Date.now()-(+(ls('inst_at')||0))<10*60000){ING=0;installing();}else mtoast(ti('done'));return;} // 막 설치했으면 "설치 중" 안내 다시
+ if(k==='installed'){if(Date.now()-(+(ls('inst_at')||0))<10*60000){ING=0;installing();}else doneSheet();return;} // 막 설치했으면 "설치 중" 안내 다시
  if(k==='store'){var su=storeFor()||(C.storeUrl&&(C.storeUrl.android||C.storeUrl))||'';if(su&&typeof su==='string'){tr('install_store',{from:from||''});location.href=su;return;}
-  k=DKENV==='store'?'nosig':envKind(true);if(k==='installed'){mtoast(ti('done'));return;}} // 스토어 주소가 없으면 웹 설치 안내로 [앱기획 1208 점검 3]
+  k=DKENV==='store'?'nosig':envKind(true);if(k==='installed'){doneSheet();return;}} // 스토어 주소가 없으면 웹 설치 안내로 [앱기획 1208 점검 3]
  if(BIP&&(k==='chrome'||k==='desk'||k==='nosig'||k==='guest')){var ev=BIP;
   if(from==='chrome_return'){sheet('<h3>'+esc(ti('cT'))+'</h3><p class="dk-sub">'+esc(ti('cS'))+'</p>'+noIc()+'<div class="dk-row"><button type="button" class="dk-p" data-dk-go>'+esc(ti('barGo'))+'</button></div>',function(b,close){b.querySelector('[data-dk-go]').onclick=function(){close();prompt1(ev);};});return;}
   prompt1(ev);return;}
@@ -872,6 +879,7 @@ function openInstall(from){
  var h,copyBtn='<button type="button" class="dk-btn" data-dk-copy style="width:100%;margin-top:8px">'+esc(ti('copy'))+'</button>';
  if(k==='desk')h='<h3>'+esc(ti('dT'))+'</h3><p class="dk-sub">'+esc(ti('dS'))+'</p>';
  else if(k==='chrome')h='<h3>'+esc(ti('cT'))+'</h3>'+menuSteps(true); // 견본에서 신호 없이 chrome 을 고른 경우
+ else if(k==='nosig')h='<h3>'+esc(ti('inst'))+'</h3><p class="dk-sub"><b>'+esc(ti('al'))+'</b></p>'+menuSteps(true); // 1.8.1 진짜 크롬은 설치된 앱에도 설치 신호를 안 줌 → "다른 앱 안" 이라고 단정하지 않음
  else h='<h3>'+esc(ti('aT'))+'</h3><p class="dk-sub">'+esc(ti('aS'))+'</p><div class="dk-row"><button type="button" class="dk-p" data-dk-go>'+esc(ti('aGo'))+'</button></div>'+copyBtn+menuSteps();
  h+='<div class="dk-row" style="margin-top:12px"><button type="button" class="dk-btn" data-dk-close style="width:100%">'+esc(t('close'))+'</button></div>';
  GUIDE=sheet(h,function(b){
@@ -1331,11 +1339,13 @@ function upBar(){var b=document.getElementById('dk-upbar');if(!upNew()||UP.open)
 function upOpen(byHand){
  if(UP.open)return;var list=upItems(),isNew=upNew(),urg=upUrgent();if(!list.length){if(byHand&&isNew)list=[{items:[]}];else return;}
  css15();css();ls('upd_seen',UP.latest||UP.v);
+ var pb=!byHand&&document.getElementById('dk-upbar'),pr=pb&&pb.getBoundingClientRect(); // 1.8.1 알약을 누르려는 순간 창이 저절로 뜨면 그 누름이 바탕에 닿아 창이 닫혔음 [회사폰 0102]
  var rows='';list.forEach(function(n){(n.items||[]).forEach(function(x){if(x.os==='android'&&isIOS())return;rows+='<li><i>'+esc(d5('was'))+'</i><p class="was">'+esc(lab(x.p))+'</p><i class="on">'+esc(d5('now'))+'</i><p>'+esc(lab(x.f))+'</p></li>';});});
  if(!rows&&!isNew&&!byHand)return;
  var h='<div class="dk-u"><h3>'+esc(d5(isNew?'un':'wn'))+'</h3><span class="dk-uv">'+(isNew?esc(UP.v)+' → <b>'+esc(UP.latest)+'</b>':'<b>'+esc(UP.v||'')+'</b>')+'</span><ul>'+rows+'</ul><div class="dk-ua">'+
   (isNew?'<button type="button" class="dk-up">'+esc(d5('up'))+'</button>'+(urg?'':'<button type="button" class="dk-lt" data-dk-close>'+esc(d5('later'))+'</button>'):'<button type="button" class="dk-up" data-dk-close>'+esc(d5('ok'))+'</button>')+'</div></div>';
  UP.open=sheet(h,function(box){var act=box.querySelector('.dk-ua'),go=isNew&&box.querySelector('.dk-up');
+  if(pr)box.parentNode.addEventListener('click',function(e){if(e.target===box.parentNode&&e.clientX>=pr.left-12&&e.clientX<=pr.right+12&&e.clientY>=pr.top-12&&e.clientY<=pr.bottom+12)e.stopImmediatePropagation();},true);
   if(urg)box.parentNode.addEventListener('click',function(e){if(e.target===box.parentNode)e.stopImmediatePropagation();},true);
   if(go)go.onclick=function run(){tr('update_tap',{to:UP.latest});
    act.innerHTML='<div class="dk-bar"><i></i></div>';var i=act.querySelector('i'),t0=Date.now();i.getBoundingClientRect();i.style.transition='width 6s cubic-bezier(.1,.7,.2,1)';i.style.width='92%'; // 끝 가까이에서 기다림
@@ -1444,7 +1454,7 @@ function openCopies(){
 function cpDone(){if(!cpOn()||!window.DuriupCopia.restored)return;setTimeout(function(){
  sheet('<h3 style="margin-bottom:12px">'+esc(cpT('done'))+'</h3><div class="dk-row"><button type="button" class="dk-p" data-dk-close style="width:100%">'+esc(t('close'))+'</button></div>');},900);}
 window.DuriupKit={next:next,textSize:function(v){if(v===0||v===1||v===2)tsSet(v,'app');return tsGet();},
- version:'1.8.0',
+ version:'1.8.1',
  openWa:function(u){if(!waOpen(u))location.href=u;},
  update:upOpen,busy:upBusy,
  init:function(opt){
